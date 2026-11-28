@@ -30,7 +30,7 @@ dependencies:
   go_router: ^18.1.4
 
   # Animations & UI
-  flutter_svg: ^2.3.2
+  flutter_svg: ^2.5.1
 
   # Date/Time (immutable)
   intl: ^0.20.2
