@@ -1,0 +1,152 @@
+name: Terminal macOS build
+
+# Builds the terminal as a macOS app and uploads it as an artifact.
+#
+# Why: `flutter build macos` needs a full Xcode — the Command Line Tools are
+# not enough — and Xcode is a multi-gigabyte install whose current release
+# routinely refuses the macOS a developer machine is still on. Somebody who
+# only wants to *run* a given commit against a backend (say, main against
+# Integration) should not need it. The hosted macOS runners already have it.
+#
+# This is a convenience build, not a release artifact and not a gate:
+#
+#   - It runs no tests. `build-terminal` in build.yaml is the gate, and it
+#     tests the same Dart code on the platform clubs actually run.
+#   - It is signed ad hoc (`CODE_SIGN_IDENTITY = "-"` in the Xcode project), so
+#     it needs no certificate and no secret — and is not notarised. Fetch it
+#     with `gh run download`, which sets no quarantine attribute; a browser
+#     download does, and then Gatekeeper wants a right-click → Open.
+#
+# Usage (see terminal-frontend/README.md):
+#
+#     gh workflow run terminal-macos.yaml --ref main
+#     gh run watch
+#     gh run download <run-id> --dir /tmp/clubbar-terminal
+
+on:
+  # On request only. A macOS job on every push would lengthen nobody's
+  # feedback loop — nothing waits on it — but would still be paid for.
+  workflow_dispatch:
+  # …except where this is the only job that would notice: a change to the
+  # workflow itself, or to the Xcode project no other job compiles.
+  pull_request:
+    paths:
+      - '.github/workflows/terminal-macos.yaml'
+      - 'terminal-frontend/macos/**'
+
+# Same reasoning as build.yaml: `flutter pub get`, `build_runner` and
+# `pod install` all run third-party code.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build macOS app
+    # A named image, not `macos-latest`: the label moves to a new macOS — and a
+    # new default Xcode — on GitHub's schedule, and a build that breaks should
+    # break because of a commit here.
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # One pin, in build.yaml, read by the same function `flutter-sdk-lag`
+      # uses. A second `FLUTTER_VERSION` here would be bumped by nobody: the
+      # lag check reads build.yaml only, and this build would go on compiling
+      # with an SDK the shipped binary left behind.
+      - name: Read the Flutter pin from build.yaml
+        id: pin
+        run: |
+          VERSION="$(node --input-type=module -e "
+            import { readFileSync } from 'node:fs'
+            import { pinnedVersion } from './e2etests/scripts/flutter-sdk-lag.mjs'
+            console.log(pinnedVersion(readFileSync('.github/workflows/build.yaml', 'utf8')))
+          ")"
+          echo "Flutter pin: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Report Xcode version
+        run: xcodebuild -version
+
+      - name: Cache Flutter SDK
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/flutter
+          # Keyed on the SDK version, as in build.yaml, plus the platform: the
+          # SDK's `bin/cache` holds host binaries, so the Linux job's cache
+          # must never be restored here.
+          key: flutter-macos-${{ runner.arch }}-${{ steps.pin.outputs.version }}
+
+      - name: Setup Flutter
+        env:
+          FLUTTER_VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          if [ ! -d ~/flutter ]; then
+            git clone https://github.com/flutter/flutter.git --depth 1 \
+              -b "$FLUTTER_VERSION" ~/flutter
+          fi
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Report Flutter version
+        env:
+          FLUTTER_VERSION: ${{ steps.pin.outputs.version }}
+        run: |
+          flutter --version
+          flutter --version | grep -q "Flutter $FLUTTER_VERSION " || {
+            echo "::error::Expected Flutter $FLUTTER_VERSION, got the above."
+            exit 1
+          }
+
+      - name: Cache pub dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: pub-macos-${{ hashFiles('terminal-frontend/pubspec.lock') }}
+          restore-keys: pub-macos-
+
+      - name: Get dependencies
+        run: flutter pub get
+        working-directory: terminal-frontend
+
+      - name: Generate code (build_runner)
+        run: dart run build_runner build
+        working-directory: terminal-frontend
+
+      # The same version string build.yaml gives the Linux binary, so the app
+      # reports the commit it was built from and can be matched against a
+      # backend's `/api/health`.
+      - name: Build macOS app
+        run: flutter build macos --release --dart-define=APP_VERSION=dev-${{ github.sha }}
+        working-directory: terminal-frontend
+
+      # A bundle whose signature does not verify launches nowhere, and says so
+      # only on the machine that downloaded it. Check here instead.
+      - name: Verify the bundle
+        working-directory: terminal-frontend/build/macos/Build/Products/Release
+        run: |
+          codesign --verify --deep --strict --verbose=2 clubbar_terminal.app
+          echo "architectures: $(lipo -archs clubbar_terminal.app/Contents/MacOS/clubbar_terminal)"
+
+      # A tarball, not the bare .app: upload-artifact zips what it is given
+      # and drops permissions and symlinks on the way, and an app bundle is
+      # made of both — the executable bit on the binary, the `Versions/Current`
+      # links inside every framework.
+      - name: Package artifact
+        id: package
+        working-directory: terminal-frontend/build/macos/Build/Products/Release
+        run: |
+          ARTIFACT="clubbar-terminal-macos-dev-${{ github.sha }}.tar.gz"
+          tar -czf "$GITHUB_WORKSPACE/${ARTIFACT}" clubbar_terminal.app
+          echo "artifact=${ARTIFACT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: ${{ steps.package.outputs.artifact }}
+          # A build to look at, not one to keep.
+          retention-days: 14
