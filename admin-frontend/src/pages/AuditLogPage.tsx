@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { plainT } from '../i18n/plainT'
 import { PageHeader } from '../components/layout/PageHeader'
 import { theme } from '../styles/design-system'
 import { useBreakpoint } from '../hooks/useBreakpoint'
@@ -353,7 +354,7 @@ export function AuditLogPage() {
               data-testid={`audit-log-summary-${entry.id}`}
               style={{ fontSize: '13px', color: theme.colors.text.primary, marginBottom: '6px' }}
             >
-              {getAuditLogSummary(entry, t, i18n.language)}
+              {getAuditLogSummary(entry, plainT(t), i18n.language)}
             </div>
 
             {/* Row 2: Admin user name + Entity type */}
@@ -494,7 +495,7 @@ export function AuditLogPage() {
                   }}>
                     {/* Human-readable summary (#381) */}
                     <div data-testid={`audit-log-summary-${entry.id}`} style={{ marginBottom: theme.spacing.md, fontSize: '14px', color: theme.colors.text.primary }}>
-                      {getAuditLogSummary(entry, t, i18n.language)}
+                      {getAuditLogSummary(entry, plainT(t), i18n.language)}
                     </div>
                     {/* IP Address */}
                     <div style={{ marginBottom: theme.spacing.md, fontSize: '13px' }}>
