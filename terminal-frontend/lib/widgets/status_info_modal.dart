@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:clubbar_terminal/app/kiosk_scroll_behavior.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/l10n/terminal_error_messages.dart';
@@ -467,8 +468,16 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
     );
   }
 
+  /// Both tabs scroll, and the kiosk's always-visible thumb is painted over
+  /// the end edge of whatever scrolls. Without this the thumb sat on top of
+  /// the right-aligned values in the overview ("Nie", the retry count) and on
+  /// the right border of every card in the dispenser tab.
+  static const EdgeInsetsGeometry _scrollbarGutter =
+      EdgeInsetsDirectional.only(end: KioskScrollBehavior.thumbGutter);
+
   Widget _buildOverviewTab(AppLocalizations l10n, DispenserHealth? health) {
     return SingleChildScrollView(
+      padding: _scrollbarGutter,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -833,6 +842,7 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
     }
 
     return SingleChildScrollView(
+      padding: _scrollbarGutter,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

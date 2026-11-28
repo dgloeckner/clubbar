@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:clubbar_terminal/app/kiosk_scroll_behavior.dart';
 import 'package:clubbar_terminal/models/failed_sale.dart';
 import 'package:clubbar_terminal/providers/quarantine_provider.dart';
 import 'package:clubbar_terminal/repository/members_repository.dart';
@@ -34,8 +35,9 @@ class FakeQuarantineProvider extends QuarantineProvider {
 }
 
 void main() {
-  Widget wrap(QuarantineProvider provider) {
+  Widget wrap(QuarantineProvider provider, {ScrollBehavior? scrollBehavior}) {
     return createTestApp(
+      scrollBehavior: scrollBehavior,
       child: ChangeNotifierProvider<QuarantineProvider>.value(
         value: provider,
         child: const Scaffold(body: FailedSalesBanner()),
@@ -91,5 +93,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('2,00'), findsOneWidget);
+  });
+
+  // The kiosk's always-visible scrollbar thumb is painted over the end edge
+  // of a list that scrolls. The rows here have no padding of their own, so
+  // with enough quarantined sales the thumb sat on top of the amounts — the
+  // one figure staff copy off this list.
+  testWidgets('a long list keeps its amounts clear of the scrollbar thumb',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final many = [
+      for (var i = 0; i < 20; i++)
+        FailedSale(
+          transactionId: 'txn-$i',
+          memberId: 'member-$i',
+          memberName: 'Mitglied $i',
+          amountCents: 350,
+          occurredAt: DateTime(2025, 2, 1, 20, 15),
+          reason: 'unstorable',
+        ),
+    ];
+    await tester.pumpWidget(wrap(
+      FakeQuarantineProvider(many),
+      scrollBehavior: KioskScrollBehavior(),
+    ));
+    await tester.tap(find.byKey(const Key('failed-sales-banner')));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byKey(const Key('failed-sales-dialog'));
+    final thumb = paintedScrollbarThumb(tester, within: dialog);
+    final amount = find
+        .descendant(of: dialog, matching: find.textContaining('3,50'))
+        .first;
+
+    expect(tester.getRect(amount).right, lessThan(thumb.left));
   });
 }

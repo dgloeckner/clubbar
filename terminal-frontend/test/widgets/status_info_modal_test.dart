@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:clubbar_terminal/app/kiosk_scroll_behavior.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/models/terminal_error.dart';
 import 'package:clubbar_terminal/providers/sync_provider.dart';
@@ -623,6 +624,139 @@ void main() {
 
         await tester.pump(const Duration(seconds: 30));
         expect(probe.reads, 2);
+      });
+    });
+
+    // The kiosk paints an always-visible scrollbar thumb on every vertical
+    // list that scrolls (`KioskScrollBehavior`), and it paints it *over* the
+    // viewport's end edge. Both tab bodies ran their content right up to that
+    // edge, so on the panel the thumb sat on top of the right-aligned values
+    // of the sync-status rows ("Nie", the retry count).
+    group('content keeps clear of the kiosk scrollbar thumb', () {
+      late MockDispenserHealthService healthService;
+
+      setUp(() {
+        ScanLog.instance.clear();
+        // An outage with retries and a full scan log: the tallest the overview
+        // gets, so it scrolls and the thumb is actually there to collide with.
+        when(() => mockSyncProvider.connectionStatus)
+            .thenReturn(ConnectionStatus.offline);
+        when(() => mockSyncProvider.lastSyncTime).thenReturn(null);
+        when(() => mockSyncProvider.lastSuccessfulTransactionSync)
+            .thenReturn(null);
+        when(() => mockSyncProvider.retryCount).thenReturn(3);
+        when(() => mockSyncProvider.lastError).thenReturn(const TerminalError(
+            key: TerminalErrorKey.backendUnreachable, sequence: 1));
+        when(() => mockSyncProvider.degradedSince)
+            .thenReturn(DateTime(2026, 8, 10, 14, 32));
+        for (var i = 0; i < 6; i++) {
+          ScanLog.instance.record(ScanEventKind.rejected,
+              uid: 'ABCD123$i', detail: 'unknownCard');
+        }
+
+        healthService = MockDispenserHealthService();
+        when(() => healthService.addListener(any())).thenReturn(null);
+        when(() => healthService.removeListener(any())).thenReturn(null);
+        when(() => healthService.checkNow()).thenAnswer((_) async {});
+        when(() => healthService.currentHealth).thenReturn(DispenserHealth(
+          status: 'ok',
+          dispenser: 'idle',
+          totalDispenses: 1,
+          successful: 1,
+          jams: 0,
+          successRate: 100,
+        ));
+      });
+
+      tearDown(ScanLog.instance.clear);
+
+      /// The modal as the kiosk shows it: a 1280x800 panel, under the scroll
+      /// behaviour `main.dart` installs.
+      Future<void> openOnKiosk(WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(createTestApp(
+          scrollBehavior: KioskScrollBehavior(),
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<SyncProvider>.value(
+                  value: mockSyncProvider),
+              ChangeNotifierProvider<DispenserHealthService>.value(
+                value: healthService,
+              ),
+            ],
+            child: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showStatusInfoModal(context),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ));
+
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+      }
+
+      final scrollView = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(SingleChildScrollView),
+      );
+
+      Rect paintedThumb(WidgetTester tester) =>
+          paintedScrollbarThumb(tester, within: find.byType(Dialog));
+
+      testWidgets('overview: the sync-status values end before the thumb',
+          (tester) async {
+        await openOnKiosk(tester);
+
+        final thumb = paintedThumb(tester);
+
+        // The reported symptom: both "never" timestamps and the retry count
+        // are right-aligned, which put them exactly where the thumb is.
+        final values = [
+          find.text('Nie').first,
+          find.text('Nie').last,
+          find.text('3'),
+        ];
+        for (final value in values) {
+          expect(tester.getRect(value).right, lessThan(thumb.left));
+        }
+        // …and nothing else in the tab reaches under it either.
+        final content = find
+            .descendant(of: scrollView, matching: find.byType(Column))
+            .first;
+        expect(tester.getRect(content).right, lessThan(thumb.left));
+      });
+
+      testWidgets('dispenser tab: the cards end before the thumb',
+          (tester) async {
+        await openOnKiosk(tester);
+        await tester.tap(find.text('Ausgabegerät-Status'));
+        await tester.pumpAndSettle();
+
+        final thumb = paintedThumb(tester);
+
+        final content = find
+            .descendant(of: scrollView, matching: find.byType(Column))
+            .first;
+        expect(tester.getRect(content).right, lessThan(thumb.left));
+      });
+
+      testWidgets('the dialog itself is no wider or taller for it',
+          (tester) async {
+        await openOnKiosk(tester);
+
+        final dialog = find.descendant(
+          of: find.byType(Dialog),
+          matching: find.byWidgetPredicate((w) =>
+              w is ConstrainedBox &&
+              w.constraints ==
+                  const BoxConstraints(maxWidth: 910, maxHeight: 600)),
+        );
+        expect(tester.getSize(dialog), const Size(910, 600));
       });
     });
 

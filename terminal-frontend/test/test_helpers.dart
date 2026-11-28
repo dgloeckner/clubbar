@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
@@ -71,15 +72,22 @@ MockConfigService createMockConfigService() {
 /// read a provider above the app and cannot read one below it. Keeping the two
 /// wirings the same is what stops a widget from passing here and throwing
 /// `ProviderNotFoundException` on a real terminal.
+///
+/// [scrollBehavior] is for a test about what the kiosk's own scroll behaviour
+/// paints — `main.dart` installs `KioskScrollBehavior` on the app, and a dialog
+/// is a route of the Navigator, so wrapping [child] in a `ScrollConfiguration`
+/// would not reach it.
 Widget createTestApp({
   required Widget child,
   Locale locale = const Locale('de'),
   ConfigService? configService,
+  ScrollBehavior? scrollBehavior,
 }) {
   return Provider<ConfigService>.value(
     value: configService ?? createMockConfigService(),
     child: MaterialApp(
       locale: locale,
+      scrollBehavior: scrollBehavior,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -93,6 +101,42 @@ Widget createTestApp({
       home: child,
     ),
   );
+}
+
+/// Where the kiosk's always-visible scrollbar thumb is painted inside
+/// [within], in screen coordinates.
+///
+/// Read from the scrollbar's own painter rather than recomputed from its
+/// thickness, so a test about content running *underneath* the thumb keeps
+/// measuring the real thing if the thumb ever changes. Pump the app with
+/// `createTestApp(scrollBehavior: KioskScrollBehavior())` first.
+///
+/// Fails when no thumb is painted. The thumb only exists while the content is
+/// taller than its viewport, and a test that fits is a test of nothing: with
+/// no thumb there is nothing for the content to collide with.
+Rect paintedScrollbarThumb(WidgetTester tester, {required Finder within}) {
+  final paint = find.descendant(
+    of: within,
+    matching: find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.foregroundPainter is ScrollbarPainter,
+    ),
+  );
+  expect(paint, findsOneWidget);
+
+  final box = tester.renderObject<RenderBox>(paint);
+  final canvas = TestRecordingCanvas();
+  tester.widget<CustomPaint>(paint).foregroundPainter!.paint(canvas, box.size);
+
+  // The track is a plain rect and a line; the rounded rect is the thumb.
+  final thumbs = canvas.invocations
+      .where((i) => i.invocation.memberName == #drawRRect)
+      .map((i) => i.invocation.positionalArguments.first as RRect)
+      .toList();
+  expect(thumbs, hasLength(1),
+      reason: 'the list must be taller than its viewport, or there is no '
+          'thumb for the content to run underneath');
+
+  return thumbs.single.outerRect.shift(box.localToGlobal(Offset.zero));
 }
 
 /// Load Roboto and the Material icon font from the Flutter SDK's cache, so a
