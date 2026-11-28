@@ -127,6 +127,27 @@ flutter run                                                        # the app
 worth using locally because a hung Flutter test otherwise waits forever.
 A `Makefile` wraps some of these, but nothing in CI or the docs depends on it.
 
+### Running a build on macOS without Xcode
+
+`flutter run` and `flutter build macos` need a full Xcode; the Command Line
+Tools are not enough. To only *run* a commit — `main` against a staging
+backend, say — let CI build the app instead:
+
+```bash
+gh workflow run terminal-macos.yaml --ref main
+gh run watch "$(gh run list --workflow terminal-macos.yaml --limit 1 --json databaseId -q '.[0].databaseId')"
+gh run download --dir /tmp/clubbar-terminal \
+  "$(gh run list --workflow terminal-macos.yaml --limit 1 --json databaseId -q '.[0].databaseId')"
+tar -xzf /tmp/clubbar-terminal/*/*.tar.gz -C /tmp/clubbar-terminal
+open /tmp/clubbar-terminal/clubbar_terminal.app
+```
+
+The app reads the same `config.json` as a local build (path above). It is
+signed ad hoc and not notarised: `gh run download` sets no quarantine
+attribute, a browser download does, and then the first launch needs a
+right-click → Open. There is no hot reload and no debugger this way — for work
+on the terminal itself, install Xcode.
+
 For local development, create a `config.json` with `seedTestData: true` and
 `demoMode: true` to get mock data and a simulated RFID scan button without
 needing hardware or a running backend.
