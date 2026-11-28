@@ -32,7 +32,10 @@ import {
   updateTypesIn,
 } from './dependabot-queue.mjs'
 
-const commitMessage = (type = 'patch') => `Bump slim/slim from 4.15.2 to 4.15.3
+/** The version step each trailer type stands for, so the prose and the trailer agree. */
+const STEP = { patch: '4.15.3', minor: '4.16.0', major: '5.0.0' }
+
+const commitMessage = (type = 'patch') => `Bump slim/slim from 4.15.2 to ${STEP[type]}
 
 ---
 updated-dependencies:
@@ -130,8 +133,58 @@ test('the fallback needs Dependabot metadata — a prose "from x to y" is not a 
   assert.deepEqual(updateTypesIn(['Move the timeout from 1.0.0 to 1.0.1 seconds']), [])
 })
 
-test('a trailer always wins over the versions in the prose', () => {
+test('a trailer that agrees with the prose is taken as it is', () => {
   assert.deepEqual(updateTypesIn([commitMessage('minor')]), ['minor'])
+})
+
+/**
+ * The shape of #1011 after Dependabot rebuilt it: the body moved to two majors,
+ * the `updated-dependencies:` block still describes the patch the pull request
+ * started as. Had its build been green, the queue would have merged both majors.
+ */
+const staleTrailerMessage = `build(deps): Bump the i18n group across 1 directory with 2 updates
+
+Updates \`i18next\` from 26.7.2 to 27.2.9
+- [Release notes](https://github.com/i18next/i18next/releases)
+
+Updates \`react-i18next\` from 17.1.13 to 18.0.3
+- [Changelog](https://github.com/i18next/react-i18next/blob/master/CHANGELOG.md)
+
+---
+updated-dependencies:
+- dependency-name: i18next
+  dependency-version: 26.5.11
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: i18n
+- dependency-name: react-i18next
+  dependency-version: 17.1.9
+  dependency-type: direct:production
+  update-type: version-update:semver-patch
+  dependency-group: i18n
+...
+
+Signed-off-by: dependabot[bot] <support@github.com>`
+
+test('a stale trailer cannot hide a major the prose names', () => {
+  assert.ok(updateTypesIn([staleTrailerMessage]).includes('major'))
+})
+
+test('a stale-trailer major is held, however green its build', () => {
+  const row = classify(pr({ number: 1011 }), details({ commitMessages: [staleTrailerMessage] }))
+  assert.equal(row.state, 'held')
+  assert.match(row.reason, /major/)
+})
+
+test('below 1.0 a minor step is a major even when the trailer calls it minor', () => {
+  // #1036: window_manager 0.5.2 -> 0.7.1, trailered `semver-minor`.
+  const message = commitMessage('minor').replace('from 4.15.2 to 4.16.0', 'from 0.5.2 to 0.7.1')
+  assert.ok(updateTypesIn([message]).includes('major'))
+})
+
+test('a trailer stands alone when the prose has no versions to read', () => {
+  const message = commitMessage('patch').replace('from 4.15.2 to 4.15.3', 'from dbcb813 to 81c6f93')
+  assert.deepEqual(updateTypesIn([message]), ['patch'])
 })
 
 test('a green security patch without a trailer is ready to merge', () => {

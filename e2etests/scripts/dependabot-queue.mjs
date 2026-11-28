@@ -83,11 +83,26 @@ export const PASSING_CONCLUSIONS = ['success', 'skipped', 'neutral']
 export const marker = (kind, sha) => `<!-- merge-queue:${kind}:${sha} -->`
 
 /**
- * The `update-type:` trailers Dependabot writes into every commit it authors.
- * This is the same metadata dependabot/fetch-metadata reads; parsing the commit
- * means the queue works on a schedule, where no pull_request event exists.
+ * What a Dependabot commit updates: 'patch' | 'minor' | 'major', deduplicated.
  *
- * @returns {string[]} 'patch' | 'minor' | 'major', deduplicated.
+ * Two sources, and the answer is their union — so the stricter one decides:
+ *
+ * - the `update-type:` trailers in the `updated-dependencies:` block, which is
+ *   the metadata dependabot/fetch-metadata reads; parsing the commit means the
+ *   queue works on a schedule, where no pull_request event exists;
+ * - the "from X to Y" pairs in the body (`updateTypesFromVersions`).
+ *
+ * Neither is enough on its own. A security update carries no trailer at all
+ * (#1016). And a trailer can be stale: when Dependabot rebuilds a pull request
+ * onto newer releases it rewrites the body but can leave the block describing
+ * the bump it started as — #1011 read `semver-patch` over i18next 26 → 27 and
+ * react-i18next 17 → 18, and only its red build kept the queue from merging two
+ * majors. Dependabot's trailer also calls a 0.x minor step "minor" (#1036,
+ * window_manager 0.5.2 → 0.7.1), where semver lets it break.
+ *
+ * When the prose cannot be read (no pairs, or one that is not plain semver),
+ * the trailer stands alone, as it did before; with neither, the answer is []
+ * and the pull request is held.
  */
 export function updateTypesIn(commitMessages) {
   const types = new Set()
@@ -96,21 +111,18 @@ export function updateTypesIn(commitMessages) {
       types.add(match[1])
     }
   }
-  if (types.size > 0) return [...types]
-  return updateTypesFromVersions(commitMessages)
+  for (const type of updateTypesFromVersions(commitMessages)) types.add(type)
+  return [...types]
 }
 
 /**
- * The fallback for a commit that has Dependabot's `updated-dependencies:` block
- * but no `update-type:` trailer — which is what a *security* update looks like
- * (#1016: follow-redirects 1.16.1 → 1.16.2). Without it the queue held every
- * security fix, the advisory turned main's `audit` red, and that red build then
- * held every other pull request too: thirteen of them, for three weeks.
+ * The update types the "from X to Y" pairs in a Dependabot commit's body name.
+ * Only a commit with Dependabot's `updated-dependencies:` block is read — a
+ * prose "from 1.0.0 to 1.0.1" in someone's commit is not a bump.
  *
- * The type is read from the "from X to Y" pairs Dependabot writes in the body.
  * Every pair must be a plain `MAJOR.MINOR.PATCH` (optionally `v`-prefixed) that
- * moves forward, or the answer is nothing — and nothing is held. Below 1.0 a
- * minor step counts as major, because that is where semver lets it break.
+ * moves forward, or the answer is nothing. Below 1.0 a minor step counts as
+ * major, because that is where semver lets it break.
  *
  * @returns {string[]} 'patch' | 'minor' | 'major', deduplicated; [] when unsure.
  */
