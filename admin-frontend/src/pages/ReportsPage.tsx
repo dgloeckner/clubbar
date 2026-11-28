@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { plainT } from '../i18n/plainT'
 import { PageHeader } from '../components/layout/PageHeader'
 import {
   BarChart,
@@ -576,7 +577,7 @@ export function ReportsPage() {
     // value: the two differ while a reload is in flight, and a row must never
     // be named as a product because the picker has already moved on.
     const rowLabel = (row: ReportRow) =>
-      reportDimensionLabel(row, reportData?.metadata.group_by ?? groupBy, t)
+      reportDimensionLabel(row, reportData?.metadata.group_by ?? groupBy, plainT(t))
     const chartData =
       reportData?.rows.map((row) => ({
         label: rowLabel(row),

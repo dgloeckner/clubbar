@@ -323,7 +323,7 @@ export function DashboardPage() {
             flexWrap: 'wrap',
           }}
         >
-          <span>{t(encryptionKeyText.key, encryptionKeyText.values)}</span>
+          <span>{t(encryptionKeyText.key, encryptionKeyText.values ?? {})}</span>
           <Link
             data-testid="dashboard-encryption-key-link"
             to="/settings"
@@ -368,7 +368,7 @@ export function DashboardPage() {
             flexWrap: 'wrap',
           }}
         >
-          <span>{t(sepaConfigText.key, sepaConfigText.values)}</span>
+          <span>{t(sepaConfigText.key, sepaConfigText.values ?? {})}</span>
           <Link
             data-testid="dashboard-sepa-config-link"
             to="/settings"
