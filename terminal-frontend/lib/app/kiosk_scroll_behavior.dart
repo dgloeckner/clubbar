@@ -19,6 +19,19 @@ import 'package:clubbar_terminal/utils/design_tokens.dart';
 /// soon as the content fits, and those taps win instantly. See also
 /// `kKioskTouchSlop` in `terminal_material_app.dart`, which covers the case where the grid *does* scroll.
 class KioskScrollBehavior extends MaterialScrollBehavior {
+  /// How wide the always-visible thumb is. See [buildScrollbar].
+  static const double thumbThickness = 6;
+
+  /// Room a scroll view leaves at its end edge so the thumb has somewhere to
+  /// be: the thumb itself plus a gap, so a right-aligned value does not end
+  /// flush against it.
+  ///
+  /// The thumb is painted *over* the viewport, not beside it — nothing is
+  /// reserved for it by the framework. A scroll view whose content runs to the
+  /// end edge (a `spaceBetween` row, a full-width card) gets the thumb on top
+  /// of that content unless it pads by this much.
+  static const double thumbGutter = thumbThickness + 6;
+
   @override
   Set<PointerDeviceKind> get dragDevices => const {
     PointerDeviceKind.touch,
@@ -42,8 +55,8 @@ class KioskScrollBehavior extends MaterialScrollBehavior {
     return RawScrollbar(
       controller: details.controller,
       thumbVisibility: true,
-      thickness: 6,
-      radius: const Radius.circular(3),
+      thickness: thumbThickness,
+      radius: const Radius.circular(thumbThickness / 2),
       thumbColor: AppColors.textSecondary.withValues(alpha: 0.6),
       child: child,
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:clubbar_terminal/app/kiosk_scroll_behavior.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/models/failed_sale.dart';
 import 'package:clubbar_terminal/providers/quarantine_provider.dart';
@@ -100,6 +101,12 @@ class _FailedSalesDialog extends StatelessWidget {
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
+                // The rows have no padding of their own, and the kiosk's
+                // always-visible thumb is painted over the list's end edge:
+                // without this it sat on top of the amounts.
+                padding: const EdgeInsetsDirectional.only(
+                  end: KioskScrollBehavior.thumbGutter,
+                ),
                 itemCount: sales.length,
                 separatorBuilder: (_, _) =>
                     const Divider(color: AppColors.borderLight),
