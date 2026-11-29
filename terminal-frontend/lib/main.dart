@@ -186,6 +186,9 @@ Future<void> _seedMockData(ClubBarDatabase database) async {
 }
 
 void main() async {
+  // First, before any Logger exists — see configureReleaseLogging().
+  configureReleaseLogging();
+
   WidgetsFlutterBinding.ensureInitialized();
 
   // Load terminal configuration first — needed to decide fullscreen mode (ADR-0019)
