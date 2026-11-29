@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import 'package:provider/provider.dart';
-import 'package:window_manager/window_manager.dart';
 import 'package:clubbar_terminal/config/app_config.dart';
 import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/database/database.dart';
@@ -28,6 +27,7 @@ import 'package:clubbar_terminal/services/sync_service.dart';
 import 'package:clubbar_terminal/services/updater_handshake.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/sound_service.dart';
+import 'package:clubbar_terminal/services/startup_window.dart';
 import 'package:clubbar_terminal/services/dispenser_client.dart';
 import 'package:clubbar_terminal/services/dispenser_recovery_service.dart';
 import 'package:clubbar_terminal/services/dispenser_health_service.dart';
@@ -186,6 +186,9 @@ Future<void> _seedMockData(ClubBarDatabase database) async {
 }
 
 void main() async {
+  // First, before any Logger exists — see configureReleaseLogging().
+  configureReleaseLogging();
+
   WidgetsFlutterBinding.ensureInitialized();
 
   // Load terminal configuration first — needed to decide fullscreen mode (ADR-0019)
@@ -240,34 +243,6 @@ void main() async {
     exit(1);
   }
 
-  // Initialize window manager for desktop (Linux/macOS/Windows)
-  try {
-    await windowManager.ensureInitialized();
-    // NOTE: waitUntilReadyToShow() in 0.4+ takes a callback — it is no longer async.
-    // The callback executes asynchronously relative to the rest of main(), so runApp()
-    // will proceed concurrently with window setup. This is expected and correct.
-    windowManager.waitUntilReadyToShow(null, () async {
-      if (configService.fullscreen) {
-        await windowManager.setFullScreen(true);
-      } else {
-        // A windowed run is a development run, and what it is developing for is
-        // the 1280x800 kiosk panel (INSTALL.md, docs/font-sizes.md). Opening at
-        // the deployment resolution means a layout checked on a laptop is the
-        // layout the bar sees — the desktop default is 800x600, which is both
-        // too small and the wrong aspect ratio, so the grid and the idle screen
-        // overflow in ways the kiosk never does.
-        //
-        // A default, not a constraint: no setMinimumSize/setMaximumSize, so the
-        // window stays freely resizable. The fixed 1280x720 clamp this replaces
-        // was removed on purpose (docs/plans/2026-02-22-fullscreen-kiosk-mode.md).
-        await windowManager.setSize(const Size(1280, 800));
-        await windowManager.center();
-      }
-      await windowManager.show();
-    });
-  } catch (e) {
-    // Window manager not available (mobile platform or plugin issue)
-  }
 
   // Set up file-based error logging
   final logsDir = await configService.getLogsDir();
@@ -284,6 +259,16 @@ void main() async {
 
   // Route ErrorSignal's raw-exception logging into the same sinks
   AppLog.configure(logger);
+
+  // Fullscreen (kiosk) or the 1280x800 panel size (development), then show.
+  // After the logger on purpose: a window that comes up wrong on the Pi leaves
+  // its cause in error.log. The runner draws the window on the first frame, so
+  // this still lands before anything is visible.
+  configureStartupWindow(
+    window: NativeStartupWindow.current(logger),
+    fullscreen: configService.fullscreen,
+    logger: logger,
+  );
 
   // Initialize database
   final database = ClubBarDatabase();
