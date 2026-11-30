@@ -68,7 +68,28 @@ env:
   # it is `flutter-sdk-lag.yaml`, which opens one issue when this falls behind
   # the stable channel or below the lockfile's floor, and closes it again once
   # the pin is current.
-  FLUTTER_VERSION: '3.50.1'
+  #
+  # HELD ON 3.47.x — do not bump to 3.50.0 or 3.50.1, whatever that issue says.
+  #
+  # 3.50 presents frames through a new Wayland subsurface renderer
+  # (FlViewRendererSubsurface, chosen for every Wayland display), and it
+  # deadlocks the GTK and raster threads when the window is resized while
+  # frames are flowing: flutter/flutter#196529, reported on a Raspberry Pi
+  # under labwc — the production terminal. The app stays "active" for systemd,
+  # stops rendering and stops syncing. On 2026-11-30 that took two releases off
+  # the production Pi within a day: v1.2.0 and v1.3.1 each went fullscreen
+  # after the first frame, hung, and were rolled back by the updater (ADR-0054).
+  # The 3.47 line has no such renderer.
+  #
+  # The fix is flutter/flutter#196945, merged to master on 2026-11-24 and in no
+  # stable release as of 2026-11-30. The condition for lifting this hold is a
+  # stable release whose notes list that fix (or #196529) — and then a build of
+  # it run on the Pi through several restarts *before* it is released, because
+  # nothing in CI maps a window on a compositor: #1043 passed 1410 tests and
+  # was the second of those two rollbacks.
+  #
+  # window_manager is held with it: 0.6+ needs Dart 3.14, which is Flutter 3.50.
+  FLUTTER_VERSION: '3.47.9'
 
 # Superseded runs on the same branch are pointless — cancel them. main is
 # exempt because its runs deploy, and a half-finished deploy is worse than a
