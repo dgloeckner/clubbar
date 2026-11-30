@@ -89,7 +89,14 @@ env:
   # was the second of those two rollbacks.
   #
   # window_manager is held with it: 0.6+ needs Dart 3.14, which is Flutter 3.50.
+  #
+  # FLUTTER_VERSION_HOLD is the part of this a machine can read: it names the
+  # upstream issue the hold waits for, and while it is set `flutter-sdk-lag`
+  # keeps its issue labelled `blocked-upstream`, tells nobody to bump, and asks
+  # of each new stable release whether it carries the fix. Remove it in the
+  # same pull request that bumps the pin — not before, and not instead.
   FLUTTER_VERSION: '3.47.9'
+  FLUTTER_VERSION_HOLD: 'flutter/flutter#196529'
 
 # Superseded runs on the same branch are pointless — cancel them. main is
 # exempt because its runs deploy, and a half-finished deploy is worse than a

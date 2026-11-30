@@ -23,6 +23,14 @@ name: Flutter SDK lag
 # that hold it: exactly one issue, told once per new stable release, closed by
 # the first run that finds the pin current — so an open one always means
 # "behind right now" (the same self-closing rule as scheduled-failure-issue).
+#
+# Behind on purpose is its own state. `FLUTTER_VERSION_HOLD` beside the pin
+# names the upstream issue that keeps the project off a newer SDK; while it is
+# set the issue is labelled `blocked-upstream` instead of `ready-for-agent`,
+# carries no bump instructions, and is told about each new stable release as a
+# question — does this one list the fix? An issue opened before the hold was
+# declared is rewritten in place. A pin below the lockfile's floor is still a
+# red build, hold or no hold.
 
 on:
   # Weekly, after Dependabot's 07:00 Berlin `pub` slot has run: if a package

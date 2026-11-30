@@ -345,6 +345,16 @@ with nothing looking broken.
   `flutter: ">=…"` floor, and closes it once the pin is current. An issue, not
   a pull request: the bump is a one-line change whose review is reading the
   release notes, which a bot cannot do for you.
+- **A pin can be held, and a held pin is not to be bumped.**
+  `FLUTTER_VERSION_HOLD` beside the pin names the upstream issue the project
+  is waiting on (`owner/repo#number`), and the comment above it says what went
+  wrong. While it is set, the lag issue is labelled `blocked-upstream` rather
+  than `ready-for-agent`, gives no bump instructions, and asks of each new
+  stable release whether its notes list the fix. Lift a hold only in the pull
+  request that bumps the pin, and only after that build has run on a terminal
+  Pi through several restarts: v1.2.0 and v1.3.1 were built on Flutter 3.50,
+  hung on the production Pi (flutter/flutter#196529) and were rolled back
+  within a day of each other, the second with 1410 tests green.
 - **Who merges matters.** The queue uses the best identity configured: a
   **GitHub App** (`MERGE_QUEUE_APP_ID` + `MERGE_QUEUE_PRIVATE_KEY`, minted by
   `e2etests/scripts/app-token.mjs`), else a PAT (`MERGE_QUEUE_TOKEN`), else
