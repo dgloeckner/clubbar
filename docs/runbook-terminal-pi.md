@@ -275,14 +275,61 @@ systemctl --user start clubbar-terminal.service
 Add the version you came from to `/opt/clubbar-terminal/blocked` if you do not
 want tonight's run to install it straight back.
 
-## 7. Open gap
+## 7. A terminal that hung: the hang watchdog
+
+`clubbar-watchdog.timer` ([ADR-0057](../adr/0057-terminal-hang-watchdog.md))
+restarts an app that is alive but no longer running — the shape of the
+2026-11-30 incident, where the process sat at ~55 % CPU, logged nothing and
+never synced. It acts after 300 s without the app's liveness beat, at most three
+times in 24 hours, and never while an update is in progress.
+
+**Did it restart the app, and why?** One line per event:
+
+```bash
+journalctl --user -t clubbar-watchdog --since -7d --no-pager
+```
+
+| Line | Means | Do |
+|---|---|---|
+| `HANG … pid=… silent=…s version=… restart=N/3 evidence=…` | The app stopped beating; evidence written, restart follows | Read the evidence file it names |
+| `RESTARTED … old_pid=… new_pid=…` | A fresh process is running | Nothing, if it happens once |
+| `GAVE UP …` | Three restarts in 24 h, and it is hung again. **The till is dead and the watchdog has stopped trying** | Read the evidence, then roll the app back by hand (§6) — a build that hangs every time is a bad build |
+| `ERROR … restart did not produce a new process` | systemd could not replace it (a process stuck in the kernel, state `D`) | Reboot the Pi |
+
+**The evidence** is in `~/.local/share/de.clubbar.clubbar_terminal/watchdog/`,
+one file per restart, the newest ten kept, each at most 64 KiB. It holds the
+version, how long the app had been silent, its CPU over its lifetime and over a
+3-second sample, **every thread's state, CPU and wait channel**, and the app's
+last journal lines. The thread table is the useful part, read against the
+fact that the app had been silent for minutes: a thread taking most of the
+sampled CPU in state `R` is a spin; every thread asleep (`S`) with no CPU in the
+sample, typically on a futex, is a deadlock; any thread in `D` is waiting in
+the kernel (GPU driver, SD card). Attach the file to the issue.
+
+```bash
+ls -lt ~/.local/share/de.clubbar.clubbar_terminal/watchdog/
+/opt/clubbar-terminal/current/scripts/clubbar-watchdog.sh --status
+```
+
+**After fixing the cause** — rolling back, or a release that fixes it — clear
+the count so a later, unrelated hang is recovered again:
+
+```bash
+/opt/clubbar-terminal/current/scripts/clubbar-watchdog.sh --reset
+```
+
+**A terminal installed before the watchdog** has no timer: an update replaces
+the script, but cannot install a unit. `kiosk-doctor.sh` says so; the one-off
+step is in [INSTALL.md §4, *Hang watchdog*](../terminal-frontend/INSTALL.md#hang-watchdog).
+
+## 8. Open gap
 
 Almost none of the above is reachable from the touchscreen — §4's System health
 section is the first slice, and only the first. A staff-facing service screen —
 SSID, IP, backend reachability, unsynced count, exit-to-desktop, behind a PIN —
 would remove the need for most of §3. Not yet filed.
 
-## 8. Handling `config.json` off a Pi you have shell on
+## 9. Handling `config.json` off a Pi you have shell on
 
 §3 gets you a root shell on a terminal that would otherwise be a locked kiosk.
 Once you have it, **`config.json` is not a generic settings file — treat it as

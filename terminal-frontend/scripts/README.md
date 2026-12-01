@@ -96,6 +96,34 @@ defect: the target is a Raspberry Pi. CI runs both suites on `ubuntu-24.04`
 (the `test-updater` job), which is the authority; to run them on a Mac, use a
 Linux container.
 
+### `clubbar-watchdog.sh`
+
+The hang watchdog ([ADR-0057](../../adr/0057-terminal-hang-watchdog.md), UC-T16),
+run every minute by `clubbar-watchdog.timer`. `Restart=always` recovers an app
+that exits; this recovers one that is alive and no longer running — the
+2026-11-30 incident, where the process sat at ~55 % CPU, logged nothing and
+never synced.
+
+It reads the app's liveness beat (`$XDG_RUNTIME_DIR/clubbar-terminal/alive.json`,
+rewritten every 30 s from a Dart timer, on the monotonic clock), and after
+300 s of silence writes an evidence file, logs one `HANG` line and restarts the
+unit. It stands down while the updater runs or has just swapped `current`, and
+gives up after three restarts in 24 hours.
+
+```bash
+clubbar-watchdog.sh            # one check (what the timer runs)
+clubbar-watchdog.sh --status   # what it sees and would decide; changes nothing
+clubbar-watchdog.sh --reset    # forget the restart history and a GAVE UP
+journalctl --user -t clubbar-watchdog   # every HANG / RESTARTED / GAVE UP / ERROR
+```
+
+Its suite drives the real script against a fake `/proc`, a stub `systemctl` and
+`journalctl`, and one real `SIGSTOP`ped process:
+
+```bash
+./test/watchdog-flow.sh
+```
+
 ### `reset-db.sh`
 
 Resets the local SQLite database by removing the app's data file. On the next app launch, the database will be recreated and seeded with fresh mock data.
