@@ -21,7 +21,7 @@
     "check:dependabot-groups": "node scripts/check-dependabot-groups.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
     "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^10.16.0",
