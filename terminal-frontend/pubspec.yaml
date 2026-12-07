@@ -27,7 +27,7 @@ dependencies:
   provider: ^6.1.5+1
 
   # Navigation
-  go_router: ^18.1.4
+  go_router: ^18.1.5
 
   # Animations & UI
   flutter_svg: ^2.5.1
