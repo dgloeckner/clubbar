@@ -1367,6 +1367,14 @@ jobs:
         run: bash scripts/test/audio-ensure.sh
         working-directory: terminal-frontend
 
+      # The hang watchdog (ADR-0057) against a fake /proc, a stub systemctl and
+      # journalctl — and one real SIGSTOPped process, so the /proc parsing is
+      # proven against the kernel's own format. Most of its cases are about not
+      # acting: offline, updating, freshly started, or restarted too often.
+      - name: Hang watchdog
+        run: bash scripts/test/watchdog-flow.sh
+        working-directory: terminal-frontend
+
   # A Release publishes both artifacts or neither (ADR-0054).
   #
   # `test-package` and `build-terminal` each used to upload its own artifact,
