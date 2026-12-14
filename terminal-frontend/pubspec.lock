@@ -909,10 +909,10 @@ packages:
     dependency: "direct dev"
     description:
       name: swagger_dart_code_generator
-      sha256: "23e5c0748fa9328faf39f6d8c92e06021f55b9b9ef68352af8f376088a44e5ff"
+      sha256: "21fdf76768f977cc7e0b4180581bc67e005663716ae97d3d95b1b2c5a644ad6f"
       url: "https://pub.dev"
     source: hosted
-    version: "4.1.1"
+    version: "4.1.2"
   sync_http:
     dependency: transitive
     description:

@@ -62,7 +62,7 @@ dev_dependencies:
   # Code Generation
   drift_dev: ^2.35.3
   build_runner: ^2.16.2
-  swagger_dart_code_generator: 4.1.1
+  swagger_dart_code_generator: 4.1.2
   json_serializable: ^6.15.2
   chopper_generator: ^8.0.0
 
