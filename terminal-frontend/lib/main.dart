@@ -25,6 +25,7 @@ import 'package:clubbar_terminal/services/members_service.dart';
 import 'package:clubbar_terminal/services/products_service.dart';
 import 'package:clubbar_terminal/services/cart_service.dart';
 import 'package:clubbar_terminal/services/sync_service.dart';
+import 'package:clubbar_terminal/services/liveness_beat.dart';
 import 'package:clubbar_terminal/services/updater_handshake.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/sound_service.dart';
@@ -190,6 +191,13 @@ void main() async {
   configureReleaseLogging();
 
   WidgetsFlutterBinding.ensureInitialized();
+
+  // The liveness beat clubbar-watchdog.sh reads (ADR-0057), before anything
+  // that could hang: config, window, first frame. It depends on a timer firing
+  // and nothing else, so a terminal that is merely offline keeps beating and
+  // one whose event loop has stopped does not. Null off a Pi with no runtime
+  // directory in RAM — the beat is never written to disk.
+  LivenessBeat.forThisProcess(appVersion: AppConfig.version)?.start();
 
   // Load terminal configuration first — needed to decide fullscreen mode (ADR-0019)
   final configService = ConfigService();

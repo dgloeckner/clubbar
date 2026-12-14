@@ -136,6 +136,7 @@ with a phone, a QR poster and no account ([ADR-0052](../adr/0052-member-self-reg
 | UC-T13 | Fetch Recent Transactions | Implemented (diverges) | [UC-T13](./terminal/UC-T13-fetch-recent-transactions.md) |
 | UC-T14 | Update Balance on Sync | Implemented | [UC-T14](./terminal/UC-T14-update-balance-on-sync.md) |
 | UC-T15 | Unattended Update | Implemented | [UC-T15](./terminal/UC-T15-unattended-update.md) |
+| UC-T16 | Recover a Hung Terminal | Implemented (hardware test pending) | [UC-T16](./terminal/UC-T16-hang-recovery.md) |
 
 ## GDPR (DSGVO)
 

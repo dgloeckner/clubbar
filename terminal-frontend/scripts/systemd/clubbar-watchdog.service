@@ -1,0 +1,29 @@
+[Unit]
+# Restart the terminal app when it is alive but no longer running (ADR-0057,
+# UC-T16). A *user* unit for the reason clubbar-update.service gives: the app
+# is a --user service of the kiosk user, and so are the files this reads.
+#
+# Skipped, not failed, on a slot that predates the watchdog — a rollback to an
+# older release must not leave a unit failing every minute. The script and the
+# app's liveness beat ship in the same bundle, so a slot that has the script
+# has an app that beats.
+Description=Club Bar Terminal — restart the app if it has hung
+Documentation=https://github.com/dgloeckner/clubbar/blob/main/adr/0057-terminal-hang-watchdog.md
+ConditionPathExists=/opt/clubbar-terminal/current/scripts/clubbar-watchdog.sh
+
+[Service]
+Type=oneshot
+ExecStart=/opt/clubbar-terminal/current/scripts/clubbar-watchdog.sh
+SyslogIdentifier=clubbar-watchdog
+
+# Every minute systemd would log "Starting…" and "Finished…" at info level
+# about this unit: 2 880 lines a day in a persistent journal on flash, saying
+# nothing. LogLevelMax also applies to the manager's messages about the unit,
+# so this drops them. The script's own event lines (HANG, RESTARTED, GAVE UP,
+# ERROR) are logged at notice or above and pass.
+LogLevelMax=notice
+
+# Evidence takes a few seconds, and the restart waits for the app's stop:
+# SIGTERM, then SIGKILL after the app unit's TimeoutStopSec (90 s by default).
+# Bounded so a wedged run cannot block the timer for long.
+TimeoutStartSec=5min

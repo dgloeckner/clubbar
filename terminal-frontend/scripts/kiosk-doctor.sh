@@ -131,6 +131,53 @@ else
   fail "clubbar-terminal.service is not installed — see INSTALL.md §4"
 fi
 
+# ------------------------------------------------------------ the watchdog
+
+head2 "Hang watchdog"
+
+# Restart=always only recovers an app that exits. A hung one (2026-11-30,
+# flutter/flutter#196529) stays "active" forever unless this timer is there —
+# and an update cannot install it, so every terminal set up before ADR-0057
+# lacks it until somebody does the one-off step in INSTALL.md §4.
+WATCHDOG="$(dirname "$0")/clubbar-watchdog.sh"
+[ -x "$WATCHDOG" ] || WATCHDOG=/opt/clubbar-terminal/current/scripts/clubbar-watchdog.sh
+
+wd_enabled=$(systemctl --user is-enabled clubbar-watchdog.timer 2>/dev/null)
+wd_active=$(systemctl --user is-active clubbar-watchdog.timer 2>/dev/null)
+if [ "$wd_enabled" = enabled ] && [ "$wd_active" = active ]; then
+  ok "clubbar-watchdog.timer enabled and active"
+elif [ -z "$wd_enabled" ] || [ "$wd_enabled" = not-found ]; then
+  fail "clubbar-watchdog.timer is not installed — a hung app will never be restarted"
+  note "one-off step: INSTALL.md §4, 'Hang watchdog'"
+else
+  fail "clubbar-watchdog.timer is ${wd_enabled:-unknown}/${wd_active:-unknown}"
+  note "fix: systemctl --user enable --now clubbar-watchdog.timer"
+fi
+
+if [ -x "$WATCHDOG" ]; then
+  wd_status=$("$WATCHDOG" --status 2>/dev/null)
+  wd_verdict=$(printf '%s\n' "$wd_status" | sed -n 's/^verdict: //p')
+  wd_restarts=$(printf '%s\n' "$wd_status" | sed -n 's/^restarts (24h): \([0-9]*\)\/.*/\1/p')
+  case "$wd_verdict" in
+    healthy*)       ok "the app is beating ($(printf '%s\n' "$wd_status" | sed -n 's/^silence: //p') since the last beat)" ;;
+    "standing down"*) note "watchdog standing down: ${wd_verdict#standing down — }" ;;
+    "gave up"*)     fail "the watchdog gave up after repeated hangs — the app is NOT being restarted"
+                    note "runbook §7; after fixing the cause: $WATCHDOG --reset" ;;
+    hung*)          fail "the app has not beaten for $(printf '%s\n' "$wd_status" | sed -n 's/^silence: //p') — it is hung" ;;
+    "not running"*) note "watchdog: ${wd_verdict#not running — }" ;;
+    *)              warn "could not read the watchdog's verdict" ;;
+  esac
+  if printf '%s\n' "$wd_status" | grep -q '^beat: none'; then
+    warn "the app writes no liveness beat (alive.json) — a build older than ADR-0057?"
+  fi
+  if [ "${wd_restarts:-0}" -gt 0 ]; then
+    warn "the watchdog restarted the app ${wd_restarts} time(s) in the last 24 h"
+    note "journalctl --user -t clubbar-watchdog; evidence in ~/.local/share/de.clubbar.clubbar_terminal/watchdog/"
+  fi
+else
+  warn "no clubbar-watchdog.sh in the current slot — a release older than ADR-0057"
+fi
+
 # ---------------------------------------------------------------- the config
 
 head2 "config.json"
