@@ -10,7 +10,7 @@ SMOKE_REPEAT=20 SMOKE_CPUS=0 tool/wayland-smoke/wayland-smoke.sh <bundle> start 
 ```
 
 `build-terminal` runs it on every build, on the arm64 bundle it is about to
-package. It needs `labwc wlr-randr wlopm wlrctl wtype grim python3`; `gdb` is
+package. It needs `labwc wlr-randr wlopm wtype grim python3`; `gdb` is
 optional and adds the main thread's backtrace to the report of a hang.
 
 ## Why it exists

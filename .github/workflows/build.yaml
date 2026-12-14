@@ -1220,7 +1220,7 @@ jobs:
             libgtk-3-dev liblzma-dev libstdc++-12-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             xvfb \
-            labwc wlr-randr wlopm wlrctl wtype grim gdb
+            labwc wlr-randr wlopm wtype grim gdb
 
       - name: Collect apt archives for the cache
         run: scripts/apt-archive-cache.sh save ~/apt-archives

@@ -20,7 +20,7 @@ ANSWER_TIMEOUT=${SMOKE_ANSWER_TIMEOUT:-10}
 KEEP=${SMOKE_KEEP:-}
 CPUS=${SMOKE_CPUS:-}                  # e.g. "0" pins the app to one core
 
-for tool in labwc wlr-randr wlopm wlrctl wtype grim python3; do
+for tool in labwc wlr-randr wlopm wtype grim python3; do
   command -v "$tool" >/dev/null || { echo "wayland-smoke: $tool is not installed" >&2; exit 2; }
 done
 [ -x "$BUNDLE/clubbar_terminal" ] || { echo "wayland-smoke: no clubbar_terminal in $BUNDLE" >&2; exit 2; }
@@ -115,7 +115,7 @@ answers() {
     mv "$RUN/$n-rest.ppm" "$RUN/$n-before.ppm"
   done
   [ $still = 1 ] || return 0
-  wlrctl keyboard type "04A1B2C3D4"$'\n' 2>>"$RUN/wlrctl.log"
+  wtype "04A1B2C3D4" -k Return 2>>"$RUN/wtype.log"
   for _ in $(seq 1 $((ANSWER_TIMEOUT * 5))); do
     sleep 0.2
     shot "$n-after"
