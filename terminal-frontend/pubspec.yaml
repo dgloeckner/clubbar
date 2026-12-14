@@ -17,14 +17,14 @@ dependencies:
   drift: ^2.36.0
 
   # Networking
-  http: ^1.6.0
+  http: ^1.7.0
   chopper: ^8.7.1
 
   # JSON serialization
   json_annotation: ^4.12.0
 
   # State Management
-  provider: ^6.1.5+1
+  provider: ^6.1.6
 
   # Navigation
   go_router: ^18.1.5
@@ -39,10 +39,10 @@ dependencies:
   logger: ^2.8.0
 
   # UUID generation
-  uuid: ^4.5.3
+  uuid: ^4.7.0
 
   # Desktop window management (macOS/Linux/Windows)
-  window_manager: ^0.5.1
+  window_manager: ^0.7.2
 
   # Audio feedback
   audioplayers: ^6.6.0
