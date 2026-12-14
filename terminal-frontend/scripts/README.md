@@ -27,6 +27,7 @@ dies. See [`INSTALL.md`](../INSTALL.md#the-session-must-hold-exactly-one-window)
 ### `kiosk-doctor.sh`
 
 Checks a live terminal against every rule in `INSTALL.md`: focus competitors,
+the compositor's version,
 the pinned output mode, `clubbar-terminal.service`, whether the configured RFID
 reader is actually present, `seedTestData`/`demoMode`, the blanking mode and
 timeout, **where its sound actually goes**, and stray `armhf` packages.

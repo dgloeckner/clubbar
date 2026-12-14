@@ -352,7 +352,7 @@ with nothing looking broken.
   than `ready-for-agent`, gives no bump instructions, and asks of each new
   stable release whether its notes list the fix. Lift a hold only in the pull
   request that bumps the pin, and only after that build has run on a terminal
-  Pi through several restarts: v1.2.0 and v1.3.1 were built on Flutter 3.50,
+  Pi through several restarts: v1.2.0 and v1.3.1 were built on Flutter 3.50.1,
   hung on the production Pi (flutter/flutter#196529) and were rolled back
   within a day of each other, the second with 1410 tests green.
 - **Who merges matters.** The queue uses the best identity configured: a
