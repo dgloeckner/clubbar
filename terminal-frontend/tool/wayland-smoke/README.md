@@ -111,10 +111,12 @@ which is Ubuntu 24.04 with labwc 0.7.1.
 1. The output changes mode and labwc asks the fullscreen window for the new
    size.
 2. Flutter draws into a subsurface. The GTK thread waits for a frame of the new
-   size, for at most 100 ms (`kRenderTimeoutMicroseconds`) — the wait that had
-   no limit on 3.50.1. When the frame takes longer, the app logs
-   `Timed out waiting for subsurface frame of size …` and GTK commits the
-   window at the new size with the subsurface still at the old one.
+   size, for at most 100 ms (`kRenderTimeoutMicroseconds`). 3.50.1 has the
+   same limit and never got to use it: the raster thread held the frame mutex
+   while it presented, and the GTK thread blocked on that mutex instead. Since
+   3.50.2 the limit is what ends the wait. When the frame takes longer, the
+   app logs `Timed out waiting for subsurface frame of size …` and GTK commits
+   the window at the new size with the subsurface still at the old one.
 3. labwc has its own 100 ms limit for that answer
    (`did not respond to configure request in 100 ms` with `labwc -d`). When the
    late commit arrives, a workaround for Qt measures the window by the extent
@@ -130,6 +132,10 @@ app pinned to one core, where the frame is late about every second time, labwc
 0.7.1 ends 10 of 15 `mode-change` runs at the old size, labwc 0.8.3 none of 9
 and labwc 0.9.3 none of 3. Flutter 3.47.9 has no subsurface and is not
 affected on any of them.
+
+`Timed out waiting for subsurface frame` on its own is not a fault: on 3.50.3
+the app logs it three times at every start, before its first frame, and comes
+up fullscreen.
 
 A till needs labwc 0.8.1 or newer for Flutter 3.50; `kiosk-doctor.sh` checks
 it. To run this script on a newer labwc than the host has, use a container:
