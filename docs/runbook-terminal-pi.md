@@ -46,7 +46,7 @@ provisioned before that, or by hand.
 
 ## 3. Recovering a terminal you cannot reach
 
-The app runs fullscreen (`windowManager.setFullScreen(true)`) with no in-app
+The app runs fullscreen (`window.isFullScreen = true`, window_manager 0.7) with no in-app
 exit, but it is an ordinary fullscreen window, not a locked kiosk:
 
 - **Ctrl+Alt+F2** → console, log in, `sudo nmtui`. `Ctrl+Alt+F7`/F1 returns.

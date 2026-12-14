@@ -57,8 +57,8 @@ env:
   # `terminal-frontend/pubspec.lock` sets the floor:
   #
   #     sdks:
-  #       dart: ">=3.12.0 <4.0.0"
-  #       flutter: ">=3.44.0"
+  #       dart: ">=3.14.0 <4.0.0"
+  #       flutter: ">=3.50.0"
   #
   # Bump this deliberately, in its own pull request, and read the release
   # notes — it is the one input here that changes what the binary *is*.
@@ -69,34 +69,33 @@ env:
   # the stable channel or below the lockfile's floor, and closes it again once
   # the pin is current.
   #
-  # HELD ON 3.47.x — do not bump to 3.50.0 or 3.50.1, whatever that issue says.
+  # NEVER 3.50.0 OR 3.50.1 — the first 3.50 this may be is 3.50.2.
   #
   # 3.50 presents frames through a new Wayland subsurface renderer
-  # (FlViewRendererSubsurface, chosen for every Wayland display), and it
-  # deadlocks the GTK and raster threads when the window is resized while
-  # frames are flowing: flutter/flutter#196529, reported on a Raspberry Pi
-  # under labwc — the production terminal. The app stays "active" for systemd,
-  # stops rendering and stops syncing. On 2026-11-30 that took two releases off
-  # the production Pi within a day: v1.2.0 and v1.3.1 each went fullscreen
-  # after the first frame, hung, and were rolled back by the updater (ADR-0054).
-  # The 3.47 line has no such renderer.
+  # (FlViewRendererSubsurface, chosen for every Wayland display), and in
+  # 3.50.0 and 3.50.1 it deadlocks the GTK and raster threads when the window
+  # is resized while frames are flowing: flutter/flutter#196529, reported on a
+  # Raspberry Pi under labwc — the production terminal. The app stays "active"
+  # for systemd, stops rendering and stops syncing. On 2026-11-30 that took
+  # two releases off the production Pi within a day: v1.2.0 and v1.3.1 each
+  # changed to fullscreen on a mapped window, hung, and were rolled back by
+  # the updater (ADR-0054). The pin went back to 3.47.9 and was held there
+  # (#1045, #1046).
   #
-  # The fix is flutter/flutter#196945, merged to master on 2026-11-24 and in no
-  # stable release as of 2026-11-30. The condition for lifting this hold is a
-  # stable release whose notes list that fix (or #196529) — and then a build of
-  # it run on the Pi through several restarts *before* it is released, because
-  # nothing in CI maps a window on a compositor: #1043 passed 1410 tests and
-  # was the second of those two rollbacks.
+  # The fix (flutter/flutter#196945, cherry-picked to stable as #197353) is in
+  # 3.50.2, whose release notes list #196529; that is what lifted the hold.
   #
-  # window_manager is held with it: 0.6+ needs Dart 3.14, which is Flutter 3.50.
+  # What no release note can say is that it holds on *this* Pi. Nothing in CI
+  # maps a window on a compositor: #1043 passed 1410 tests and was the second
+  # of those two rollbacks. So a build from a new pin is run on a terminal Pi
+  # through several restarts *before* it is released — `build-terminal`
+  # uploads the arm64 bundle for exactly that.
   #
-  # FLUTTER_VERSION_HOLD is the part of this a machine can read: it names the
-  # upstream issue the hold waits for, and while it is set `flutter-sdk-lag`
-  # keeps its issue labelled `blocked-upstream`, tells nobody to bump, and asks
-  # of each new stable release whether it carries the fix. Remove it in the
-  # same pull request that bumps the pin — not before, and not instead.
-  FLUTTER_VERSION: '3.47.9'
-  FLUTTER_VERSION_HOLD: 'flutter/flutter#196529'
+  # A pin can be held again: `FLUTTER_VERSION_HOLD: 'owner/repo#number'` beside
+  # it names the upstream issue being waited for, and while it is set
+  # `flutter-sdk-lag` labels its issue `blocked-upstream`, tells nobody to
+  # bump, and asks of each new stable release whether it carries the fix.
+  FLUTTER_VERSION: '3.50.3'
 
 # Superseded runs on the same branch are pointless — cancel them. main is
 # exempt because its runs deploy, and a half-finished deploy is worse than a
