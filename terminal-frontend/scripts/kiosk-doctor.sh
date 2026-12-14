@@ -83,6 +83,28 @@ if [ -e "$HOME/.config/labwc/autostart" ]; then
   note "entries in both are started twice; the panel can return at boot"
 fi
 
+# labwc before 0.8.1 measures a window by its subsurfaces as well, and Flutter
+# 3.50 draws into one. A frame that takes longer than 100 ms at a new size then
+# leaves labwc believing the window never changed, and after the output's mode
+# has changed and changed back the app stays at the smaller size in a corner of
+# the screen. It keeps answering, so the updater does not roll it back.
+# Reproduced in tool/wayland-smoke (README.md, "labwc before 0.8.1").
+if command -v labwc >/dev/null 2>&1; then
+  labwc_version=$(labwc --version 2>/dev/null | awk '{print $2; exit}')
+  case "$labwc_version" in
+    [0-9]*.[0-9]*)
+      if [ "$(printf '%s\n' 0.8.1 "$labwc_version" | sort -V | head -1)" = 0.8.1 ]; then
+        ok "labwc $labwc_version (0.8.1 or newer)"
+      else
+        warn "labwc $labwc_version is older than 0.8.1"
+        note "after a display mode change the app can stay at the old size"
+        note "fix: sudo apt update && sudo apt full-upgrade, then sudo ./kiosk-session-setup.sh"
+      fi
+      ;;
+    *) note "could not read the labwc version" ;;
+  esac
+fi
+
 # ----------------------------------------------------------------- the output
 
 head2 "Display"

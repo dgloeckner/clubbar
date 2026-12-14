@@ -222,11 +222,16 @@ scenario() {
 
 trap 'stop_all; [ -z "$KEEP" ] && rm -rf "$ROOT"' EXIT
 
-echo "wayland-smoke: labwc $(labwc --version 2>&1 | awk '{print $2; exit}'), panel $PANEL${CPUS:+, app pinned to cpu $CPUS}"
+LABWC_VERSION=$(labwc --version 2>&1 | awk '{print $2; exit}')
+echo "wayland-smoke: labwc $LABWC_VERSION, panel $PANEL${CPUS:+, app pinned to cpu $CPUS}"
 for name in "${SCENARIOS[@]}"; do
   for i in $(seq 1 "$REPEAT"); do scenario "$name" "$i"; done
 done
 
 [ -n "$KEEP" ] && { mkdir -p "$KEEP" && cp -a "$ROOT"/. "$KEEP"/; }
 echo "wayland-smoke: $FAILED hung, $DEGRADED degraded"
+# The one DEGRADED that is the compositor's doing, said where the log is read.
+if [ "$DEGRADED" -gt 0 ] && [ -n "$LABWC_VERSION" ] && [ "$(printf '%s\n' 0.8.1 "$LABWC_VERSION" | sort -V | head -1)" != 0.8.1 ]; then
+  echo "wayland-smoke: labwc $LABWC_VERSION is older than 0.8.1 and can leave a window that was slow to resize at its old size (README.md, \"labwc before 0.8.1\")"
+fi
 [ "$FAILED" -eq 0 ]

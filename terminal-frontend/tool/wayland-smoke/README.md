@@ -23,19 +23,30 @@ on 2026-11-30 two releases hung on the production Pi and were rolled back by
 the updater, the second with 1410 tests green (#1043, #1045).
 
 A headless labwc with a software renderer needs no GPU and no seat, and it
-reaches that deadlock. Measured with this script, one run of every scenario:
+reaches that deadlock. Measured with this script on labwc 0.7.1:
 
 | Scenario | Flutter 3.47.9 | Flutter 3.50.1 | Flutter 3.50.3 |
 |---|---|---|---|
 | `start` | answers | answers | answers |
-| `mode-change` | answers | **hangs** | answers |
+| `mode-change` | answers | **hangs** | answers, sometimes at the old size |
 | `power-cycle` | answers | answers | answers |
 | `output-off-on` | answers, not fullscreen | **hangs** | answers, not fullscreen |
 | `late-output` | answers, not fullscreen | **hangs** | answers |
-| `resize-storm` | answers | **hangs** | answers |
+| `resize-storm` | answers | **hangs** | answers, sometimes at the old size |
+
+3.50.3 was run 30 to 40 times in `start`, `mode-change` and `late-output` and
+six or seven times in the others, part of them with four instances at once and
+part pinned to one core, and never hung. 3.50.1 hung in 5 of 5 `late-output`
+runs and 5 of 6 `mode-change` runs.
 
 The `late-output` hang on 3.50.1 is v1.3.1's last journal, line for line:
 `asking again`, `compositor confirmed fullscreen`, and then nothing.
+
+On labwc 0.8.3 and 0.9.3 every scenario of 3.50.3 answers and fills the
+output, three runs of each pinned to one core, and 3.50.1 still hangs in
+`mode-change` and `late-output`, two of two each. The two "not fullscreen" and
+the "old size" above are labwc 0.7's, see below. The production terminal runs
+labwc 0.9.8.
 
 ## What it asks
 
@@ -91,7 +102,47 @@ this script can reach. A new Flutter pin is still run on a terminal Pi through
 several restarts before it is released (the comment beside `FLUTTER_VERSION`
 in `.github/workflows/build.yaml`).
 
-Ubuntu 24.04 ships labwc 0.7; Raspberry Pi OS ships a newer one.
+## labwc before 0.8.1
+
+What 3.50.1's deadlock turns into on 3.50.2 and later, on an old labwc. It is
+why `mode-change` and `resize-storm` can end `DEGRADED` on the build runner,
+which is Ubuntu 24.04 with labwc 0.7.1.
+
+1. The output changes mode and labwc asks the fullscreen window for the new
+   size.
+2. Flutter draws into a subsurface. The GTK thread waits for a frame of the new
+   size, for at most 100 ms (`kRenderTimeoutMicroseconds`) — the wait that had
+   no limit on 3.50.1. When the frame takes longer, the app logs
+   `Timed out waiting for subsurface frame of size …` and GTK commits the
+   window at the new size with the subsurface still at the old one.
+3. labwc has its own 100 ms limit for that answer
+   (`did not respond to configure request in 100 ms` with `labwc -d`). When the
+   late commit arrives, a workaround for Qt measures the window by the extent
+   of its surfaces, subsurface included, finds the old size, and concludes that
+   the window did not change.
+4. The output goes back to its first mode. labwc believes the window already
+   has that size and sends nothing. The app stays at the smaller size in a
+   corner of the screen, and keeps answering.
+
+labwc 0.8.1 stopped counting subsurfaces there ("Fix de-synced SSD when
+shrinking Thunderbird xdg-shell window", the same shape of client). With the
+app pinned to one core, where the frame is late about every second time, labwc
+0.7.1 ends 10 of 15 `mode-change` runs at the old size, labwc 0.8.3 none of 9
+and labwc 0.9.3 none of 3. Flutter 3.47.9 has no subsurface and is not
+affected on any of them.
+
+A till needs labwc 0.8.1 or newer for Flutter 3.50; `kiosk-doctor.sh` checks
+it. To run this script on a newer labwc than the host has, use a container:
+
+```bash
+docker run --rm -v "$PWD/build/linux/x64/release/bundle":/bundle:ro \
+  -v "$PWD/tool/wayland-smoke":/smoke:ro <image> /smoke/wayland-smoke.sh /bundle
+```
+
+The image needs the tools listed at the top and the bundle's libraries
+(`libgtk-3-0t64 libegl1 libgles2 libgl1-mesa-dri libgstreamer1.0-0
+libgstreamer-plugins-base1.0-0` and a font). Ubuntu 25.10 has labwc 0.8.3 and
+Ubuntu 26.04 has 0.9.3.
 
 ## Files
 
