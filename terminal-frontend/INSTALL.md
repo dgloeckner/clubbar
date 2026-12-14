@@ -511,6 +511,54 @@ without reading the paragraph above it.
 }
 ```
 
+### Hang watchdog
+
+`Restart=always` recovers an app that **exits**. On 2026-11-30 two releases did
+not exit: the process stayed at ~55 % CPU, logged nothing and never synced
+(flutter/flutter#196529), and systemd called it `active` — a dead till until
+somebody walked over. `clubbar-watchdog.timer` closes that gap
+([ADR-0057](../adr/0057-terminal-hang-watchdog.md), UC-T16).
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp /opt/clubbar-terminal/current/scripts/systemd/clubbar-watchdog.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now clubbar-watchdog.timer
+```
+
+**This is a one-off step on every terminal, including existing ones.** The
+script itself ships in the bundle and is replaced by every update, but an
+update cannot install a systemd unit. `kiosk-doctor.sh` reports a terminal
+without the timer as a FAIL. Lingering (`loginctl enable-linger`, above) is
+needed here too.
+
+What it does, every minute:
+
+- It reads the app's **liveness beat** — `alive.json` in `$XDG_RUNTIME_DIR`
+  (`/run/user/<uid>`, RAM), rewritten by the app every 30 s whatever the
+  network does. Not `status.json`: an offline terminal never writes that, and
+  an offline terminal is working.
+- After **300 s** without a beat (never less — the updater's window), it writes
+  an evidence file, logs one `HANG` line, and restarts the app.
+- It **stands down** while `clubbar-update.service` runs and for 300 s after
+  `current` changed: during an update the updater owns the app.
+- It restarts **at most three times in 24 hours**. After that it logs one
+  `GAVE UP` line and leaves the till alone — a build that hangs every time needs
+  a person, not a restart loop.
+- A healthy run **writes nothing to the SD card or SSD** and, with
+  `LogLevelMax=notice`, puts nothing in the journal either.
+
+Verify:
+
+```bash
+systemctl --user list-timers clubbar-watchdog.timer
+/opt/clubbar-terminal/current/scripts/clubbar-watchdog.sh --status   # verdict: healthy
+cat "$XDG_RUNTIME_DIR/clubbar-terminal/alive.json"                    # uptime_s moves every 30 s
+```
+
+Reading a restart afterwards is in the
+[runbook](../docs/runbook-terminal-pi.md#7-a-terminal-that-hung-the-hang-watchdog).
+
 ### Fullscreen / kiosk mode
 
 To run the app fullscreen (recommended for production kiosk deployments), add

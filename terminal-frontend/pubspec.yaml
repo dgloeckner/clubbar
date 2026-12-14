@@ -14,7 +14,7 @@ dependencies:
     sdk: flutter
 
   # Database & ORM
-  drift: ^2.35.4
+  drift: ^2.36.0
 
   # Networking
   http: ^1.6.0
@@ -27,7 +27,7 @@ dependencies:
   provider: ^6.1.5+1
 
   # Navigation
-  go_router: ^18.1.5
+  go_router: ^18.2.0
 
   # Animations & UI
   flutter_svg: ^2.5.1
@@ -62,7 +62,7 @@ dev_dependencies:
   # Code Generation
   drift_dev: ^2.35.3
   build_runner: ^2.16.2
-  swagger_dart_code_generator: 4.1.1
+  swagger_dart_code_generator: 4.1.2
   json_serializable: ^6.15.2
   chopper_generator: ^8.0.0
 
