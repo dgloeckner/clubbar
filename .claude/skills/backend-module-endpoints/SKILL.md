@@ -1,3 +1,8 @@
+---
+name: backend-module-endpoints
+description: Inventory of the Club Bar backend's modules and REST endpoints, the request flow through them, and how the audit log records changes. Use when planning which endpoints to test, finding a route, or verifying audit-trail entries.
+---
+
 # Backend Modules & Endpoints
 
 **Context**: Playwright API and E2E tests for the Club Bar backend (Slim 4, PDO, PHP 8.3).
@@ -33,7 +38,7 @@ Each module lives in `src/Modules/{Name}/` with Controllers, Services, Repositor
 | `GET` | `/api/sync/members?since=<ms>` | Delta sync (modified since timestamp) |
 | `PATCH` | `/api/sync/members/{memberId}/language` | Update preferred language |
 
-**Required fields for create:** `first_name`, `last_name`, `email`, `preferred_language` (de/en/fr)
+**Required fields for create:** `first_name`, `last_name`, `email`, `date_of_birth`, `preferred_language` (de/en/fr)
 
 ---
 
@@ -95,14 +100,16 @@ Each module lives in `src/Modules/{Name}/` with Controllers, Services, Repositor
 | `GET` | `/api/admin/settlements/{id}` | Settlement detail |
 | `POST` | `/api/admin/settlements/preview` | Preview before creating |
 | `POST` | `/api/admin/settlements` | Create settlement |
-| `DELETE` | `/api/admin/settlements/{id}` | Cancel settlement |
+| `POST` | `/api/admin/settlements/{id}/submit` | Submit settlement |
+| `POST` | `/api/admin/settlements/{id}/reverse` | Reverse settlement |
+| `DELETE` | `/api/admin/settlements/{id}/cancel` | Cancel settlement |
 | `GET` | `/api/admin/settlements/filter-preview` | Preview filter results |
 | `POST` | `/api/admin/settlements/settle-filter` | Settle by filter |
-| `GET` | `/api/admin/settlements/{id}/export-sepa` | Export SEPA XML |
-| `GET` | `/api/admin/settlements/{id}/export-csv` | Export CSV |
+| `POST` | `/api/admin/settlements/{id}/export/sepa-xml` | Export SEPA XML |
+| `GET` | `/api/admin/settlements/{id}/export/csv` | Export CSV |
 | `GET` | `/api/admin/settlements/{id}/export-transactions` | Export transactions CSV |
 
-**Requires `settlement_type`:** `sepa` or `manual`.
+**Takes `method`:** `direct_debit` (default), `bank_transfer` or `write_off`.
 
 ---
 
@@ -218,8 +225,8 @@ Every master data change is logged in the `audit_log` table:
 
 ```typescript
 const auditRes = await adminRequest.get('/api/admin/audit-log');
-const { items } = await auditRes.json();
-const entry = items.find(e => e.entity_id === createdMemberId && e.action === 'create');
+const { data } = await auditRes.json();
+const entry = data.find(e => e.entity_id === createdMemberId && e.action === 'create');
 expect(entry).toBeDefined();
 expect(entry.entity_type).toBe('member');
 ```
@@ -253,6 +260,7 @@ test.describe('Members API', () => {
         first_name: `Test${Date.now()}`,
         last_name: 'Member',
         email: `test-${Date.now()}@example.com`,
+        date_of_birth: '1990-01-01',
         preferred_language: 'de',
       }
     });
@@ -266,8 +274,8 @@ test.describe('Members API', () => {
     const res = await authenticatedRequest.get('/api/admin/members');
     expect(res.ok()).toBeTruthy();
     const body = await res.json();
-    expect(body.items).toBeInstanceOf(Array);
-    expect(body.total).toBeGreaterThanOrEqual(0);
+    expect(body.data).toBeInstanceOf(Array);
+    expect(body.pagination.total).toBeGreaterThanOrEqual(0);
   });
 
   test('GET shows member by ID', async ({ authenticatedRequest }) => {

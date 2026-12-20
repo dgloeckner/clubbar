@@ -30,7 +30,7 @@ and shipped as a self-hosting package (see [`docs/deployment.md`](./docs/deploym
 
 ## Project Conventions
 
-**These rules MUST be followed when working on this project:**
+**These rules apply to all work on this project:**
 
 ### Architecture Decision Records (ADRs)
 - **All ADRs must be followed** — they document binding architectural decisions
@@ -39,14 +39,14 @@ and shipped as a self-hosting package (see [`docs/deployment.md`](./docs/deploym
 - **Create new ADRs** for significant architectural changes (user must approve)
 
 ### Technology Choices
-- **Technology stacks are documented in `technologies.md`** for each sub-project:
-  - `terminal-frontend/technologies.md` — Terminal App (Flutter/Dart)
+- **Technology stacks are documented per sub-project**:
+  - `terminal-frontend/README.md` and `terminal-frontend/pubspec.yaml` — Terminal App (Flutter/Dart); the terminal has no `technologies.md`
   - `admin-frontend/technologies.md` — Admin Panel (React SPA)
   - `backend/technologies.md` — Backend (PHP 8.3, Slim 4)
 - **Follow documented patterns** — do not introduce new frameworks or libraries without updating the spec
 
 ### Use Cases
-- **Implement all use cases** defined in `use-cases/` directory
+- **Build features against the use cases** in `use-cases/` — a use case marked rejected or withdrawn is a tombstone and is not to be built
 - **Reference use cases** when implementing features (e.g., "Implements UC-A11")
 - **Use cases define acceptance criteria** — implementation must satisfy all stated requirements
 
@@ -166,11 +166,11 @@ Reference E2E testing patterns in `e2etests/patterns/` directory (see **`README.
 - **Pattern 010**: Asserting on Delivered Mail — read the message a real drain delivered to Mailpit, never the outbox row that claims it sent one
 - **Pattern 011**: Testing a Role You Are Not — role fixtures for asserting what each admin office can and cannot reach
 
-**Critical**: Pattern 008 fixes a common anti-pattern. Never use `try-catch` for visibility checks. Always use `await expect(locator).toBeVisible()` — Playwright's error messages are far superior and help debug failures immediately.
+Pattern 008 fixes a common anti-pattern: do not use `try-catch` for visibility checks. Use `await expect(locator).toBeVisible()` — Playwright's error message names the locator and what it was waiting for, which a swallowed exception does not.
 
-**CRITICAL: End-to-End Integration Requirement**
+**End-to-End Integration Requirement**
 
-**E2E tests MUST verify complete end-to-end integration through the entire stack (frontend → API → backend).**
+**E2E tests verify complete end-to-end integration through the entire stack (frontend → API → backend).**
 
 *Definition of E2E Test*: A test that verifies a complete user workflow from start to finish, including:
 1. **User action** via UI (e.g., fill form, click save)
@@ -186,10 +186,8 @@ Reference E2E testing patterns in `e2etests/patterns/` directory (see **`README.
 *Implementation Checklist for Create/Save Features*:
 ```typescript
 test('should create member and persist without errors', async ({ page, authenticatedMembersPage }) => {
-  const testData = { firstName: 'Test', lastName: 'User', iban: 'DE89...', ... }
-
-  // 1. Get baseline state
-  const initialCount = await authenticatedMembersPage.getMemberRowCount()
+  // 1. Unique data, so the row found below can only be the one this test wrote
+  const testData = { firstName: `Test${Date.now()}`, lastName: 'User', iban: 'DE89...', ... }
 
   // 2. Perform user action
   await authenticatedMembersPage.createMember(...)
@@ -201,13 +199,12 @@ test('should create member and persist without errors', async ({ page, authentic
   const errorMsg = await authenticatedMembersPage.getErrorMessage()
   expect(errorMsg).toBeNull()
 
-  // 5. Verify data appears in UI (list updated)
+  // 5. Verify the member appears in the list (database write confirmed). Look it
+  //    up by its unique name, never by a row count: other workers write to the
+  //    same database, so `initialCount + 1` fails for reasons unrelated to the
+  //    test (Pattern 003)
   const memberName = await authenticatedMembersPage.getMemberFirstNameInTable(testData.firstName)
   expect(memberName).toContain(testData.firstName)
-
-  // 6. Verify count increased (database write confirmed)
-  const newCount = await authenticatedMembersPage.getMemberRowCount()
-  expect(newCount).toBe(initialCount + 1)
 
   // Optional: Verify backend logs show success (if needed)
   // docker compose exec backend tail -20 /app/logs/$(date +%Y-%m-%d).log | jq .
@@ -364,7 +361,7 @@ with nothing looking broken.
   a person's, its pushes trigger the `main` build, and nothing expires on a
   calendar. Setup is in the workflow header.
 
-### Destructive Test Cleanup (CRITICAL)
+### Destructive Test Cleanup
 
 **A `tearDown()` that deletes must never be able to point at a path the test did
 not create.**
@@ -411,55 +408,9 @@ incident answers: *what is this path when `setUp()` did not finish?* and *what i
 in that directory if the answer is `/`?*
 
 ### Development Approach
-- **Prefer a planned approach with milestones** over tackling all issues at once
-- **Break work into phases** — plan before implementing
-- **One feature at a time** — complete and test before moving to the next
+- **Feature work follows the plan process** in *Implementation Plans* below: milestones with testable results, one feature at a time, each completed and tested before the next
 - **Validate against use cases** before marking work complete
 - **Follow backend patterns** — reference `backend/patterns/` directory for consistent implementation
-
-### MCP Servers
-
-#### sequential-thinking
-
-The `sequential-thinking` MCP server provides a structured, multi-step reasoning tool (`mcp__sequential-thinking__sequentialthinking`). It guides problem-solving through an explicit chain of thoughts that can branch, revise, and self-correct.
-
-**When to use it:**
-
-| Situation | Example |
-|-----------|---------|
-| Complex debugging with multiple possible root causes | A test fails with a confusing error — use sequential-thinking to systematically rule out causes before touching code |
-| Architectural decisions with non-obvious trade-offs | Deciding whether to add a new module vs. extend an existing one |
-| Multi-step planning before writing code | Breaking a large feature into safe, ordered implementation steps |
-| Algorithms or query logic that are hard to reason about inline | Designing a sync delta algorithm or a SEPA batch generation flow |
-| Ambiguous requirements that need decomposition | Translating a vague use case into concrete API contracts and data-model changes |
-
-**When NOT to use it:**
-
-- Straightforward tasks with a clear single solution (editing a typo, renaming a variable)
-- Tasks where code exploration tools (Grep, Glob, Read) give the answer directly
-- Any task where the action is obvious and the cost of extra reasoning exceeds its benefit
-
-**How to use it:**
-
-1. Call `mcp__sequential-thinking__sequentialthinking` with an initial `thought` describing the problem.
-2. Set a rough `totalThoughts` estimate (adjust up/down as reasoning evolves).
-3. Each subsequent call builds on, revises, or branches from earlier thoughts.
-4. Set `nextThoughtNeeded: false` only when you have a verified, satisfactory conclusion.
-5. Use the final conclusion to drive the actual implementation or decision — do not treat intermediate thoughts as the answer.
-
-**Key parameters:**
-
-- `thought` — Current reasoning step (analysis, question, hypothesis, or verification)
-- `nextThoughtNeeded` — `true` to continue; `false` when done
-- `thoughtNumber` / `totalThoughts` — Track position; `totalThoughts` can be revised mid-stream
-- `isRevision` + `revisesThought` — Explicitly revise a previous thought when new evidence changes the conclusion
-- `branchFromThought` + `branchId` — Explore an alternative path without discarding the main line
-
-**Example trigger phrases** (when you see these, reach for sequential-thinking):
-- "Why is this failing?" with no obvious single cause
-- "What's the best approach for…" with real trade-offs
-- "How should I structure…" before writing the first line of code
-- "Walk me through the logic of…" for non-trivial algorithms
 
 ### Debugging & Testing Best Practices
 
@@ -541,7 +492,7 @@ The `sequential-thinking` MCP server provides a structured, multi-step reasoning
    ```
    - **Default**: 4 workers balance speed and stability for most test suites
    - **When to use 4 workers**: Normal test runs, CI/CD pipelines, regression testing
-   - **Why parallel**: Reduces execution time from 90+ seconds to 20-30 seconds
+   - **Why parallel**: the suite is large, and a serial run takes several times as long
    - **Test isolation required**: Tests must follow E2E Testing Patterns (001-004) for safe parallel execution
    - **`results/latest.json`**: Auto-saved on every run — always check this before re-running tests
 
@@ -639,13 +590,12 @@ The `sequential-thinking` MCP server provides a structured, multi-step reasoning
    tests but cannot split a **dependency-connected component**, and almost
    every project was in one: `api-ordered`, `api-rotation` and the mail chains
    all declare `api-tests` and `admin-chromium` as dependencies, so Playwright
-   had to keep the lot together. Measured on the old matrix: shard 1 got **28**
-   tests and ran 52 seconds; shard 2 got **995** and ran 7m54.
+   has to keep the lot together and two blind shards come out badly unbalanced.
 
    | Lane | Projects | Shape |
    |------|----------|-------|
-   | `api` | `api-tests` | 2 shards, 318/318 — homogeneous, so count-balancing is time-balancing |
-   | `ui` | `admin-chromium`, `admin-mobile` | 2 shards |
+   | `api` | `api-tests` | 2 shards — homogeneous, so count-balancing is time-balancing |
+   | `ui` | `admin-chromium`, `admin-mobile`, `register`, `tools` | 2 shards |
    | `chain` | `api-ordered`, `api-rotation`, `mail-backup`, `mail-chain`, `mail-statement`, `mail-credentials`, `mail-issuance`, `mail-lifecycle`, `mail-jugendschutz`, `mail-roles`, `mail-digest`, `mail-member`, `mail-anmeldelink` | 1 job, no shard: every project in it is deliberately serial |
 
    Those dependencies are about **one shared database**, not about data, so a
@@ -725,15 +675,14 @@ The `sequential-thinking` MCP server provides a structured, multi-step reasoning
    npm test -- --grep "test name" --reporter=json | jq '.suites[].tests[].error'
    ```
    - **Use case**: After fixing a bug, quickly re-run the specific test without waiting for the full suite
-   - **Time saving**: 30-second test vs 20+ seconds for full suite (4 workers default)
    - **Pattern matching**: Use partial test names to run related tests (e.g., all validation tests)
    - **Iteration workflow**: 1) Make code change → 2) Restart PHP → 3) `npm test -- --grep "test name"` → Repeat
    - **Validation before full run**: Once the grep test passes, run the full suite to ensure no regressions
    - **Debugging**: If single test passes but suite fails, run full suite with 1 worker to isolate parallelism issues
 
-### ⚠️ Test Verification Policy (CRITICAL)
+### Test Verification Policy
 
-**This is a hard rule: Tests must be verified as PASSING before committing, unless the user explicitly approves committing red/failing tests.**
+**Tests must be verified as passing before committing, unless the user explicitly approves committing red/failing tests.**
 
 #### Why This Matters
 - **Unverified tests are technical debt**: Tests that haven't run may contain syntax errors, fixture issues, or logic bugs
@@ -839,7 +788,7 @@ User approved committing for debugging/investigation.
 | **`Could not authenticate against github.com`** during `composer install` | Not an auth problem, and a token will not fix it — it is the session's GitHub proxy refusing an out-of-scope repository. Composer dists work; see [`docs/agents/cloud-environment.md`](./docs/agents/cloud-environment.md) |
 | **`access denied by the git proxy: <other>/<repo> is not in this session's authorized repository set`** on `git push` | Reads as permissions, is almost always a **clobbered remote** left by a composer source-install (often one started from the repo root instead of `backend/`). Check `git remote -v`, then `git remote set-url origin https://github.com/dgloeckner/clubbar` |
 
-#### Red Flags (STOP and Debug)
+#### Red Flags (debug before committing)
 
 These situations require investigation before committing:
 - ❌ Test creates but isn't executed before commit
@@ -900,14 +849,14 @@ cat results.json | jq '.suites[].tests[] | select(.status=="fail")'
   - **Purpose**: Commit history becomes a detailed record of what was achieved; useful for debugging or resuming mid-milestone
 - **INDEX.md for plan tracking** — `plans/INDEX.md` must be maintained with:
   - **Completed plans** — list of finished plans with link and completion date
-  - **Current plan** — the plan currently in progress (link and status summary)
+  - **Current plan** — the plan currently in progress (link and a status summary of a line or two)
   - **Future plans** — roadmap of planned work (brief descriptions)
   - **Purpose**: When Claude is asked to continue work, INDEX.md provides quick context on project status and which plan to resume
 
 #### Single Source of Truth
 
 - **Plan file contains everything**: milestones, tasks, status, success criteria, references, test commands
-- **INDEX.md provides navigation**: shows which plan is current (don't duplicate status here)
+- **INDEX.md provides navigation**: shows which plan is current, with a line or two of status per plan — the detail stays in the plan file
 - **Avoid separate documents**: Never create `*-SUMMARY.md`, `*-STATUS.md`, `*-PROGRESS.md`, or similar
 - **Update the plan itself**: As work progresses, update the plan file; don't create parallel documents
 - **Why**: Multiple status documents create inconsistency, duplication, and confusion about which is current
@@ -934,7 +883,7 @@ cat results.json | jq '.suites[].tests[] | select(.status=="fail")'
 | `artwork/` | Logo and brand assets |
 | `backend/` | Backend (PHP 8.3, Slim 4) — source, technology decisions, architecture |
 | `backend/patterns/` | **Code patterns and architectural patterns for backend quality** |
-| `docker/` | Docker Compose configuration for local development |
+| `docker/` | Dockerfile, Apache vhosts and database init used by the compose stack (`docker-compose.yml` itself is at the repo root) |
 | `docs/` | Data model, flows, security, legal and operations docs — see `docs/README.md` |
 | `e2etests/` | Playwright API and E2E tests |
 | `e2etests/patterns/` | **E2E testing patterns for robust, isolated, parallel-safe tests** |
@@ -951,8 +900,8 @@ cat results.json | jq '.suites[].tests[] | select(.status=="fail")'
 ### For Contributors
 - **English-first code**: All source files, commit messages, comments, error messages in English
 - **Document as you code**: Update `/docs/` for architectural changes; add examples to CLAUDE.md for new workflows
-- **Test new features**: Add Playwright E2E or Jest/PHPUnit unit tests; run existing test suite before submitting PR
-- **Translations welcome**: i18n files (`/locales/{lang}/`) can be translated by community, but core code stays English
+- **Test new features**: Add Playwright E2E or Vitest/PHPUnit unit tests; run existing test suite before submitting PR
+- **Translations welcome**: i18n files (`admin-frontend/public/locales/{lang}.json`, `terminal-frontend/lib/l10n/app_{lang}.arb`) can be translated by community, but core code stays English
 - **Privacy by default**: Assume all member data is sensitive. Require explicit justification (and audit log entry) for any data export or admin access
 
 ---
@@ -1026,8 +975,8 @@ See **Directory Purposes** above for the complete directory structure.
 
 ### Getting Started with Contributions
 
-1. **Fork the repository** and create a feature branch (`git checkout -b feature/my-feature`)
-2. **Local development**: Run `docker-compose up -d` to start all services
+1. **Fork the repository** and create a feature branch, named as in *Branch & PR Workflow* above (`feat/<issue>-<slug>`, `fix/<issue>-<slug>`, `docs/<slug>`)
+2. **Local development**: Run `scripts/dev-setup.sh` (add `--with-frontend` for the admin UI) — see `DEV_SETUP.md`
 3. **Code in English**: Variables, function names, comments, error messages all in English
 4. **Test before submitting**: Run test suites; add new tests for features
 5. **Commit message format**: Clear, descriptive, referencing issue if applicable
@@ -1043,13 +992,12 @@ See **Directory Purposes** above for the complete directory structure.
 #### Initial Setup
 
 ```bash
-# 1. Install backend dependencies (host machine)
-cd backend && composer install && cd ..
+# One idempotent script: dependencies, containers (no build needed - standard PHP
+# image with mounted code), migrate + seed, Playwright browsers. See DEV_SETUP.md
+scripts/dev-setup.sh                  # API tests + backend tests
+scripts/dev-setup.sh --with-frontend  # also builds and serves the admin UI on :5173
 
-# 2. Start containers (no build needed - uses standard PHP image with mounted code)
-docker compose up -d
-
-# 3. Verify backend health
+# Verify backend health
 curl http://localhost:8080/api/health
 ```
 
@@ -1097,19 +1045,17 @@ cat test-results.json | jq '.suites[].tests[] | select(.status=="fail")'
 - **JSON reporter**: Use in CI/CD to parse and analyze results
 - **grep pattern**: Quick iteration on specific tests during development
 
-> **Note**: Frontend setup (Admin Panel + Terminal) will be added here once implemented.
-
 ### Code Standards
 
 - **PHP**: PSR-12 style, no external dependencies beyond Composer basics; prepared statements for all DB queries
 - **React/TypeScript**: ESLint + Prettier configured; no console.logs in production code
-- **Tests**: Jest/Vitest for React, PHPUnit for PHP, Playwright for E2E; minimum 80% coverage for new functions
-  - **Playwright E2E Tests** (CRITICAL):
-    - Must follow E2E Testing Patterns (001-008) for safe parallel execution with 4 workers
-    - **MUST verify end-to-end integration** (frontend → API → backend → database)
-    - **For create/save operations**: Verify data actually persisted (count increased, item in list, no errors)
-    - **For delete/update operations**: Verify data actually changed/removed (list updated, count changed)
-    - **Example**: Creating a member must verify: form closes → no error → member appears in list → count increased
+- **Tests**: Vitest for React, PHPUnit for PHP, Playwright for E2E; minimum 80% coverage for new functions
+  - **Playwright E2E Tests**:
+    - Follow the E2E Testing Patterns (index in `e2etests/patterns/README.md`) for safe parallel execution with 4 workers
+    - **Verify end-to-end integration** (frontend → API → backend → database)
+    - **For create/save operations**: Verify data actually persisted (the item this test created is in the list, found by its unique identifier; no errors)
+    - **For delete/update operations**: Verify data actually changed/removed (the item shows its new values, or is gone from the list)
+    - **Example**: Creating a member must verify: form closes → no error → the new member, looked up by its unique name, appears in the list
     - Patterns ensure test isolation, no shared state, database-agnostic assertions, and proper authentication handling
     - Tests that violate patterns will fail intermittently in parallel mode; use `--workers=1` to identify isolation issues
   - **UI-only tests are NOT E2E**: Tests that only verify form fills/closes but don't confirm backend persistence are insufficient
@@ -1124,7 +1070,7 @@ cat test-results.json | jq '.suites[].tests[] | select(.status=="fail")'
 
 ## Cloud sessions
 
-Applies to Claude Code cloud sessions (`CLAUDE_CODE_REMOTE=true`). On a local machine none of this runs — the scripts below are no-ops off the cloud.
+Applies to Claude Code cloud sessions (`CLAUDE_CODE_REMOTE=true`). Off the cloud, `scripts/ensure-docker.sh` is a no-op; `scripts/dev-setup.sh` and `scripts/dev-stack.sh` work on a local machine too (see `DEV_SETUP.md`).
 
 ### dockerd is not started for you
 
@@ -1176,7 +1122,7 @@ Five of those steps exist because a fresh clone fails without them, and none is 
 
 **The stack's `MAIL_DSN` is empty on purpose, Mailpit or not.** A drain claims the *whole* queue, so a transport wired into the long-running backend would let the URL-trigger spec's drains sweep announcements the admin suite is asserting on. The chain suite hands the DSN to the run it triggers instead (`docker compose exec -e MAIL_DSN=… backend php /app/bin/cron.php`), so exactly one drain in a run delivers, and it is the one making the assertions. To watch real mail arrive while developing, start the stack with `MAIL_DSN=smtp://mailpit:1025 docker compose up -d` and open <http://localhost:8025>.
 
-The browser steps are why a local run could once be green on a shard CI failed: CI installs the full browser set, `dev-setup.sh` used to install Chromium only. The verify pass now *launches* each browser rather than looking for its directory — an unpacked WebKit with a missing system library passes a file check and still cannot run a test.
+The verify pass *launches* each browser rather than looking for its directory — an unpacked WebKit with a missing system library passes a file check and still cannot run a test.
 
 **Run backend PHP tests with `php8.3`, or in the container:**
 
@@ -1208,8 +1154,8 @@ stack traces.
 
 The container is still right for **Feature** tests: those need the `database`
 hostname, which only exists on the compose network. Run them there, or start the
-stack and point `DB_HOST` at it. Since #696 the Feature suite fails in 0.2s with
-a message naming the unreachable host, rather than 748 identical PDO traces.
+stack and point `DB_HOST` at it. Without a reachable database the Feature suite
+fails at once with a message naming the unreachable host.
 
 Because of that instruction, the backend service also mounts `./scripts` at `/scripts` read-only. `CheckPatchCoverageScriptTest` shells out to `scripts/check-patch-coverage.php`, which lives *above* `./backend` and is therefore invisible through the `/app` mount — without it those six tests fail with `Could not open input file` in the workflow this file recommends, while passing in CI, where phpunit runs inside a full checkout.
 
@@ -1280,7 +1226,7 @@ Non-default hosts this project needs:
 | `quay.io`, `*.quay.io` | Keycloak |
 | `*.azurecr.io`, `*.blob.core.windows.net` | ACR manifests / layers |
 | `maven.pkg.github.com` | Defaults cover only `npm.pkg.github.com` |
-| `graph.microsoft.com` | The `msgraph://` backup transport (#691, ADR-0049). **Allowed** as of 2026-08-25 — a session started *after* that edit reaches the service document on 443 and gets a 200; one started before it still gets a 403, because the policy is bound at session start. Egress is no longer what blocks the tenant verification; club credentials are (below) |
+| `graph.microsoft.com` | The `msgraph://` backup transport (#691, ADR-0049). **Allowed.** What still blocks the tenant verification is club credentials, not egress |
 | `login.microsoftonline.com` | The token endpoint for the same transport. **Allowed** |
 | `ppa.launchpadcontent.net` | The `ondrej/php` PPA — the only source of `php8.4-bcmath`, for the 8.4 that `php` points at. Currently **denied** (403). Not a blocker: `php8.3-bcmath` comes from `archive.ubuntu.com` instead, so run the suite with `php8.3` (above). `.claude/cloud-setup.sh` pins this PPA out so those packages resolve |
 
@@ -1319,7 +1265,7 @@ scripts/mirror-images.sh           # copy (needs docker login ghcr.io)
 
 ### Issue tracker
 
-Issues are tracked as GitHub Issues on `dgloeckner/clubbar`. A cloud session has **no `gh`** — use the GitHub MCP tools (`mcp__github__*`); reuse the repo's existing type/priority/area labels. See `docs/agents/issue-tracker.md`.
+Issues are tracked as GitHub Issues on `dgloeckner/clubbar`. Use the GitHub access the session itself provides — its own instructions say whether that is the `gh` CLI or the GitHub MCP tools (`mcp__github__*`), and it differs between session types; reuse the repo's existing type/priority/area labels. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
