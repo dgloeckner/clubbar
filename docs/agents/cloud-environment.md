@@ -11,16 +11,56 @@ That is the problem this page exists to solve: the setup script is the one part
 of the agent setup that cannot otherwise be diffed, reviewed or drift-checked —
 the same failure class as a scheduled workflow nobody watches.
 
-## The setup script is version-controlled here
+## The setup script
 
-[`.claude/cloud-setup.sh`](../../.claude/cloud-setup.sh) is the **canonical
-copy**. The live copy is pasted into the environment dialog.
+[`.claude/cloud-setup.sh`](../../.claude/cloud-setup.sh) is the setup script,
+and it is the only copy. The environment dialog holds a few lines that run it
+from the checkout:
 
-**After editing `.claude/cloud-setup.sh`, re-paste it into the dialog and save.**
-Nothing does this for you, and nothing detects the drift; a change committed but
-not pasted has no effect on any session.
+```bash
+#!/bin/bash
+# Club Bar (dgloeckner/clubbar): run the repository's own reviewed setup script.
+# It installs php8.3-bcmath and php8.3-sqlite3 from the Ubuntu archive and the
+# backend's Composer packages. A session without that repository skips it.
+if [ -f clubbar/.claude/cloud-setup.sh ]; then
+    bash clubbar/.claude/cloud-setup.sh || true
+fi
+exit 0
+```
 
-Saving triggers a cache rebuild (below), so the next session picks it up.
+The script used to be pasted into the dialog whole, which made two copies and
+nothing to compare them: a change committed but not pasted had no effect on any
+session, and no session could tell. With the lines above there is nothing to
+re-paste. An edit to `.claude/cloud-setup.sh` takes effect the next time the
+environment cache is rebuilt (below).
+
+The dialog's script starts in the directory that holds the checkouts, not
+inside one, which is why it names `clubbar/` — and why an environment shared
+with other repositories is unaffected by it.
+
+### An environment without those lines sets up nothing
+
+The setup script belongs to the *environment*, and an account can have several.
+One created without those lines runs no setup at all, and nothing says so: the
+session starts normally and the first sign is a backend suite failing with
+`Call to undefined function bcmod()`. That is how #1079 was found — the session
+was on an environment whose setup script was empty, and the missing extension
+read as a broken image.
+
+How to tell, from inside a session:
+
+```bash
+ls /etc/apt/preferences.d/99-clubbar-no-sury   # written by the setup script
+php8.3 -m | grep -x bcmath                     # installed by it
+```
+
+Neither there: the script did not run. `scripts/dev-setup.sh` says the same in
+its verification pass. Two fixes, and they are not alternatives:
+
+| For | Do |
+|-----|----|
+| The session you are in | `bash .claude/cloud-setup.sh` — seconds for the PHP packages. It is idempotent and always exits 0 |
+| Every later session | Add the lines above as the environment's setup script. Saving rebuilds the cache, so the next session starts with the result |
 
 Three constraints the script has to honour, all of them silent when broken:
 
@@ -36,7 +76,7 @@ The environment is snapshotted after the setup script runs, and sessions start
 from that snapshot. It rebuilds when the setup script or the allowed-hosts list
 changes, and otherwise expires after roughly seven days.
 
-Two consequences worth remembering:
+Three consequences worth remembering:
 
 - **The snapshot is a filesystem, not a process list.** Nothing that was
   *running* survives it — which is why `dockerd` is not up at session start and
@@ -45,23 +85,47 @@ Two consequences worth remembering:
 - **Setup steps are skipped once the cache exists.** A fix that has to apply to
   every session belongs in the repo (a hook, or `scripts/dev-setup.sh`), not in
   the setup script.
+- **The snapshot holds the `vendor/` of the day it was built.** A lockfile that
+  moved since then is caught up by `composer install` in the session — from
+  source, for the packages that changed (see *Composer* below).
 
 ## PHP: why the suite runs on `php8.3`, not `php`
 
-The image ships **PHP 8.4** from the ondrej/sury PPA. `Validator.php` calls
-`bcmod()` for the IBAN checksum, and **bcmath is not installed**, so the backend
-suite errors out in every SEPA path.
+`Validator.php` calls `bcmod()` for the IBAN checksum, and **no session image
+has shipped bcmath**, so without the setup script the backend suite errors out
+in every SEPA path. What `php` means has changed between images:
 
-It cannot be fixed for 8.4. `php8.4-bcmath` exists only in that same PPA, and
-the egress policy answers **403** for `ppa.launchpadcontent.net`:
+| Image | `php` | `php8.3` | bcmath |
+|-------|-------|----------|--------|
+| Earlier | 8.4, from the ondrej/sury PPA | not installed | missing |
+| Seen 2026-12-20 (#1079) | 8.3.6, from the Ubuntu archive; no PPA configured | the same binary | missing |
+
+`php8.3` is the name that works on both once the setup script has run, and 8.3
+is what the project targets anyway (`backend/composer.json` pins the platform to
+8.3.30). `php8.3-cli` and `php8.3-bcmath` are both in `archive.ubuntu.com`,
+which is allowed.
+
+**So: run backend tests with `php8.3`.**
+
+```bash
+cd backend && php8.3 vendor/bin/phpunit -c phpunit.xml --testsuite Unit
+```
+
+This replaces "run them in the container" as the quickest path — no stack, no
+Docker Hub, about 15 seconds for the unit suite. The container remains correct
+and is still what you want for anything needing the database.
+
+### On the 8.4 image, bcmath cannot be added to `php`
+
+`php8.4-bcmath` exists only in the PPA that image installed PHP from, and the
+egress policy answers **403** for `ppa.launchpadcontent.net`:
 
 ```
 E: Failed to fetch https://ppa.launchpadcontent.net/ondrej/php/ubuntu/dists/noble/InRelease  403  Forbidden
 ```
 
-PHP **8.3** is a different matter, and is what the project targets anyway
-(`backend/composer.json` pins the platform to 8.3.30). `php8.3-cli` and
-`php8.3-bcmath` are both in `archive.ubuntu.com`, which is allowed:
+Installing 8.3 beside it naively fails too, because the PPA also offers a newer
+8.3 that cannot be fetched:
 
 ```
 php8.3-bcmath:
@@ -69,8 +133,7 @@ php8.3-bcmath:
      8.3.6-0ubuntu0.24.04.10                  ← archive.ubuntu.com; fine
 ```
 
-Installing them naively still fails — every `php8.3-*` dependency resolves to
-the PPA's 8.3.30 and apt gives up:
+Every `php8.3-*` dependency resolves to the PPA's 8.3.30 and apt gives up:
 
 ```
 php8.3-bcmath : Depends: php8.3-common (= 8.3.6-0ubuntu0.24.04.10)
@@ -81,17 +144,8 @@ E: Unable to correct problems, you have held broken packages.
 The setup script pins the unreachable PPA to `Pin-Priority: -1`, which removes it
 from consideration and lets the archive versions resolve. Nothing is lost: those
 packages could not be fetched anyway. The already-installed 8.4 stays exactly
-where it is, and `php` still means 8.4.
-
-**So: run backend tests with `php8.3`.**
-
-```bash
-cd backend && php8.3 vendor/bin/phpunit -c phpunit.xml --testsuite Unit
-```
-
-This replaces "run them in the container" as the quickest path — no stack, no
-Docker Hub, ~12 seconds for 2202 unit tests. The container remains correct and
-is still what you want for anything needing the database.
+where it is, and `php` still means 8.4 there. Where no PPA is configured the pin
+matches nothing and changes nothing.
 
 ### `pdo_sqlite`, for the same reason
 
@@ -134,47 +188,81 @@ a candidate port itself before handing it to `php -S`, so a port somebody else
 holds is excluded rather than mistaken for the server. Anything else in this repo
 that opens a fixed local port should assume the same hazard.
 
-## Composer works; do not try to fix it
+## Composer: seconds in the setup script, minutes in a session
 
-`composer install` in `backend/` completes in about **three seconds**, entirely
-from dist. If you find a document claiming otherwise (issue #696 item 3 did, and
-so did earlier drafts of this page), it does not reproduce:
+Composer's dist archives are GitHub release archives of repositories the
+session does not have attached, and whether they download depends on *when* you
+ask. Observed on 2026-12-20, same environment, same lockfile:
 
-```
-$ cd backend && composer install --prefer-dist
-  - Installing symfony/mailer (v7.4.15): Extracting archive
-  …
-real  0m3.1s
-```
+| | While the setup script runs | In the session |
+|---|---|---|
+| `api.github.com/repos/symfony/mailer` (metadata) | — | **403** |
+| `api.github.com/repos/<owner>/<repo>/zipball/<ref>` (a dist URL from `composer.lock`) | **200** | **403** |
+| `codeload.github.com/symfony/mailer/legacy.zip/v7.1.0` | — | **403** |
+| `repo.packagist.org/p2/symfony/mailer.json` | — | **200** |
+| `composer install` in `backend/` | seconds, 27 MB, no `.git` under `vendor/` | about five minutes, 7.5 GB |
 
-The GitHub proxy is repository-scoped, but that scope applies to **API
-metadata**, not to release archives. Composer's dist URLs redirect to codeload
-and download fine:
+The session's GitHub proxy is repository-scoped, and once the session is up
+that scope covers release archives as well as API metadata. An earlier version
+of this page said the archives were exempt and that the install takes three
+seconds in a session; issue #696 item 3 had said the opposite. Both were
+describing something real — it is the moment that differs.
 
-| Request | Result |
-|---------|--------|
-| `api.github.com/repos/symfony/mailer` (metadata, unattached repo) | **403** |
-| `api.github.com/repos/symfony/mailer/zipball/v7.1.0` | 302 → codeload → **200** |
-| `codeload.github.com/symfony/mailer/legacy.zip/v7.1.0` | **200** |
-| `repo.packagist.org/p2/symfony/mailer.json` | **200** |
+**So the install belongs in the setup script**, which is where it is, and a
+session on an environment that runs it starts with `backend/vendor` populated.
+`.claude/cloud-setup.sh` fetches one dist URL out of the lockfile first and
+installs only on a 200, so a refusal there costs a log line rather than the
+cache.
+
+### What a refused install looks like
+
+Composer does not fail on the refusal. It falls back to `git clone --mirror`
+for each package and finishes:
+
+- about **five minutes** instead of seconds;
+- **7.5 GB** in `backend/vendor` — 70 packages, each with its full history —
+  and another **6.9 GB** in `/root/.cache/composer/vcs`;
+- `origin` normally untouched, but see the clobbered-remote message below.
+
+You meet it in two situations: a session on an environment with no setup script
+(the whole install), and a session whose lockfile is newer than the snapshot
+(only the packages that changed). `scripts/dev-setup.sh` names it when it finds
+`.git` directories under `vendor/`. The result is a working `vendor/` — nothing
+needs repairing, and `composer clear-cache` gives the 6.9 GB back if the disk
+allowance matters.
 
 Concretely, do not:
 
 - add `codeload.github.com` or the `githubusercontent.com` hosts to the egress
-  allowlist — they are already on the default Trusted list;
-- set `GITHUB_TOKEN` or `COMPOSER_AUTH` — the 403 above is a scope decision, and
-  a token gets the same answer;
+  allowlist — they are already on the default Trusted list, and the refusal is
+  not an allowlist decision;
+- set `GITHUB_TOKEN` or `COMPOSER_AUTH` — the 403 is a scope decision, and a
+  token gets the same answer;
 - raise network access to `Full` — GitHub traffic does not go through the domain
-  allowlist at all;
-- ship a `vendor/` bundle as a release asset — that is permanent CI machinery for
-  a problem that is not there.
+  allowlist at all, and the in-session results above are from an environment
+  with unrestricted network access;
+- ship a `vendor/` bundle as a release asset — that is permanent CI machinery
+  for a cost the setup script already avoids.
 
-## Two error messages that point away from their cause
+## Three error messages that point away from their cause
 
 **`Could not authenticate against github.com` during `composer install`** is not
 an authentication problem and adding a token will not fix it. It is the session's
 GitHub proxy refusing a request for a repository outside the session's scope. If
 it happens, check the table above before changing any credential.
+
+**`curl error 28 … SSL connection timeout` and `Proxy CONNECT aborted due to
+timeout`, also during `composer install`,** are the same refusal seen through
+Composer's parallel downloads. They read as a slow network and invite a retry or
+a longer timeout; neither helps. Ask one dist URL directly and the answer is an
+immediate 403:
+
+```bash
+url=$(grep -m1 -o 'https://api.github.com/repos/[^"]*zipball/[^"]*' backend/composer.lock)
+curl -sS -L -o /dev/null -w '%{http_code}\n' "$url"
+```
+
+Let the install run: the source fallback follows the timeouts and completes.
 
 **`access denied by the git proxy: <someone-else>/<repo> is not in this session's
 authorized repository set`** on `git push` reads as a permissions problem and is

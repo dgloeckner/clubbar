@@ -699,7 +699,7 @@ in that directory if the answer is `/`?*
    # For new/modified E2E tests
    cd e2etests && npm test -- tests/api/filename.spec.ts --workers=4
 
-   # For new/modified PHP tests — php8.3, never plain `php` (8.4 has no bcmath)
+   # For new/modified PHP tests — php8.3 (the name that has bcmath on every image)
    cd backend && php8.3 vendor/bin/phpunit --filter FeatureName
    # …or in the container, which is what Feature tests need for the database
    docker compose exec -w /app backend ./vendor/bin/phpunit --filter FeatureName
@@ -782,10 +782,11 @@ User approved committing for debugging/investigation.
 | **Tests pass with 1 worker, fail with 4** | Test isolation issue: Check Pattern 001 (unique data per test), verify no shared database state |
 | **Test syntax error** | Missing import or typo: Check error output carefully, fix code, retry |
 | **Fixture not found** | Fixture not created: Check `e2etests/fixtures/` for required setup, create if missing |
-| **`Call to undefined function bcmod()`** | You ran `php`, which is 8.4 and has no bcmath. Use `php8.3` (see *Run backend PHP tests*) |
+| **`Call to undefined function bcmod()`** | The PHP you ran has no bcmath. Use `php8.3` (see *Run backend PHP tests*). If `php8.3` fails the same way in a cloud session, the environment's setup script did not run: `bash .claude/cloud-setup.sh` fixes the session, [`docs/agents/cloud-environment.md`](./docs/agents/cloud-environment.md) the environment (#1079) |
 | **29 unit tests error with `PDOException: could not find driver`** | `php8.3-sqlite3` is missing. Those tests build their fixture in `sqlite::memory:`; the package is in `archive.ubuntu.com` and `.claude/cloud-setup.sh` installs it (#754). It reads as a broken data layer and is not one |
 | **`phpunit` never returns when piped** (`phpunit \| tail`) | A test leaked a `php -S` child that still holds the output pipe, so it never reaches EOF. Start servers only via `Tests\Support\LocalWebServer` — a *string* command to `proc_open()` re-creates this. Check with `pgrep -af '[p]hp -S'` |
-| **`Could not authenticate against github.com`** during `composer install` | Not an auth problem, and a token will not fix it — it is the session's GitHub proxy refusing an out-of-scope repository. Composer dists work; see [`docs/agents/cloud-environment.md`](./docs/agents/cloud-environment.md) |
+| **`Could not authenticate against github.com`** during `composer install` | Not an auth problem, and a token will not fix it — it is the session's GitHub proxy refusing an out-of-scope repository. Composer falls back to source clones and finishes; see [`docs/agents/cloud-environment.md`](./docs/agents/cloud-environment.md) |
+| **`curl error 28 … SSL connection timeout`** or **`Proxy CONNECT aborted due to timeout`** during `composer install` | The same refusal, seen through Composer's parallel downloads — not a slow network, and a retry or a longer timeout does nothing. Dist archives download while the environment's setup script runs and are refused in the session (#1079). Let it run: the source fallback takes about five minutes and 14 GB, and ends with a working `vendor/` |
 | **`access denied by the git proxy: <other>/<repo> is not in this session's authorized repository set`** on `git push` | Reads as permissions, is almost always a **clobbered remote** left by a composer source-install (often one started from the repo root instead of `backend/`). Check `git remote -v`, then `git remote set-url origin https://github.com/dgloeckner/clubbar` |
 
 #### Red Flags (debug before committing)
@@ -1127,20 +1128,29 @@ The verify pass *launches* each browser rather than looking for its directory �
 **Run backend PHP tests with `php8.3`, or in the container:**
 
 ```bash
-cd backend && php8.3 vendor/bin/phpunit -c phpunit.xml --testsuite Unit   # ~12s, no stack
+cd backend && php8.3 vendor/bin/phpunit -c phpunit.xml --testsuite Unit   # ~15s, no stack
 docker compose exec -w /app backend ./vendor/bin/phpunit                  # anything needing the database
 ```
 
-**Not plain `php`.** `php` is 8.4 and has no **bcmath**, so `Validator.php`'s
-`bcmod()` call kills every SEPA/Validator test with `Call to undefined function
-bcmod()` — ten errors that look like broken code. bcmath cannot be added to that
-8.4: `php8.4-bcmath` exists only in the `ondrej/php` PPA, for which the egress
-policy returns 403 (see below).
+**Not plain `php`.** No session image ships **bcmath**, and without it
+`Validator.php`'s `bcmod()` call kills every SEPA/Validator test with `Call to
+undefined function bcmod()` — ten errors that look like broken code. What `php`
+is depends on the image: on some it is 8.4 from the `ondrej/php` PPA, where
+bcmath cannot be added at all (`php8.4-bcmath` exists only in that PPA, for
+which the egress policy returns 403, see below); on the image seen in December
+2026 it is 8.3 from the Ubuntu archive.
 
-`php8.3` is the fix, and it is also what the project targets — `composer.json`
-pins the platform to 8.3.30. Both `php8.3-cli` and `php8.3-bcmath` come from
-`archive.ubuntu.com`, which is allowed; `.claude/cloud-setup.sh` installs them,
-and pinning the unreachable PPA out is what makes them resolvable at all. See
+`php8.3` is the name that works on both, and it is also what the project
+targets — `composer.json` pins the platform to 8.3.30. Both `php8.3-cli` and
+`php8.3-bcmath` come from `archive.ubuntu.com`, which is allowed;
+`.claude/cloud-setup.sh` installs them, and where the PPA is configured,
+pinning it out is what makes them resolvable at all.
+
+**That script runs only where the environment's setup script calls it.** An
+environment without those few lines starts a session with no bcmath and no
+`backend/vendor`, and nothing says so (#1079). `scripts/dev-setup.sh` names it
+in its verification pass; `bash .claude/cloud-setup.sh` fixes the session you
+are in. See
 [`docs/agents/cloud-environment.md`](./docs/agents/cloud-environment.md).
 
 The same script installs **`php8.3-sqlite3`**, for the same reason and with the
@@ -1228,7 +1238,7 @@ Non-default hosts this project needs:
 | `maven.pkg.github.com` | Defaults cover only `npm.pkg.github.com` |
 | `graph.microsoft.com` | The `msgraph://` backup transport (#691, ADR-0049). **Allowed.** What still blocks the tenant verification is club credentials, not egress |
 | `login.microsoftonline.com` | The token endpoint for the same transport. **Allowed** |
-| `ppa.launchpadcontent.net` | The `ondrej/php` PPA — the only source of `php8.4-bcmath`, for the 8.4 that `php` points at. Currently **denied** (403). Not a blocker: `php8.3-bcmath` comes from `archive.ubuntu.com` instead, so run the suite with `php8.3` (above). `.claude/cloud-setup.sh` pins this PPA out so those packages resolve |
+| `ppa.launchpadcontent.net` | The `ondrej/php` PPA — the only source of `php8.4-bcmath`, on images where `php` is 8.4 from that PPA. Currently **denied** (403). Not a blocker: `php8.3-bcmath` comes from `archive.ubuntu.com` instead, so run the suite with `php8.3` (above). `.claude/cloud-setup.sh` pins this PPA out so those packages resolve; an image with no PPA configured never asks for it |
 
 The `githubusercontent.com` hosts, `codeload.github.com`, `packagist.org`,
 `archive.ubuntu.com` and `security.ubuntu.com` are on the **default** Trusted
