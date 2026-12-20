@@ -1,11 +1,11 @@
 #!/bin/bash
 #
-# Canonical copy of the Claude Code cloud environment setup script.
+# The Claude Code cloud environment setup for this repository.
 #
-# The live copy is pasted into the environment dialog at claude.ai/code; this
-# file is the reviewable one. Keep the two in sync — see
-# docs/agents/cloud-environment.md, which also explains when the environment
-# cache rebuilds.
+# The environment dialog at claude.ai/code holds only a few lines that run this
+# file from the checkout, so there is no second copy to keep in sync — see
+# docs/agents/cloud-environment.md, which gives those lines and explains when
+# the environment cache rebuilds. An environment without them runs nothing.
 #
 # Contract this script has to honour:
 #   - Always exit 0. A non-zero exit fails the whole session start, so every
@@ -17,10 +17,11 @@
 #     than assumed.
 #
 # Deliberately NOT here:
-#   - A `vendor/` release bundle, or any other way around Composer. Whether
-#     Composer's dist archives are reachable differs between sessions (#696
-#     item 3, #1079); the Composer step below asks before it installs, and
-#     scripts/dev-setup.sh installs on demand where this script declined to.
+#   - A `vendor/` release bundle, or any other way around Composer. Its dist
+#     archives are reachable while this script runs and refused once the
+#     session is up (#696 item 3, #1079), so this is the place to install; the
+#     Composer step below still asks before it does, and scripts/dev-setup.sh
+#     installs on demand where this script declined to or never ran.
 #   - `docker compose up`. The stack costs 30-90s and a lot of RAM that most
 #     sessions never need; scripts/ensure-docker.sh starts only the daemon, and
 #     scripts/dev-setup.sh brings the stack up when a session actually wants it.
@@ -68,7 +69,8 @@ PIN
 # Non-zero here is expected: apt still reports the unreachable PPA lists.
 apt-get update -qq || true
 
-# php `php` stays 8.4; this installs an 8.3 alongside it, invoked as `php8.3`.
+# Where `php` is 8.4 it stays 8.4; this installs an 8.3 alongside it, invoked
+# as `php8.3`. Where `php` already is 8.3, this adds the missing extensions.
 apt-get install -y -qq --no-install-recommends \
     php8.3-cli php8.3-bcmath php8.3-mbstring php8.3-xml \
     php8.3-curl php8.3-mysql php8.3-sqlite3 php8.3-intl php8.3-zip || true
@@ -95,15 +97,16 @@ fi
 # Backend dependencies
 # ---------------------------------------------------------------------------
 # Done here so it lands in the environment cache and a session starts with a
-# populated vendor/ — but only where Composer's dist archives are reachable.
+# populated vendor/ — and because here is where it is cheap. While this script
+# runs, Composer's dist archives download (27 MB, seconds). Once the session is
+# up, its GitHub proxy is repository-scoped and answers 403 for the release
+# archives of every repository the session does not have attached (#1079).
 #
-# They are not always. The session's GitHub proxy is repository-scoped, and in
-# some sessions it answers 403 for the release archives of every repository the
-# session does not have attached (#1079). Composer does not stop there: it falls
-# back to `git clone --mirror` per package, which succeeds and costs about five
-# minutes, 7.5 GB in vendor/ (every package with its full history) and another
-# 6.9 GB of mirror cache. Here that would blow the five-minute budget and put
-# 14 GB into the snapshot every session starts from.
+# Composer does not stop at a refusal: it falls back to `git clone --mirror`
+# per package, which succeeds and costs about five minutes, 7.5 GB in vendor/
+# (every package with its full history) and another 6.9 GB of mirror cache.
+# Should the archives ever be refused here too, that would blow the five-minute
+# budget and put 14 GB into the snapshot every session starts from.
 #
 # So ask first: fetch one dist URL straight out of the lockfile. Anything but
 # 200 skips the install, and scripts/dev-setup.sh does it when a session
@@ -128,7 +131,7 @@ if [ -n "$repo" ]; then
     if dists_reachable "$repo"; then
         ( cd "$repo/backend" && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --prefer-dist ) || true
     else
-        log "WARNING: Composer dist archives are not reachable from this session; skipped composer install."
+        log "WARNING: Composer dist archives are not reachable from here; skipped composer install."
         log "         scripts/dev-setup.sh installs from source on demand (about 5 minutes, 14 GB)."
     fi
 

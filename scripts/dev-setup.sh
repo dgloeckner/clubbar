@@ -71,6 +71,18 @@ else
     (cd "$PROJECT_ROOT/backend" && composer install --no-interaction)
 fi
 
+# A dist install leaves no .git behind; a source install leaves one per package.
+# Composer falls back to source without saying why when a cloud session's GitHub
+# proxy refuses the release archives (#1079) — it works, and it is why this step
+# took minutes rather than seconds. The environment's setup script is what
+# avoids it: the archives download while that runs. Named here so the cost is
+# not a mystery.
+if [ -n "$(find "$PROJECT_ROOT/backend/vendor" -mindepth 3 -maxdepth 3 -name .git -print -quit 2>/dev/null)" ]; then
+    note "backend/vendor was installed from source (git clones), not from dist archives."
+    note "Expected where a cloud session's GitHub proxy refuses the archives — minutes"
+    note "and gigabytes instead of seconds. See docs/agents/cloud-environment.md."
+fi
+
 # The backend container runs as uid 1000 while a fresh clone is owned by whoever
 # checked it out (root, in a cloud session). Without this, writes into the bind
 # mount fail and mandate uploads 500 — the same reason CI has a "Prepare writable
@@ -268,13 +280,32 @@ if [ "$SKIP_E2E" -eq 0 ] && [ -d "$PROJECT_ROOT/e2etests/node_modules" ]; then
     done
 fi
 
-if command -v php > /dev/null 2>&1; then
-    if php -r 'exit(extension_loaded("bcmath") ? 0 : 1);' > /dev/null 2>&1; then
-        note "bcmath on the host: ok"
+# The host-side fast path is `php8.3` (see docs/agents/cloud-environment.md), so
+# that is the binary to ask; plain `php` is the fallback for a machine that has
+# no versioned one. Asking `php` alone reported MISSING on an image whose
+# `php8.3` had the extension all along.
+HOST_PHP=""
+if command -v php8.3 > /dev/null 2>&1; then
+    HOST_PHP=php8.3
+elif command -v php > /dev/null 2>&1; then
+    HOST_PHP=php
+fi
+
+if [ -n "$HOST_PHP" ]; then
+    if "$HOST_PHP" -r 'exit(extension_loaded("bcmath") ? 0 : 1);' > /dev/null 2>&1; then
+        note "bcmath on the host ($HOST_PHP): ok"
     else
-        note "bcmath on the host: MISSING — run backend PHP tests in the container:"
+        note "bcmath on the host ($HOST_PHP): MISSING — run backend PHP tests in the container:"
         note "  docker compose exec -w /app backend ./vendor/bin/phpunit"
         note "(host runs also cannot resolve the 'database' hostname the feature tests use)"
+        # In a cloud session the extension comes from the environment's setup
+        # script, so its absence means the script did not run there — an
+        # environment without one, not a broken image (#1079).
+        if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
+            note "In a cloud session this means the environment's setup script did not run."
+            note "For this session: bash .claude/cloud-setup.sh"
+            note "For every later one: docs/agents/cloud-environment.md, 'The setup script'."
+        fi
     fi
 fi
 
