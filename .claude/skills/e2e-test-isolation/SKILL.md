@@ -1,3 +1,8 @@
+---
+name: e2e-test-isolation
+description: Test data isolation, authentication isolation, database-agnostic assertions and parallel-execution safety for Club Bar's Playwright tests. Use when writing or reviewing any Playwright API or E2E test in this project — these rules apply to every test.
+---
+
 # E2E Test Data Isolation & Parallel Safety
 
 **Context**: Playwright API and E2E tests for the Club Bar backend (Slim 4, PDO, PHP 8.3).
@@ -12,7 +17,7 @@ Source: `e2etests/patterns/` (Patterns 001, 002, 003, 004).
 
 1. **Every test creates its own data** — never rely on seeded/shared data
 2. **Every identifier is unique** — use `Date.now()` timestamps
-3. **Never assert by position** — use `.find(m => m.id === testId)` not `items[0]`
+3. **Never assert by position** — use `.find(m => m.id === testId)` not `data[0]`
 4. **Never assert exact counts** — use `toBeGreaterThanOrEqual(0)` not `toBe(5)`
 5. **Tests must pass with 4+ workers AND 1 worker**
 
@@ -32,6 +37,7 @@ test('CRUD on member', async ({ authenticatedRequest }) => {
       first_name: `Test${ts}`,
       last_name: 'Member',
       email: `test-${ts}@example.com`,  // Guaranteed unique
+      date_of_birth: '1990-01-01',
       preferred_language: 'de',
     },
   });
@@ -119,26 +125,26 @@ Never assume position or count. Search for your specific data by ID.
 // ✅ Search by ID — works regardless of DB state
 const listRes = await authenticatedRequest.get('/api/admin/members?per_page=100');
 const body = await listRes.json();
-const found = body.items.find(m => m.id === testMemberId);
+const found = body.data.find(m => m.id === testMemberId);
 expect(found).toBeDefined();
 expect(found.preferred_language).toBe('fr');
 
 // ✅ Structure assertion — no absolute counts
-expect(body.items).toBeInstanceOf(Array);
-expect(body.total).toBeGreaterThanOrEqual(0);
-expect(body.limit).toBeLessThanOrEqual(100);
+expect(body.data).toBeInstanceOf(Array);
+expect(body.pagination.total).toBeGreaterThanOrEqual(0);
+expect(body.pagination.per_page).toBeLessThanOrEqual(100);
 ```
 
 **Anti-patterns:**
 ```typescript
 // ❌ Position-based
-expect(body.items[0].id).toBe(testMemberId);
+expect(body.data[0].id).toBe(testMemberId);
 
 // ❌ Exact count
-expect(body.items.length).toBe(5);
+expect(body.data.length).toBe(5);
 
 // ❌ Assumes only your data
-expect(body.items).toEqual([testData]);
+expect(body.data).toEqual([testData]);
 ```
 
 ### Audit Log Assertions
@@ -147,8 +153,8 @@ expect(body.items).toEqual([testData]);
 const auditRes = await authenticatedRequest.get(
   '/api/admin/audit-log?per_page=100'
 );
-const { items } = await auditRes.json();
-const entry = items.find(e => e.entity_id === memberId && e.action === 'create');
+const { data } = await auditRes.json();
+const entry = data.find(e => e.entity_id === memberId && e.action === 'create');
 expect(entry).toBeDefined();
 expect(entry.entity_type).toBe('member');
 ```
@@ -158,7 +164,7 @@ expect(entry.entity_type).toBe('member');
 ```typescript
 // After DELETE, verify absence by searching
 const listRes = await authenticatedRequest.get('/api/admin/members?per_page=100');
-const found = (await listRes.json()).items.find(m => m.id === deletedId);
+const found = (await listRes.json()).data.find(m => m.id === deletedId);
 expect(found).toBeUndefined();
 
 // Also verify 404 on direct fetch
@@ -206,12 +212,12 @@ const email = `test-${ts}@example.com`;
 
 // Create test data
 const res = await authenticatedRequest.post('/api/admin/members', {
-  data: { first_name: `Test${ts}`, email, preferred_language: 'de' }
+  data: { first_name: `Test${ts}`, last_name: 'Member', email, date_of_birth: '1990-01-01', preferred_language: 'de' }
 });
 const member = await res.json();
 
 // Search by ID in list
 const list = await authenticatedRequest.get('/api/admin/members?per_page=100');
-const found = (await list.json()).items.find(m => m.id === member.id);
+const found = (await list.json()).data.find(m => m.id === member.id);
 expect(found).toBeDefined();
 ```

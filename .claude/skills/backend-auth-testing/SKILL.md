@@ -1,3 +1,8 @@
+---
+name: backend-auth-testing
+description: How authentication works in Club Bar tests — admin sessions (cookie plus CSRF token), terminal Bearer tokens, RFID member identification and access-control boundaries. Use when setting up authentication in Playwright tests.
+---
+
 # Backend Auth for Testing
 
 **Context**: Playwright API and E2E tests for the Club Bar backend (Slim 4, PDO, PHP 8.3).
@@ -44,7 +49,12 @@ expect(loginRes.status()).toBe(200);
 2. Creates PHP session (`session_start()`)
 3. Stores `admin_user_id` and `admin_user` in `$_SESSION`
 4. Regenerates session ID (fixation prevention)
-5. Returns `{ id, name, email }`
+5. Returns `{ admin: { … }, csrf_token }`
+
+State-changing admin requests must send that token as `X-CSRF-Token`, or the
+backend answers `csrf_validation_failed`. The `authenticatedRequest` fixture
+(`e2etests/fixtures/auth.fixture.ts`) adds the header for you — prefer it over a
+hand-rolled login.
 
 ### Session Properties
 
@@ -62,10 +72,10 @@ Use `storageState` for persistent login across tests:
 const loginRes = await request.post('/api/auth/login', {
   data: { email: 'admin@example.com', password: 'password' }
 });
-await page.context().storageState({ path: 'admin.json' });
+await page.context().storageState({ path: 'playwright/.auth/admin.json' });
 
 // In test files — reuse saved session
-test.use({ storageState: 'admin.json' });
+test.use({ storageState: 'playwright/.auth/admin.json' });
 ```
 
 ### Admin Request Attributes
@@ -135,9 +145,9 @@ RFID is **identification, not authentication**. Card UIDs are public identifiers
 
 ### Card UID Format
 
-- 8-12 uppercase hex characters: `A1B2C3D4` or `A1B2C3D4E5F6`
+- 8–20 uppercase hex characters — four to ten whole bytes: `A1B2C3D4` or `A1B2C3D4E5F6`
 - Stored plaintext in `members.card_uid`
-- Validated with regex: `/^[A-F0-9]{8,12}$/`
+- Validated against `App\Shared\Utils\CardUid::PATTERN` (`/^(?:[0-9A-F]{2}){4,10}$/`)
 
 ### In Transaction Tests
 

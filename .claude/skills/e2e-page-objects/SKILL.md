@@ -1,3 +1,8 @@
+---
+name: e2e-page-objects
+description: Conventions for Club Bar's Playwright page objects, data-testid selectors and page-object fixtures. Use when creating or changing a page object, writing UI tests with test IDs, or setting up Playwright fixtures for E2E tests.
+---
+
 # E2E Page Objects, Test IDs & Fixtures
 
 **Context**: Playwright API and E2E tests for the Club Bar backend (Slim 4, PDO, PHP 8.3).
@@ -58,7 +63,7 @@ expect(await rows.count()).toBeGreaterThan(0)
 
 ---
 
-## Page Object Model (Pattern 005-POM)
+## Page Object Model (Pattern 006)
 
 Page objects encapsulate locators (private) and expose user actions (public methods).
 
@@ -150,7 +155,7 @@ await expect(page.getByTestId('members-page')).toBeVisible()
 
 ---
 
-## Page Object Fixtures (Pattern 006)
+## Page Object Fixtures (Pattern 007)
 
 Inject page objects via Playwright fixtures to eliminate `beforeEach` boilerplate.
 

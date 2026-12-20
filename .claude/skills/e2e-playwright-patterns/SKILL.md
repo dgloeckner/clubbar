@@ -1,3 +1,8 @@
+---
+name: e2e-playwright-patterns
+description: Assertion, waiting and flow-based test design rules for Club Bar's Playwright E2E tests. Use when writing assertions, handling waits after UI actions, or deciding how to structure an E2E test.
+---
+
 # E2E Playwright Assertions & Flow-Based Tests
 
 **Context**: Playwright API and E2E tests for the Club Bar backend (Slim 4, PDO, PHP 8.3).
@@ -8,11 +13,11 @@ Source: `e2etests/patterns/` (Patterns 008, 009).
 
 ---
 
-## Critical Rules
+## Core Rules
 
-1. **NEVER use `waitForTimeout()`** — every wait must have an explicit expectation
-2. **NEVER use try-catch for visibility checks** — use `await expect(locator).toBeVisible()`
-3. **NEVER use `waitForLoadState('networkidle')`** — React's `useEffect` fires API calls AFTER idle
+1. **Avoid `waitForTimeout()`** — a wait should name what it is waiting for; the one exception is a documented debounce followed by an assertion (see below)
+2. **No try-catch for visibility checks** — `await expect(locator).toBeVisible()` fails with a message that names the locator
+3. **No `waitForLoadState('networkidle')`** — React's `useEffect` fires API calls after the network goes idle, so the page looks loaded before its data arrives
 4. **Use `expect.poll()` for count assertions** after search/filter operations
 5. **Use `page.waitForResponse()` to wait for API calls** after UI actions
 
@@ -20,7 +25,7 @@ Source: `e2etests/patterns/` (Patterns 008, 009).
 
 ## Assertions & Auto-Waiting (Pattern 008)
 
-Playwright's `expect()` API auto-waits up to 30s with intelligent polling and gives clear error messages.
+Playwright's `expect()` API auto-waits with polling (5 seconds by default — this project sets no `expect.timeout`; pass `{ timeout }` where a step needs longer) and gives clear error messages.
 
 ### Visibility & Presence
 
@@ -103,7 +108,7 @@ await expect.poll(
 ### The `waitForTimeout()` Ban
 
 ```typescript
-// ❌ ABSOLUTELY FORBIDDEN
+// ❌ Avoid: a bare timeout says nothing about what it is waiting for
 await page.waitForTimeout(2000)  // What are we waiting for?
 await loginBtn.click()
 await page.waitForTimeout(1000)  // Did something break?
@@ -242,10 +247,10 @@ Each flow covers one coherent user story. Split when:
 
 Before committing E2E tests:
 
-- [ ] **NO `waitForTimeout()` calls** (use condition-based waiting)
-- [ ] **NO `waitForLoadState('networkidle')`** (use `waitForResponse()`)
-- [ ] **NO try-catch visibility checks** (use `await expect(locator).toBeVisible()`)
-- [ ] **NO page objects exposing `isVisible()` helpers**
+- [ ] No `waitForTimeout()` outside a documented debounce (use condition-based waiting)
+- [ ] No `waitForLoadState('networkidle')` (use `waitForResponse()`)
+- [ ] No try-catch visibility checks (use `await expect(locator).toBeVisible()`)
+- [ ] No page objects exposing `isVisible()` helpers
 - [ ] Count assertions use `expect.poll()` with timeout
 - [ ] `waitForTableToLoad()` follows every `search()` and filter change
 - [ ] Each flow has unique timestamp prefix

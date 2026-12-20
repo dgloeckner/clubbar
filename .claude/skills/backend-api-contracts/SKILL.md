@@ -1,3 +1,8 @@
+---
+name: backend-api-contracts
+description: Response shapes, status codes, error formats, the pagination envelope and field naming of the Club Bar backend API. Use when writing or reviewing test assertions against backend API responses.
+---
+
 # Backend API Contracts
 
 **Context**: Playwright API and E2E tests for the Club Bar backend (Slim 4, PDO, PHP 8.3).
@@ -116,7 +121,7 @@ Enums serialize as their **backing string value**, not the PHP name:
 |------|-------------|---------|
 | `preferred_language` | `de`, `en`, `fr` | Members |
 | `transaction_type` | `purchase`, `storno`, `payout` | Transactions |
-| `settlement_type` | `sepa`, `manual` | Settlements |
+| `method` | `direct_debit` (default), `bank_transfer`, `write_off` | Settlements |
 | `audit_action` | `create`, `update`, `delete`, `anonymize`, `export`, `login`, `login_failed`, `transaction_storno`, `settlement_*`, … (full list in `App\Shared\Enums\AuditAction`) | Audit log |
 
 **In tests**: Always use the backing string (`"de"` not `"German"`).
