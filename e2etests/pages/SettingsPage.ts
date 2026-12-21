@@ -315,7 +315,7 @@ export class SettingsPage {
    * Returns the HTTP method and status of the save request, so a test can
    * assert the request the frontend actually made.
    */
-  async saveAndWaitForResponse(): Promise<{ method: string; status: number }> {
+  async saveAndWaitForResponse(): Promise<{ method: string; status: number; reason: string | null }> {
     // Watcher set up before the click to avoid a race with a fast response
     const responsePromise = this.page.waitForResponse(
       (resp) =>
@@ -325,7 +325,9 @@ export class SettingsPage {
     )
     await this.save()
     const response = await responsePromise
-    return { method: response.request().method(), status: response.status() }
+    // A refusal names its reason (Pattern 019); a success has none to read.
+    const reason = response.ok() ? null : ((await response.json()).reason ?? null)
+    return { method: response.request().method(), status: response.status(), reason }
   }
 
   /**
@@ -378,6 +380,13 @@ export class SettingsPage {
   async expectErrorMessage() {
     // Pattern 008: Use Playwright assertions instead of try-catch
     await expect(this.errorMessage).toBeVisible()
+  }
+
+  /**
+   * Expect the error message to be visible and to say this
+   */
+  async expectErrorMessageMatching(text: RegExp) {
+    await expect(this.errorMessage).toHaveText(text)
   }
 
   /**

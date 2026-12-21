@@ -155,6 +155,7 @@
       "document_template_unreachable": "Das Vereinsdokument konnte nicht geladen werden. Prüfen Sie, ob die hinterlegte Adresse öffentlich erreichbar ist.",
       "document_template_unreadable": "Das Vereinsdokument lässt sich nicht auslesen. Bauen Sie es mit WeasyPrint und den Optionen --pdf-forms --uncompressed-pdf neu; ein Chromium-Ausdruck enthält keine Formularfelder.",
       "document_url_missing": "Die Selbstanmeldung lässt sich erst einschalten, wenn die URL des Vereinsdokuments in den SEPA-Einstellungen hinterlegt ist – die Datenschutzhinweise darin müssen vor der Eingabe erreichbar sein.",
+      "document_url_not_https": "Die Adresse des Vereinsdokuments muss mit https:// beginnen. Über eine unverschlüsselte Verbindung wird das Dokument weder geladen noch den Interessenten verlinkt.",
       "execution_date_not_business_day": "Das Ausführungsdatum {{execution_date}} ist kein Bankarbeitstag (Mo–Fr, ohne TARGET2-Schließtage). Stornieren Sie die Abrechnung und legen Sie sie mit einem gültigen Datum neu an.",
       "iban_key_unavailable": "Alle gespeicherten IBANs sind versiegelt; der SEPA-Export benötigt den privaten Schlüssel des Vereins.",
       "invitation_invalid": "Dieser Einladungslink ist nicht mehr gültig. Bitten Sie um eine neue Einladung.",
@@ -791,7 +792,7 @@
       "country": "2-stelliger ISO-Ländercode (DE, AT, CH)",
       "paymentPrefix": "Präfix für den Verwendungszweck. Das Abrechnungsdatum wird automatisch angehängt.",
       "creditorIbanStored": "Gespeichert: {{masked}}. Leer lassen, um sie zu behalten, oder vollständige IBAN eingeben, um sie zu ersetzen.",
-      "mandateTemplateUrl": "Link zum extern gehosteten Anmeldeformular, das ein neues Mitglied unterschreibt. Abrechnungen können erst exportiert werden, wenn dies hinterlegt ist.",
+      "mandateTemplateUrl": "Link zum extern gehosteten Anmeldeformular, das ein neues Mitglied unterschreibt. Abrechnungen können erst exportiert werden, wenn dies hinterlegt ist. Eine geänderte Adresse muss mit https:// beginnen und wird beim Speichern abgerufen und geprüft.",
       "mandateReferencePrefix": "Präfix für neu vergebene Mandatsreferenzen, z.B. CB-000042. Leer lassen für CB. Bereits vergebene Referenzen bleiben unverändert."
     },
     "deactivateAdminConfirm": "Möchten Sie diesen Admin-Benutzer wirklich deaktivieren?",

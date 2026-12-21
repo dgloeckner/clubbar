@@ -10,6 +10,12 @@
 import { test, expect } from '../../fixtures/pageObjects'
 import { MembersPage } from '../../pages'
 import { lockClubConfig, unlockClubConfig } from '../../utils/clubConfigLock'
+import {
+  CLUB_DOCUMENT_URL,
+  restoreClubDocumentUrl,
+  serveClubDocument,
+  stopServingClubDocument,
+} from '../../utils/sql'
 
 /**
  * Helper: Generate unique string for test data isolation
@@ -35,7 +41,11 @@ function generateTestSepaConfig() {
     creditor_address_city: `Test City ${unique}`,
     creditor_address_country: 'DE',
     payment_reference_prefix: `Prefix ${unique}`,
-    mandate_template_url: `https://club.example/anmeldung-${unique}`,
+    // The club's registration document, and a real one: a URL changed on this
+    // form is fetched and checked before it is stored (ADR-0052 decision 5a),
+    // so a placeholder host would be refused. The query string is what makes
+    // it unique per test — and therefore a change, and therefore a fetch.
+    mandate_template_url: `${CLUB_DOCUMENT_URL}?v=${unique}`,
   }
 }
 
@@ -68,6 +78,18 @@ test.describe('SEPA Configuration Settings', () => {
 
   test.afterEach(() => {
     unlockClubConfig()
+  })
+
+  // Every save below carries a document URL the backend fetches.
+  test.beforeAll(() => {
+    serveClubDocument()
+  })
+
+  test.afterAll(() => {
+    // The last save here left a `?v=…` URL in the singleton row; put the
+    // suite's usual document back for whoever reads it next.
+    restoreClubDocumentUrl()
+    stopServingClubDocument()
   })
 
   /**
@@ -286,6 +308,51 @@ test.describe('SEPA Configuration Settings', () => {
   })
 
   /**
+   * Test: a document URL the club cannot use is refused on this form, by name
+   *
+   * `mandate_template_url` is the club's registration document. This form used
+   * to store whatever was typed, while the self-registration screen fetched the
+   * same URL and refused an unusable template before saving it — so the check
+   * was optional for anyone who used this tab instead. The refusal has to say
+   * *why* in the admin's language (not "save failed"), and nothing of the save
+   * may be stored: not the URL, and not the creditor name typed beside it.
+   */
+  test('should refuse an unreachable club document URL by name and store nothing', async ({
+    authenticatedSettingsPage,
+  }) => {
+    await authenticatedSettingsPage.waitForLoad()
+    await authenticatedSettingsPage.clickSepaTab()
+
+    // A known-good state to compare against afterwards.
+    const stored = generateTestSepaConfig()
+    await authenticatedSettingsPage.fillSepaConfig(stored)
+    expect((await authenticatedSettingsPage.saveAndWaitForResponse()).status).toBe(200)
+
+    // The backend's own web server, a file it does not have: a 404 with no
+    // dependency on anybody else's host.
+    const unique = generateUnique()
+    await authenticatedSettingsPage.fillSepaConfig({
+      creditor_name: `Refused Organization ${unique}`,
+      mandate_template_url: `http://localhost/e2e-no-such-document-${unique}.pdf`,
+    })
+    const { status, reason } = await authenticatedSettingsPage.saveAndWaitForResponse()
+
+    expect(status).toBe(409)
+    expect(reason).toBe('document_template_unreachable')
+
+    // The reason, translated — both locale files carry this sentence, and the
+    // generic "could not save" fallback contains neither word.
+    await authenticatedSettingsPage.expectErrorMessageMatching(/Vereinsdokument|club document/)
+
+    await authenticatedSettingsPage.page.reload({ waitUntil: 'domcontentloaded' })
+    await authenticatedSettingsPage.waitForLoad()
+    await authenticatedSettingsPage.clickSepaTab()
+
+    expect(await authenticatedSettingsPage.getMandateTemplateUrlValue()).toBe(stored.mandate_template_url)
+    expect(await authenticatedSettingsPage.getCreditorNameValue()).toBe(stored.creditor_name)
+  })
+
+  /**
    * Test: the Members page's "SEPA-Vorlage" button opens the configured URL
    * (#360/#456)
    *
@@ -308,10 +375,10 @@ test.describe('SEPA Configuration Settings', () => {
 
     const page = authenticatedSettingsPage.page
 
-    // The URL isn't a real host, so without interception Chromium replaces
-    // the popup with an error page before we can read its target — fulfil
-    // it locally instead, which is enough to prove the navigation was aimed
-    // at the right place.
+    // The URL names the *backend's* localhost, which is not the browser's, so
+    // without interception Chromium replaces the popup with an error page
+    // before we can read its target — fulfil it locally instead, which is
+    // enough to prove the navigation was aimed at the right place.
     await page.context().route(testData.mandate_template_url, (route) =>
       route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>ok</body></html>' }),
     )

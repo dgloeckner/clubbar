@@ -18,6 +18,7 @@ use App\Shared\Logging\Logger;
 use App\Shared\Security\SymmetricSecretBox;
 use App\Shared\Services\AuditService;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -318,6 +319,69 @@ final class SelfRegistrationAdminServiceTest extends TestCase
         } finally {
             self::assertNull($this->documentUrl());
         }
+    }
+
+    /**
+     * ADR-0052 decision 5a: "`https://` required". The document is what every
+     * applicant is linked to before typing anything and what they sign, so it
+     * is refused by name while the admin is looking at the field — and before
+     * the fetch, because there is nothing a response could add.
+     */
+    #[DataProvider('urlsThatAreNotHttps')]
+    public function test_a_document_url_that_is_not_https_is_refused_without_a_fetch(string $url): void
+    {
+        try {
+            $this->service->setDocumentUrl($url, self::ADMIN);
+            self::fail("{$url} must be refused.");
+        } catch (BusinessRuleException $e) {
+            self::assertSame(BusinessRuleReason::DOCUMENT_URL_NOT_HTTPS, $e->getReason());
+        }
+
+        self::assertNull($this->fetcher->lastUrl, 'A refused scheme must not be dereferenced.');
+        self::assertNull($this->documentUrl(), 'A refused URL must not be saved.');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function urlsThatAreNotHttps(): iterable
+    {
+        yield 'plain http' => ['http://club.example/Anmeldung.pdf'];
+        yield 'no scheme at all' => ['club.example/Anmeldung.pdf'];
+        yield 'another protocol' => ['ftp://club.example/Anmeldung.pdf'];
+        yield 'a local file' => ['file:///etc/passwd'];
+        // The host is what decides the loopback exception, not a substring.
+        yield 'localhost as a subdomain label' => ['http://localhost.club.example/Anmeldung.pdf'];
+        yield 'localhost in the path' => ['http://club.example/localhost/Anmeldung.pdf'];
+        yield 'localhost as the user name' => ['http://localhost@club.example/Anmeldung.pdf'];
+    }
+
+    /**
+     * The one exception, and it is the browsers' own: a request to the machine
+     * itself never crosses a network, so there is no transport to secure. It is
+     * what lets a document served by the installation's own web server be
+     * configured, and what the end-to-end suite relies on.
+     */
+    #[DataProvider('loopbackUrls')]
+    public function test_plain_http_is_accepted_for_the_server_itself(string $url): void
+    {
+        $this->service->setDocumentUrl($url, self::ADMIN);
+
+        self::assertSame($url, $this->documentUrl());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function loopbackUrls(): iterable
+    {
+        yield 'localhost' => ['http://localhost/Anmeldung.pdf'];
+        yield 'localhost with a port' => ['http://localhost:8080/Anmeldung.pdf'];
+        yield 'IPv4 loopback' => ['http://127.0.0.1/Anmeldung.pdf'];
+        yield 'IPv6 loopback' => ['http://[::1]/Anmeldung.pdf'];
+    }
+
+    public function test_the_scheme_is_matched_without_regard_to_case(): void
+    {
+        $this->service->setDocumentUrl('HTTPS://club.example/Anmeldung.pdf', self::ADMIN);
+
+        self::assertSame('HTTPS://club.example/Anmeldung.pdf', $this->documentUrl());
     }
 
     /**

@@ -2267,10 +2267,16 @@ paths:
         single request, and the switch has to see the new URL.
 
         A `document_url` is **fetched and checked before it is stored**: it must
-        answer with a PDF the filler can actually use, and a template that fails
-        is refused with the reason naming what is wrong (missing fields are
-        listed by name). A club that stored a broken URL would discover it at
-        the moment a Kassenwart tried to print, weeks later.
+        be `https://` (plain `http://` is accepted only for the server's own
+        loopback address), it must answer with a PDF the filler can actually
+        use, and a template that fails is refused with the reason naming what is
+        wrong (missing fields are listed by name). A club that stored a broken
+        URL would discover it at the moment a Kassenwart tried to print, weeks
+        later.
+
+        The same URL is shown on the SEPA configuration form
+        (`mandate_template_url`), and a change made there goes through this
+        same check.
 
         Switching **off** requires `disabled_reason`. A blank paused screen
         reads as a broken feature to somebody standing in the clubhouse holding
@@ -2306,10 +2312,10 @@ paths:
           description: |
             A precondition does not hold. `reason` is one of
             `registration_no_secret`, `registration_reason_required`,
-            `document_template_unreachable`, `document_template_not_a_pdf`,
-            `document_template_unreadable` or
-            `document_template_field_missing` — the last carrying the missing
-            field names.
+            `document_url_not_https`, `document_template_unreachable`,
+            `document_template_not_a_pdf`, `document_template_unreadable`,
+            `document_template_field_missing` or `document_template_prefilled`
+            — the last two carrying the field names.
           content:
             application/json:
               schema:
@@ -3678,6 +3684,17 @@ paths:
         **Use Case**: UC-SEPA-01
 
         **Note**: `creditor_id` (Gläubiger-ID) cannot be changed after initial setup.
+
+        **`mandate_template_url` is the club's registration document**
+        (UC-A69, ADR-0052 decision 5a), and this form does not write it itself.
+        A value that differs from the stored one is handed to the same check
+        `PATCH /self-registration` applies to `document_url`: `https://`
+        required, fetched once, refused unless it is a fillable template with
+        nothing left in its fields. A refusal is a `409` naming the reason, and
+        **nothing in the request is stored** — not the URL and not the creditor
+        fields beside it. An unchanged value is neither fetched nor written, so
+        a club whose webhost is down can still edit its creditor. Clearing it
+        switches self-registration off.
       operationId: createSepaConfig
       security:
         - sessionAuth: []
@@ -3699,7 +3716,12 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
-          description: SEPA configuration already exists
+          description: |
+            The club document URL was refused, and nothing was stored. `reason`
+            is one of `document_url_not_https`, `document_template_unreachable`,
+            `document_template_not_a_pdf`, `document_template_unreadable`,
+            `document_template_field_missing` or `document_template_prefilled`
+            — the last two carrying the field names.
           content:
             application/json:
               schema:
@@ -3714,6 +3736,17 @@ paths:
         **Use Case**: UC-SEPA-02
 
         **Note**: `creditor_id` (Gläubiger-ID) cannot be changed after initial setup.
+
+        **`mandate_template_url` is the club's registration document**
+        (UC-A69, ADR-0052 decision 5a), and this form does not write it itself.
+        A value that differs from the stored one is handed to the same check
+        `PATCH /self-registration` applies to `document_url`: `https://`
+        required, fetched once, refused unless it is a fillable template with
+        nothing left in its fields. A refusal is a `409` naming the reason, and
+        **nothing in the request is stored** — not the URL and not the creditor
+        fields beside it. An unchanged value is neither fetched nor written, so
+        a club whose webhost is down can still edit its creditor. Clearing it
+        switches self-registration off.
       operationId: updateSepaConfig
       security:
         - sessionAuth: []
@@ -3736,6 +3769,17 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: SEPA configuration not set up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            The club document URL was refused, and nothing was stored. `reason`
+            is one of `document_url_not_https`, `document_template_unreachable`,
+            `document_template_not_a_pdf`, `document_template_unreadable`,
+            `document_template_field_missing` or `document_template_prefilled`
+            — the last two carrying the field names.
           content:
             application/json:
               schema:
@@ -8873,7 +8917,11 @@ components:
           type: string
           maxLength: 255
           nullable: true
-          description: The externally hosted registration form a new member signs (#360)
+          description: |
+            The externally hosted registration form a new member signs (#360) —
+            the club's registration document. A changed value is fetched and
+            checked before it is stored (`https://` required); see the
+            operation's description.
         mandate_reference_prefix:
           type: string
           maxLength: 10
@@ -9747,7 +9795,11 @@ components:
           type: string
           maxLength: 255
           nullable: true
-          description: The externally hosted registration form a new member signs (#360)
+          description: |
+            The externally hosted registration form a new member signs (#360) —
+            the club's registration document. A changed value is fetched and
+            checked before it is stored (`https://` required); see the
+            operation's description.
         mandate_reference_prefix:
           type: string
           maxLength: 10

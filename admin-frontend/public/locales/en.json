@@ -155,6 +155,7 @@
       "document_template_unreachable": "The club document could not be fetched. Check that the configured address is publicly reachable.",
       "document_template_unreadable": "The club document cannot be read. Rebuild it with WeasyPrint using --pdf-forms --uncompressed-pdf; a Chromium print carries no form fields at all.",
       "document_url_missing": "Self-registration cannot be switched on until the club document URL is set in the SEPA settings — its Datenschutzhinweise have to be reachable before anything is collected.",
+      "document_url_not_https": "The club document address must start with https://. The document is neither fetched nor linked to applicants over an unencrypted connection.",
       "execution_date_not_business_day": "The execution date {{execution_date}} is not a bank business day (Mon–Fri, excluding TARGET2 closing days). Cancel the settlement and recreate it with a valid date.",
       "iban_key_unavailable": "Every stored IBAN is sealed; the SEPA export needs the club's private key.",
       "invitation_invalid": "This invitation link is no longer valid. Ask for a new invitation.",
@@ -791,7 +792,7 @@
       "country": "2-letter ISO country code (DE, AT, CH)",
       "paymentPrefix": "Prefix for the payment reference. The settlement date is appended automatically.",
       "creditorIbanStored": "On file: {{masked}}. Leave empty to keep it, or enter the full IBAN to replace it.",
-      "mandateTemplateUrl": "Link to the externally hosted registration form a new member signs. Settlements cannot be exported to the bank until this is set.",
+      "mandateTemplateUrl": "Link to the externally hosted registration form a new member signs. Settlements cannot be exported to the bank until this is set. A changed address must start with https:// and is fetched and checked when you save.",
       "mandateReferencePrefix": "Prefix for newly assigned mandate references, e.g. CB-000042. Leave empty for CB. References already assigned are left unchanged."
     },
     "deactivateAdminConfirm": "Are you sure you want to deactivate this admin user?",
