@@ -356,7 +356,7 @@ test.describe('Settlements API', () => {
       });
 
       test('A16: clearing the document URL on the SEPA form switches self-registration off', async ({ authenticatedRequest }) => {
-        configureSelfRegistration(`secret-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        configureSelfRegistration(`secret-${crypto.randomUUID()}`);
         const enabled = await (await authenticatedRequest.get('/api/admin/self-registration')).json();
         expect(enabled.enabled).toBe(true);
 
