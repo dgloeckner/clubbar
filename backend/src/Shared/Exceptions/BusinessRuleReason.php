@@ -209,6 +209,15 @@ enum BusinessRuleReason: string
     /** The configured URL could not be fetched at all. */
     case DOCUMENT_TEMPLATE_UNREACHABLE = 'document_template_unreachable';
     /**
+     * The URL is not `https://` (ADR-0052 decision 5a).
+     *
+     * Refused before the fetch. Every applicant is linked to this document and
+     * signs what it says, so it is not fetched — or linked — over a transport
+     * anybody on the path can rewrite. Plain `http://` to the server itself is
+     * the one exception, because that request never leaves the machine.
+     */
+    case DOCUMENT_URL_NOT_HTTPS = 'document_url_not_https';
+    /**
      * A usable template that already has somebody's data in its fields (#812).
      *
      * The same URL is what every applicant is sent to before typing anything

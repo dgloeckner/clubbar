@@ -773,7 +773,13 @@ class ServiceFactory implements ContainerInterface
 
     public function getSepaConfigService(): SepaConfigService
     {
-        return $this->resolve(SepaConfigService::class, fn() => new SepaConfigService($this->getSepaConfigRepository(), $this->getAuditService()));
+        return $this->resolve(SepaConfigService::class, fn() => new SepaConfigService(
+            $this->getSepaConfigRepository(),
+            $this->getAuditService(),
+            // Owns `mandate_template_url`: the SEPA form shows the club
+            // document URL but saves it through the checked path.
+            $this->getSelfRegistrationAdminService(),
+        ));
     }
 
     public function getInstanceConfigService(): InstanceConfigService

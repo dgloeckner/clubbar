@@ -307,6 +307,25 @@ export function restoreClubDocumentUrl(url = CLUB_DOCUMENT_URL): void {
 }
 
 /**
+ * Make sure the club has *a* registration document URL, leaving one that is
+ * already there alone.
+ *
+ * For suites that need SEPA to read as configured and do not care which
+ * document it is: an export refuses without the URL (#456). They used to send a
+ * placeholder through `PUT /api/admin/sepa-config`, which no longer works and
+ * is not meant to — a changed URL on that route is now fetched and checked like
+ * one saved on the self-registration screen, and a placeholder host answers
+ * nothing. Written here instead, the way `configureSelfRegistration()` writes
+ * it, so the fixture does not depend on a document being served.
+ */
+export function ensureClubDocumentUrl(): void {
+  execSql(
+    `UPDATE sepa_config SET mandate_template_url = '${CLUB_DOCUMENT_URL}' ` +
+      `WHERE id = 1 AND (mandate_template_url IS NULL OR mandate_template_url = '')`,
+  )
+}
+
+/**
  * The club document URL the suite configures — and it is deliberately one the
  * backend can actually fetch (#780).
  *

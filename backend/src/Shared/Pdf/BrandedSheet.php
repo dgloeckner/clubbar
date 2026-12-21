@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Pdf;
 
 use App\Shared\Mail\MailLayout;
-use setasign\Fpdi\Fpdi;
+use FPDF;
 
 /**
  * A sheet of paper wearing the club's design.
@@ -38,7 +38,7 @@ use setasign\Fpdi\Fpdi;
  * same *shape* of design as the mail a member receives a week later, which is
  * the point; matching the exact face is not.
  */
-class BrandedSheet extends Fpdi
+class BrandedSheet extends FPDF
 {
     /* The design, borrowed from the mail. Kept as hex so the constants above
      * can be handed straight to the setters. */

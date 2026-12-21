@@ -5,6 +5,7 @@ import { SettlementsPage } from '../../pages/SettlementsPage'
 import { generateUUID, createTestMember, createSepaInvalidMember } from '../../utils/transactions'
 import { minimumExecutionDate } from '../../utils/dates'
 import { withClubConfigLock } from '../../utils/clubConfigLock'
+import { ensureClubDocumentUrl } from '../../utils/sql'
 
 /**
  * Journal & Settlements E2E Tests (Consolidated)
@@ -238,17 +239,20 @@ test.describe('Journal & Settlements', () => {
     const creditorIban = 'DE89370400440532013000'
     // `sepa_config` is a singleton, so this write has to wait for whoever is
     // currently reading their own value back out of it (utils/clubConfigLock.ts).
-    const configResp = await withClubConfigLock(() =>
-      authenticatedRequest.put('/api/admin/sepa-config', {
+    const configResp = await withClubConfigLock(() => {
+      // #360/#456: SepaExportService also requires the club document URL. Set
+      // beside the request rather than in it — a changed URL on this route is
+      // fetched and checked, and this test has no document to point at.
+      ensureClubDocumentUrl()
+
+      return authenticatedRequest.put('/api/admin/sepa-config', {
         data: {
           creditor_id: creditorId,
           creditor_name: creditorName,
           creditor_iban: creditorIban,
-          // #360/#456: SepaExportService also requires this now.
-          mandate_template_url: 'https://club.example/anmeldung',
         },
-      }),
-    )
+      })
+    })
     expect(configResp.status()).toBe(200)
 
     // ── Create SEPA-eligible members and transactions ─────────────────
@@ -361,13 +365,12 @@ test.describe('Journal & Settlements', () => {
     // this test wrote, so the singleton row has to stay this test's until the
     // file has been produced (utils/clubConfigLock.ts).
     const xml = await withClubConfigLock(async () => {
+      ensureClubDocumentUrl()
       const reConfigResp = await authenticatedRequest.put('/api/admin/sepa-config', {
         data: {
           creditor_id: creditorId,
           creditor_name: creditorName,
           creditor_iban: creditorIban,
-          // #360/#456: SepaExportService also requires this now.
-          mandate_template_url: 'https://club.example/anmeldung',
         },
       })
       expect(reConfigResp.status()).toBe(200)

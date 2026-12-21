@@ -9,6 +9,18 @@ import {
 } from '../../utils/dates';
 import { exportSepaXml } from '../../fixtures/encryption'
 import { lockClubConfig, unlockClubConfig } from '../../utils/clubConfigLock'
+import type { ApiRequestLike } from '../../utils/request-context'
+import {
+  CLUB_DOCUMENT_URL,
+  PREFILLED_DOCUMENT_URL,
+  configureSelfRegistration,
+  ensureClubDocumentUrl,
+  restoreClubDocumentUrl,
+  serveClubDocument,
+  servePrefilledClubDocument,
+  stopServingClubDocument,
+  stopServingPrefilledClubDocument,
+} from '../../utils/sql'
 
 test.describe('Settlements API', () => {
   /**
@@ -30,6 +42,11 @@ test.describe('Settlements API', () => {
     // these writes out of somebody else's window (utils/clubConfigLock.ts).
     test.beforeEach(() => {
       lockClubConfig();
+      // The saves below assert `is_configured`, which also needs the club
+      // document URL (#456). They do not send one: a changed URL on this route
+      // is fetched and checked, which "the SEPA form hands the document URL to
+      // its checked path" below covers with a real document.
+      ensureClubDocumentUrl();
     });
 
     test.afterEach(() => {
@@ -59,7 +76,6 @@ test.describe('Settlements API', () => {
           creditor_address_street: '123 Test Street',
           creditor_address_city: 'Berlin',
           creditor_address_country: 'DE',
-          mandate_template_url: 'https://club.example/anmeldung',
         },
       });
 
@@ -136,7 +152,6 @@ test.describe('Settlements API', () => {
           creditor_address_city: 'Berlin',
           creditor_address_country: 'DE',
           payment_reference_prefix: 'RUDERBAR',
-          mandate_template_url: 'https://club.example/anmeldung',
         },
       });
 
@@ -155,7 +170,6 @@ test.describe('Settlements API', () => {
           creditor_address_street: 'Musterstraße 2',
           creditor_address_city: 'Frankfurt',
           creditor_address_country: 'DE',
-          mandate_template_url: 'https://club.example/anmeldung',
         },
       });
 
@@ -213,6 +227,152 @@ test.describe('Settlements API', () => {
       expect(response.status()).toBe(422);
       const body = await response.json();
       expect(body.error).toBe('validation_failed');
+    });
+
+    // ── the club document URL on this form (ADR-0052 decision 5a) ─────────
+    //
+    // `mandate_template_url` is the club's registration document. This form
+    // shows it because an export refuses without it, but it used to *write* it
+    // too, straight into the column — while the self-registration screen
+    // fetched the same URL and refused an unusable or pre-filled template
+    // before storing it (#812). One setting, a checked door and an unchecked
+    // one. These go through the real fetch, against a document the backend
+    // serves itself.
+
+    test.describe('the club document URL', () => {
+      test.beforeAll(() => {
+        serveClubDocument();
+        servePrefilledClubDocument();
+      });
+
+      test.afterAll(() => {
+        stopServingClubDocument();
+        stopServingPrefilledClubDocument();
+      });
+
+      // Every test here moves the URL or the switch; the next spec to take the
+      // lock gets the suite's usual document back (see `restoreClubDocumentUrl`).
+      test.afterEach(() => {
+        restoreClubDocumentUrl();
+      });
+
+      /** The creditor half of a save, with a name the test can look for afterwards. */
+      const creditor = (name: string) => ({
+        creditor_name: name,
+        creditor_iban: 'DE89370400440532013000',
+      });
+
+      const currentConfig = async (request: ApiRequestLike) =>
+        (await request.get('/api/admin/sepa-config')).json();
+
+      test('A11: a usable document saved on the SEPA form is stored, and is the self-registration document', async ({ authenticatedRequest }) => {
+        // The same file under a URL nothing has stored yet, so this is a change
+        // and therefore a fetch.
+        const url = `${CLUB_DOCUMENT_URL}?v=${Date.now()}`;
+
+        const response = await authenticatedRequest.patch('/api/admin/sepa-config', {
+          data: { ...creditor(`Document Org ${Date.now()}`), mandate_template_url: url },
+        });
+
+        expect(response.status()).toBe(200);
+        expect((await response.json()).mandate_template_url).toBe(url);
+
+        // Read back from both screens: one column, one value.
+        expect((await currentConfig(authenticatedRequest)).mandate_template_url).toBe(url);
+        const settings = await (await authenticatedRequest.get('/api/admin/self-registration')).json();
+        expect(settings.document_url).toBe(url);
+      });
+
+      test('A12: a document that cannot be fetched is refused, and the creditor in the same save is not written', async ({ authenticatedRequest }) => {
+        const before = await currentConfig(authenticatedRequest);
+        const name = `Refused Org ${Date.now()}`;
+
+        const response = await authenticatedRequest.patch('/api/admin/sepa-config', {
+          data: {
+            ...creditor(name),
+            // The backend's own web server, a file it does not have: a 404,
+            // with no dependency on anybody else's host being down.
+            mandate_template_url: `http://localhost/e2e-no-such-document-${Date.now()}.pdf`,
+          },
+        });
+
+        expect(response.status()).toBe(409);
+        expect((await response.json()).reason).toBe('document_template_unreachable');
+
+        // One save, one outcome: the admin was told it failed, so nothing of it
+        // may have been stored — not the URL, and not the name beside it.
+        const after = await currentConfig(authenticatedRequest);
+        expect(after.mandate_template_url).toBe(before.mandate_template_url);
+        expect(after.creditor_name).toBe(before.creditor_name);
+        expect(after.creditor_name).not.toBe(name);
+      });
+
+      test('A13: a document published with values in its fields is refused here as well (#812)', async ({ authenticatedRequest }) => {
+        const before = await currentConfig(authenticatedRequest);
+
+        const response = await authenticatedRequest.patch('/api/admin/sepa-config', {
+          data: { ...creditor(`Prefilled Org ${Date.now()}`), mandate_template_url: PREFILLED_DOCUMENT_URL },
+        });
+
+        expect(response.status()).toBe(409);
+        const body = await response.json();
+        expect(body.reason).toBe('document_template_prefilled');
+        expect(body.params?.fields ?? body.message).toContain('iban');
+
+        expect((await currentConfig(authenticatedRequest)).mandate_template_url).toBe(before.mandate_template_url);
+      });
+
+      test('A14: a document URL that is not https is refused before anything is fetched', async ({ authenticatedRequest }) => {
+        const before = await currentConfig(authenticatedRequest);
+
+        const response = await authenticatedRequest.patch('/api/admin/sepa-config', {
+          data: {
+            ...creditor(`Plain Http Org ${Date.now()}`),
+            mandate_template_url: 'http://club.example/anmeldung.pdf',
+          },
+        });
+
+        expect(response.status()).toBe(409);
+        expect((await response.json()).reason).toBe('document_url_not_https');
+        expect((await currentConfig(authenticatedRequest)).mandate_template_url).toBe(before.mandate_template_url);
+      });
+
+      test('A15: an unchanged document URL is not fetched again, so a club whose webhost is down can still edit its creditor', async ({ authenticatedRequest }) => {
+        // A URL nothing answers at, placed the way an installation that
+        // configured it before the check existed has it: already stored.
+        const unreachable = `https://club.example/anmeldung-${Date.now()}.pdf`;
+        restoreClubDocumentUrl(unreachable);
+
+        const name = `Webhost Down Org ${Date.now()}`;
+        const response = await authenticatedRequest.patch('/api/admin/sepa-config', {
+          // The form sends every field on every save, this one included.
+          data: { ...creditor(name), mandate_template_url: unreachable },
+        });
+
+        expect(response.status()).toBe(200);
+        const after = await currentConfig(authenticatedRequest);
+        expect(after.creditor_name).toBe(name);
+        expect(after.mandate_template_url).toBe(unreachable);
+      });
+
+      test('A16: clearing the document URL on the SEPA form switches self-registration off', async ({ authenticatedRequest }) => {
+        configureSelfRegistration(`secret-${crypto.randomUUID()}`);
+        const enabled = await (await authenticatedRequest.get('/api/admin/self-registration')).json();
+        expect(enabled.enabled).toBe(true);
+
+        const response = await authenticatedRequest.patch('/api/admin/sepa-config', {
+          data: { ...creditor(`Cleared Org ${Date.now()}`), mandate_template_url: '' },
+        });
+
+        expect(response.status()).toBe(200);
+        expect((await response.json()).is_configured).toBe(false);
+
+        // The same decision the other screen makes: a club that reads as "on"
+        // with no document refuses every applicant one at a time.
+        const settings = await (await authenticatedRequest.get('/api/admin/self-registration')).json();
+        expect(settings.document_url).toBeNull();
+        expect(settings.enabled).toBe(false);
+      });
     });
   });
 

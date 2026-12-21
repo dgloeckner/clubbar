@@ -19,6 +19,7 @@ use App\Shared\Services\AuditService;
 use App\Shared\Utils\Uuid;
 use Tests\Feature\DatabaseTestCase;
 use Tests\Support\MandateReferences;
+use Tests\Support\PdfPages;
 use Tests\Support\PdfText;
 
 /**
@@ -243,7 +244,7 @@ final class OpenMandatePrintTest extends DatabaseTestCase
         $text = $this->text($result->pdf);
         $this->assertStringNotContainsString($this->grouped($iban), $text);
         $this->assertStringContainsString('endet auf ****' . substr($iban, -4), $text);
-        $this->assertSame(3, (new MandateDocumentFiller())->pageCount($result->pdf));
+        $this->assertSame(3, PdfPages::count($result->pdf));
     }
 
     /**
@@ -266,7 +267,7 @@ final class OpenMandatePrintTest extends DatabaseTestCase
         $this->assertStringContainsString($this->grouped($second), $text);
         $this->assertSame(2, $result->sheetCount);
         $this->assertSame(0, $result->withoutIbanCount);
-        $this->assertSame(6, (new MandateDocumentFiller())->pageCount($result->pdf), 'Three pages, two members.');
+        $this->assertSame(6, PdfPages::count($result->pdf), 'Three pages, two members.');
     }
 
     /**

@@ -3,6 +3,7 @@ import { minimumExecutionDate, serverToday } from './dates'
 import { ADULT_DATE_OF_BIRTH } from './transactions'
 import type { ApiRequestLike } from './request-context'
 import { withClubConfigLock } from './clubConfigLock'
+import { ensureClubDocumentUrl } from './sql'
 
 /**
  * Per-test settlement factory (issue #98, ruling #146).
@@ -115,14 +116,17 @@ export async function ensureSepaConfigured(request: ApiRequestLike): Promise<voi
         creditor_address_street: 'Musterstrasse 1',
         creditor_address_city: 'Berlin',
         creditor_address_country: 'DE',
-        // #360/#456: is_configured (and SepaExportService) also require this now.
-        mandate_template_url: 'https://club.example/anmeldung',
       },
     })
 
     if (response.status() !== 200) {
       throw new Error(`Could not configure SEPA creditor (${response.status()}): ${await response.text()}`)
     }
+
+    // #360/#456: is_configured (and SepaExportService) also require the club
+    // document URL. Not sent through the route above: a changed URL there is
+    // fetched and checked, and this fixture has no document to point at.
+    ensureClubDocumentUrl()
   })
 }
 

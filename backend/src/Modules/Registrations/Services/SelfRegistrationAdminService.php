@@ -41,6 +41,9 @@ use App\Shared\Services\AuditService;
  */
 class SelfRegistrationAdminService
 {
+    /** The hosts a plain-`http://` document URL may name: this machine, and nothing else. */
+    private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
     public function __construct(
         private SelfRegistrationConfigRepository $config,
         private SepaConfigRepository $sepaConfig,
@@ -184,6 +187,11 @@ class SelfRegistrationAdminService
      * here instead, and refused by name: the field it is missing, or the rebuild
      * flag it needs.
      *
+     * **The only way the column is written.** The SEPA settings form shows the
+     * same URL and saves through here too ({@see \App\Modules\Settlements\Services\SepaConfigService::updateConfig()});
+     * it used to write the column directly, which made every check below
+     * optional for whoever used the other form.
+     *
      * @throws UnusableTemplateException|BusinessRuleException
      */
     public function setDocumentUrl(string $url, ?string $adminUserId): void
@@ -192,6 +200,16 @@ class SelfRegistrationAdminService
         $before = $this->documentUrl();
 
         if ($url !== '') {
+            // Before the fetch: a refused transport is not dereferenced, and
+            // nothing a response could say would change the answer.
+            if (!self::isSecureTransport($url)) {
+                throw new BusinessRuleException(
+                    BusinessRuleReason::DOCUMENT_URL_NOT_HTTPS,
+                    'The club document URL must use https://.',
+                    ['url' => $url],
+                );
+            }
+
             $template = $this->fetcher->fetch($url);
             if ($template === null) {
                 throw new BusinessRuleException(
@@ -227,6 +245,31 @@ class SelfRegistrationAdminService
             newValues: ['document_url' => $url],
             adminUserId: $adminUserId,
         );
+    }
+
+    /**
+     * `https://`, or plain `http://` to this machine (ADR-0052 decision 5a).
+     *
+     * The loopback exception is the browsers' own definition of a trustworthy
+     * origin, for the same reason: a request to `localhost` crosses no network,
+     * so there is no transport for TLS to protect. The **host** decides it, as
+     * `parse_url()` reads it — `http://localhost.club.example/` and
+     * `http://localhost@club.example/` are both somebody else's server.
+     */
+    private static function isSecureTransport(string $url): bool
+    {
+        $parts = parse_url($url);
+        if ($parts === false) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if ($scheme === 'https') {
+            return true;
+        }
+
+        return $scheme === 'http'
+            && in_array(strtolower((string) ($parts['host'] ?? '')), self::LOOPBACK_HOSTS, true);
     }
 
     /**

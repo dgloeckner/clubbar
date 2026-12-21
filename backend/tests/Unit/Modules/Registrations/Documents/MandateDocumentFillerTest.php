@@ -10,6 +10,7 @@ use App\Modules\Registrations\Documents\TemplateProblem;
 use App\Modules\Registrations\Documents\UnusableTemplateException;
 use App\Shared\Exceptions\BusinessRuleReason;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\PdfPages;
 use Tests\Support\PdfText;
 
 /**
@@ -52,7 +53,7 @@ final class MandateDocumentFillerTest extends TestCase
 
     private function pageCount(string $pdf): int
     {
-        return (new MandateDocumentFiller())->pageCount($pdf);
+        return PdfPages::count($pdf);
     }
 
     public function test_the_filled_document_is_a_pdf(): void

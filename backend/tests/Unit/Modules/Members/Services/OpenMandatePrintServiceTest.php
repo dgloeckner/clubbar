@@ -20,6 +20,7 @@ use App\Shared\Services\AuditService;
 use PDO;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\PdfPages;
 use Tests\Support\PdfText;
 
 /**
@@ -120,7 +121,7 @@ final class OpenMandatePrintServiceTest extends TestCase
 
     private function pageCount(string $pdf): int
     {
-        return (new MandateDocumentFiller())->pageCount($pdf);
+        return PdfPages::count($pdf);
     }
 
     // ── what is printed ──────────────────────────────────────────────────

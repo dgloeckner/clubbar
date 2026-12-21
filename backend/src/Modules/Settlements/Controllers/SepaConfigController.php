@@ -73,9 +73,10 @@ class SepaConfigController
         $rules = [
             'creditor_name' => ['required', 'string', 'max:70'],
             'payment_reference_prefix' => ['string', 'max:100'],
-            // No dedicated URL rule exists (mirrors MailConfig's website_url /
-            // logo_url, Pattern 001) — this is a link the admin controls, not
-            // a value the system parses.
+            // Shape only. Whether this is a usable club document — https,
+            // reachable, a fillable template with nothing left in its fields —
+            // is decided by the one path that writes it, which SepaConfigService
+            // hands a changed URL to (ADR-0052 decision 5a).
             'mandate_template_url' => ['nullable', 'string', 'max:255'],
             // The prefix of every reference this install mints from here on
             // (#936). Both bounds are the SEPA standard's, not a preference:
