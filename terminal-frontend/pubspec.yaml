@@ -27,10 +27,10 @@ dependencies:
   provider: ^6.1.6
 
   # Navigation
-  go_router: ^18.2.0
+  go_router: ^18.2.1
 
   # Animations & UI
-  flutter_svg: ^2.5.1
+  flutter_svg: ^2.6.0
 
   # Date/Time (immutable)
   intl: ^0.20.2
@@ -48,7 +48,7 @@ dependencies:
   audioplayers: ^6.6.0
 
   # Platform-specific paths (ADR-0019)
-  path_provider: ^2.1.0
+  path_provider: ^2.1.7
   path: ^1.9.1
 
   collection: any
