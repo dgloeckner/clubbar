@@ -400,23 +400,12 @@ class MandateDocumentFiller
         return self::MIN_FONT_SIZE;
     }
 
-    /** How many pages a PDF has — for asserting that none were lost. */
-    public function pageCount(string $pdf): int
-    {
-        $source = $this->sourceFile($pdf);
-
-        try {
-            return $this->openSource(new Fpdi('P', 'pt'), $source);
-        } finally {
-            @unlink($source);
-        }
-    }
-
     /**
      * FPDI reads from a path, and the template arrives as bytes — fetched over
      * HTTP, never stored (ADR-0052 decision 5a). So it gets a temporary file
-     * for the length of the call and no longer; the `finally` above is what
-     * makes "no storage side effects" true even when the fill throws.
+     * for the length of the call and no longer; the `finally` in
+     * {@see fillMany()} is what makes "no storage side effects" true even when
+     * the fill throws.
      */
     private function sourceFile(string $bytes): string
     {
