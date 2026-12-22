@@ -325,6 +325,43 @@ import { IconCell } from '../components/tables/IconCell'             // For icon
 import { ActionButtons } from '../components/tables/ActionButtons'   // For edit/delete buttons
 ```
 
+### Density, alignment and row actions (#1099)
+
+One look for every desktop list. The numbers live in `src/styles/tableTokens.ts`
+and the global table rule in `src/main.tsx`; do not restate them per page.
+
+**Density.** A single-line row is **44 px**: `main table tbody td` is 44 px
+high and `tableSpacing.cellPadding` (`5px 12px`) leaves room for a 32 px row
+action. Keep a row to one line — date and time side by side, product ·
+description joined, long names and e-mails ellipsized with the full value as
+`title` — rather than stacking values. Use `tableLayout: 'fixed'` with widths on
+the narrow columns, so free text ellipsizes instead of pushing the table past
+the window (the content column is ~840 px at the 1100 px sidebar breakpoint).
+Phone cards are a separate surface and keep their own spacing.
+
+**Alignment.** A header aligns the way its column does. `headerCellBaseStyle`
+is `textAlign: 'left'` (the browser's default for `<th>` is centre, which put
+plain headers centred over left-aligned data). Amount columns are right-aligned,
+header *and* cell: set `textAlign: 'right'` on the `<th>`, pass `align="right"`
+to `SortableTableHeader`, and use `PriceCell` or `textAlign: 'right'` on the
+`<td>`. Every `td` uses tabular figures (global rule), so commas line up. A zero
+member balance reads as a dash.
+
+**Sticky header.** Mark the table wrapper with `data-table-wrap=""`. From
+1100 px the wrapper stops being its own scroller and the header row sticks to
+the top of the scrolling page; below that the wrapper scrolls sideways and the
+header scrolls with the list.
+
+**Row actions.** Always visible, no overflow menu. Use `RowActionButton`
+(`src/components/tables/RowActionButton.tsx`) inside `RowActions`, or
+`ActionButtons` for the Edit/Delete pair: a 32 px icon button without a frame,
+coloured by what it does (`primary`, `danger`, `warning`, `neutral`), with a
+tooltip and an `aria-label` naming the row ("Mitglied Pia Neumann bearbeiten"),
+and a focus ring from `.cb-row-action:focus-visible`. The actions column is
+right-aligned, header and cells. Named text actions stay text at the same 32 px
+height: the journal's Storno (`className="cb-row-text-action"`) and the
+settlement exports.
+
 ### Table Structure
 
 ```tsx

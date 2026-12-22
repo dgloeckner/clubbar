@@ -31,6 +31,7 @@ import { PillFilter } from '../components/forms/PillFilter'
 import { activeStatusOptions } from '../components/forms/filterOptions'
 import { getCategoryIcon } from '../components/icons/IconRegistry'
 import { IconCell } from '../components/tables/IconCell'
+import { RowActionButton, RowActions } from '../components/tables/RowActionButton'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
@@ -522,7 +523,7 @@ export function CategoriesPage() {
             </div>
           ) : (
             <>
-              <div data-testid="categories-table-wrapper" style={tableWrapperStyles}>
+              <div data-testid="categories-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
                 <table data-testid="categories-table" style={tableElementStyles}>
                 <thead>
                   <tr style={headerRowStyle}>
@@ -536,8 +537,8 @@ export function CategoriesPage() {
                         testId="categories-sort-name"
                       />
                     </th>
-                    <th style={headerCellBaseStyle}>{t('categories.productCount')}</th>
-                    <th style={{ ...headerCellBaseStyle, width: '200px', textAlign: 'center' }}>{t('common.actions')}</th>
+                    <th style={{ ...headerCellBaseStyle, textAlign: 'right' }}>{t('categories.productCount')}</th>
+                    <th style={{ ...headerCellBaseStyle, width: '88px', textAlign: 'right' }}>{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -573,55 +574,40 @@ export function CategoriesPage() {
                       />
 
                       {/* Products Count */}
-                      <td style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText }}>
+                      <td style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText, textAlign: 'right' }}>
                         <span data-testid={`categories-table-cell-product-count-${category.id}`}>
                           {category.product_count}
                         </span>
                       </td>
 
                       {/* Actions */}
-                      <td style={{ padding: tableSpacing.cellPadding, textAlign: 'center' }}>
-                        <button
-                          data-testid={`categories-table-action-edit-${category.id}`}
-                          onClick={() => openEditModal(category)}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: theme.colors.semantic.primary,
-                            cursor: 'pointer',
-                            padding: theme.spacing.sm,
-                          }}
-                          title={t('common.edit')}
-                          aria-label={t('categories.editCategoryNamed', {
-                            name: getLocalizedName(category.names as Record<string, string>, i18n.language),
-                          })}
-                        >
-                          <EditIcon size={18} />
-                        </button>
-                        <button
-                          data-testid={`categories-table-action-delete-${category.id}`}
-                          onClick={() => handleDelete(category)}
-                          disabled={category.product_count > 0}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: category.product_count > 0 ? theme.colors.semantic.neutral : theme.colors.semantic.danger,
-                            cursor: category.product_count > 0 ? 'not-allowed' : 'pointer',
-                            padding: theme.spacing.sm,
-                            marginLeft: theme.spacing.md,
-                            opacity: category.product_count > 0 ? 0.5 : 1,
-                          }}
-                          title={
-                            category.product_count > 0
-                              ? t('categories.cannotDeleteWithProducts', { count: category.product_count })
-                              : t('common.delete')
-                          }
-                          aria-label={t('categories.deleteCategoryNamed', {
-                            name: getLocalizedName(category.names as Record<string, string>, i18n.language),
-                          })}
-                        >
-                          <TrashIcon size={18} />
-                        </button>
+                      <td style={{ padding: tableSpacing.cellPadding, textAlign: 'right' }}>
+                        <RowActions>
+                          <RowActionButton
+                            testId={`categories-table-action-edit-${category.id}`}
+                            onClick={() => openEditModal(category)}
+                            title={t('common.edit')}
+                            label={t('categories.editCategoryNamed', {
+                              name: getLocalizedName(category.names as Record<string, string>, i18n.language),
+                            })}
+                            icon={<EditIcon size={16} />}
+                          />
+                          <RowActionButton
+                            testId={`categories-table-action-delete-${category.id}`}
+                            onClick={() => handleDelete(category)}
+                            disabled={category.product_count > 0}
+                            tone="danger"
+                            title={
+                              category.product_count > 0
+                                ? t('categories.cannotDeleteWithProducts', { count: category.product_count })
+                                : t('common.delete')
+                            }
+                            label={t('categories.deleteCategoryNamed', {
+                              name: getLocalizedName(category.names as Record<string, string>, i18n.language),
+                            })}
+                            icon={<TrashIcon size={16} />}
+                          />
+                        </RowActions>
                       </td>
                     </tr>
                   ))}

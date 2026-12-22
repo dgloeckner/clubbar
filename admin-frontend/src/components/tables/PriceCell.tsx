@@ -42,6 +42,9 @@ export function PriceCell({
         fontFamily: 'JetBrains Mono, monospace',
         fontSize: '14px',
         fontWeight: '700',
+        // Amounts are right-aligned, header and cell alike (#1099).
+        textAlign: 'right',
+        whiteSpace: 'nowrap',
       }}
     >
       <span data-testid={testId}>

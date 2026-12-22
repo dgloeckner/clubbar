@@ -45,7 +45,7 @@ export function MemberGapChips({ member }: { member: MemberListItem }) {
   }
 
   return (
-    <span style={{ display: 'flex', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+    <span style={{ display: 'flex', flexWrap: 'nowrap', gap: theme.spacing.xs }}>
       {gaps.map((gap) => {
         const definition = MEMBER_GAPS.find((candidate) => candidate.gap === gap)
         if (!definition) return null

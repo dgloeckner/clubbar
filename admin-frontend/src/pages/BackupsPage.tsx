@@ -266,7 +266,7 @@ export function BackupsPage() {
             )}
           </div>
         ) : (
-          <div style={tableWrapperStyles}>
+          <div data-table-wrap="" style={tableWrapperStyles}>
             <table style={tableElementStyles} data-testid="backups-archives-table">
               <thead>
                 <tr style={headerRowStyle}>
@@ -359,7 +359,7 @@ export function BackupsPage() {
             )}
           </div>
         ) : (
-          <div style={tableWrapperStyles}>
+          <div data-table-wrap="" style={tableWrapperStyles}>
             <table style={tableElementStyles} data-testid="backups-keys-table">
               <thead>
                 <tr style={headerRowStyle}>

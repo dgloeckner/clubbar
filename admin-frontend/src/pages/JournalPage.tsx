@@ -659,6 +659,7 @@ export function JournalPage() {
         ) : (
           <div
             data-testid="journal-table-wrapper"
+            data-table-wrap=""
             style={{
               overflowX: 'auto',
               overflowY: 'hidden',
@@ -670,6 +671,9 @@ export function JournalPage() {
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
+                // Fixed columns (#1099), so a long member name or booking text
+                // ellipsizes instead of pushing the table past the window.
+                tableLayout: 'fixed',
               }}
             >
                 <thead>
@@ -677,6 +681,7 @@ export function JournalPage() {
                     <th
                       style={{
                         ...headerCellBaseStyle,
+                        width: '176px',
                         cursor: 'pointer',
                         userSelect: 'none',
                       }}
@@ -689,6 +694,7 @@ export function JournalPage() {
                     <th
                       style={{
                         ...headerCellBaseStyle,
+                        width: '96px',
                         cursor: 'pointer',
                         userSelect: 'none',
                       }}
@@ -719,6 +725,8 @@ export function JournalPage() {
                     <th
                       style={{
                         ...headerCellBaseStyle,
+                        width: '112px',
+                        textAlign: 'right',
                         cursor: 'pointer',
                         userSelect: 'none',
                       }}
@@ -729,13 +737,13 @@ export function JournalPage() {
                       {t('common.amount')} {sortKey === 'amount' && (sortDirection === 'asc' ? '↑' : '↓')}
                     </th>
                     <th
-                      style={headerCellBaseStyle}
+                      style={{ ...headerCellBaseStyle, width: '112px' }}
                       data-testid="journal-header-settlement-date"
                     >
-                      {t('journal.settlementDate')}
+                      {t('journal.status')}
                     </th>
                     <th
-                      style={headerCellBaseStyle}
+                      style={{ ...headerCellBaseStyle, width: '96px', textAlign: 'right' }}
                       data-testid="journal-header-actions"
                     >
                       {t('common.actions')}
@@ -761,16 +769,17 @@ export function JournalPage() {
                           color: tableColors.cellText,
                         }}
                       >
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <div>
+                        {/* One line (#1099): date, then the time in the secondary colour. */}
+                        <div style={{ whiteSpace: 'nowrap' }}>
+                          <span>
                             {parseApiDate(tx.created_at).toLocaleDateString(intlLocale, {
                               year: 'numeric',
                               month: '2-digit',
                               day: '2-digit',
                               timeZone: getClubTimeZone(),
                             })}
-                          </div>
-                          <div style={{ fontSize: '12px', color: tableColors.cellSecondaryText }}>
+                          </span>{' '}
+                          <span style={{ fontSize: '12px', color: tableColors.cellSecondaryText }}>
                             {parseApiDate(tx.created_at).toLocaleTimeString(intlLocale, {
                               hour: '2-digit',
                               minute: '2-digit',
@@ -778,10 +787,9 @@ export function JournalPage() {
                               hour12: false,
                               timeZone: getClubTimeZone(),
                             })}
-                          </div>
+                          </span>
                         </div>
                       </td>
-
 
                       {/* Type */}
                       <td
@@ -794,9 +802,10 @@ export function JournalPage() {
                         <span
                           style={{
                             display: 'inline-block',
-                            padding: '4px 12px',
+                            padding: '2px 10px',
                             borderRadius: 12,
                             fontSize: 12,
+                            whiteSpace: 'nowrap',
                             fontWeight: 600,
                             backgroundColor: getTransactionTypeColor(tx.type).bg,
                             color: getTransactionTypeColor(tx.type).text,
@@ -809,9 +818,13 @@ export function JournalPage() {
                       {/* Member */}
                       <td
                         data-testid={`journal-table-cell-member-${tx.id}`}
+                        title={tx.member_name ?? undefined}
                         style={{
                           padding: tableSpacing.cellPadding,
                           color: tableColors.cellText,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
                         }}
                       >
                         {tx.member_name}
@@ -824,7 +837,6 @@ export function JournalPage() {
                           padding: tableSpacing.cellPadding,
                           color: tableColors.cellSecondaryText,
                           fontSize: 13,
-                          maxWidth: 300,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                         }}
@@ -835,51 +847,33 @@ export function JournalPage() {
                             .trim() || t('journal.noDetails')
                         }
                       >
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          {tx.product_name && (
-                            <div
-                              style={{
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {tx.product_name}
-                            </div>
-                          )}
-                          {tx.description && (
-                            <div
-                              style={{
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                color: tableColors.cellText,
-                              }}
-                            >
-                              {tx.description}
-                            </div>
-                          )}
+                        {/* One line (#1099): product · description, then the
+                            storno markers inline. The full text is the tooltip. */}
+                        <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {tx.product_name && <span>{tx.product_name}</span>}
+                          {tx.product_name && tx.description && <span> · </span>}
+                          {tx.description && <span style={{ color: tableColors.cellText }}>{tx.description}</span>}
                           {!tx.product_name && !tx.description && <span>—</span>}
                           {tx.type === 'storno' && tx.related_transaction_id && (
-                            <div
+                            <span
                               data-testid={`journal-storno-link-${tx.id}`}
-                              style={{ fontSize: '11px', color: tableColors.cellSecondaryText }}
+                              style={{ marginLeft: '8px', fontSize: '11px', color: tableColors.cellSecondaryText }}
                             >
                               {t('journal.stornoOf', { id: tx.related_transaction_id.slice(0, 8) })}
-                            </div>
+                            </span>
                           )}
                           {tx.type !== 'storno' && tx.stornoed_by_transaction_id && (
-                            <div
+                            <span
                               data-testid={`journal-stornoed-badge-${tx.id}`}
                               style={{
-                                display: 'inline-block',
+                                marginLeft: '8px',
                                 fontSize: '11px',
                                 fontWeight: 600,
                                 color: theme.colors.semantic.warning,
                               }}
                             >
                               {t('journal.stornoedBadge')}
-                            </div>
+                            </span>
                           )}
                         </div>
                       </td>
@@ -893,6 +887,8 @@ export function JournalPage() {
                           fontWeight: 700,
                           fontFamily: 'JetBrains Mono, monospace',
                           fontSize: '14px',
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {formatPrice(tx.amount_cents)}
@@ -910,7 +906,9 @@ export function JournalPage() {
                             time of day. `new Date('2026-08-05')` is UTC
                             midnight, which printed a "02:00:00" nobody booked
                             and, west of Greenwich, the previous day. */}
-                        {tx.settlement_date ? formatDate(tx.settlement_date) : '—'}
+                        {/* "Status" since #1099: open until a settlement takes
+                            the booking, then the settlement's date. */}
+                        {tx.settlement_date ? formatDate(tx.settlement_date) : t('journal.statusOpen')}
                       </td>
 
                       {/* Actions */}
@@ -918,6 +916,7 @@ export function JournalPage() {
                         data-testid={`journal-table-cell-actions-${tx.id}`}
                         style={{
                           padding: tableSpacing.cellPadding,
+                          textAlign: 'right',
                         }}
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -927,9 +926,12 @@ export function JournalPage() {
                             onClick={() => handleOpenStorno(tx)}
                             disabled={!!tx.stornoed_by_transaction_id}
                             title={tx.stornoed_by_transaction_id ? t('journal.stornoedBadge') : undefined}
+                            className="cb-row-text-action"
                             style={{
-                              padding: '4px 10px',
-                              fontSize: '11px',
+                              // A text button at row-action height (#1099).
+                              height: '32px',
+                              padding: '0 10px',
+                              fontSize: '12px',
                               fontWeight: 600,
                               background: 'transparent',
                               border: `1px solid ${theme.colors.border.light}`,

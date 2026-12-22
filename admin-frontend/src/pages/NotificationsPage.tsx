@@ -249,7 +249,7 @@ export function NotificationsPage() {
   }
 
   const renderDesktopTable = () => (
-    <div data-testid="notifications-table-wrapper" style={tableWrapperStyles}>
+    <div data-testid="notifications-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
       <table data-testid="notifications-table" style={tableElementStyles}>
         <thead>
           <tr style={headerRowStyle}>

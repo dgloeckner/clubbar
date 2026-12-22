@@ -29,6 +29,7 @@ import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
 import { Toggle } from '../components/common/Toggle'
+import { RowActionButton, RowActions } from '../components/tables/RowActionButton'
 import { TableCell } from '../components/tables/TableCell'
 import { LanguageSelector } from '../components/forms/LanguageSelector'
 import { DateField } from '../components/forms/DateField'
@@ -1740,24 +1741,23 @@ export function MembersPage() {
             {t('members.noMembers')}
           </div>
         ) : (
-          <div data-testid="members-table-wrapper" style={tableWrapperStyles}>
+          <div data-testid="members-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
             <table
               data-testid="members-table"
               style={{
                 ...tableElementStyles,
-                // `table-layout: fixed` held the Email column to its declared
-                // pixel width regardless of content, so a long email address
-                // (no break opportunity) overflowed the cell and visually
-                // overlapped the next column instead of wrapping or being
-                // clipped (same class of bug as the audit log table, #373 /
-                // #545). `auto` lets the browser size each column to what its
-                // content needs.
-                tableLayout: 'auto',
+                // Fixed again since #1099. It was `auto` because a long email
+                // with no break opportunity overflowed its fixed-width cell and
+                // overlapped the next column (#373 / #545); `auto` cured that by
+                // widening the table past the window instead. Name and email
+                // now share the free width and ellipsize, with the full value
+                // as the tooltip, so the table fits beside the sidebar.
+                tableLayout: 'fixed',
               }}
             >
               <thead>
                 <tr style={headerRowStyle}>
-                  <th style={{ ...headerCellBaseStyle, width: '80px', textAlign: 'center' }}>{t('common.status')}</th>
+                  <th style={{ ...headerCellBaseStyle, width: '72px', textAlign: 'center' }}>{t('common.status')}</th>
                   {/*
                     Was a SEPA-only column. SEPA is one of four things a member
                     can be missing, and the other three were invisible from the
@@ -1766,7 +1766,7 @@ export function MembersPage() {
                     in both places: a count whose list holds different members
                     teaches an admin to distrust the count.
                   */}
-                  <th style={{ ...headerCellBaseStyle, width: '190px' }} data-testid="members-table-header-data">
+                  <th style={{ ...headerCellBaseStyle, width: '150px' }} data-testid="members-table-header-data">
                     {t('members.completeness.column')}
                   </th>
                   <th style={headerCellBaseStyle}>
@@ -1778,11 +1778,12 @@ export function MembersPage() {
                       testId="members-table-header-name"
                     />
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '180px' }} data-testid="members-table-header-email">
+                  <th style={headerCellBaseStyle} data-testid="members-table-header-email">
                     {t('members.table.email')}
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '130px' }}>
+                  <th style={{ ...headerCellBaseStyle, width: '120px', textAlign: 'right' }}>
                     <SortableTableHeader
+                      align="right"
                       label={t('members.table.balance')}
                       sortKey="balance"
                       currentSort={{ key: list.sortKey, direction: list.sortDirection }}
@@ -1790,7 +1791,7 @@ export function MembersPage() {
                       testId="members-table-header-balance"
                     />
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '120px' }}>
+                  <th style={{ ...headerCellBaseStyle, width: '140px' }}>
                     <SortableTableHeader
                       label={t('members.memberSince')}
                       sortKey="created_at"
@@ -1799,7 +1800,7 @@ export function MembersPage() {
                       testId="members-table-header-created"
                     />
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '200px', textAlign: 'center' }}>{t('common.actions')}</th>
+                  <th style={{ ...headerCellBaseStyle, width: '88px', textAlign: 'right' }}>{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1829,10 +1830,17 @@ export function MembersPage() {
                     <td style={{ padding: tableSpacing.cellPadding }} data-testid={`members-table-cell-data-${member.id}`}>
                       <MemberGapChips member={member} />
                     </td>
-                    <TableCell testId={`members-table-cell-name-${member.id}`}>
+                    <td
+                      data-testid={`members-table-cell-name-${member.id}`}
+                      style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    >
                       {member.first_name} {member.last_name}
-                    </TableCell>
-                    <td data-testid={`members-table-cell-email-${member.id}`} style={{ padding: tableSpacing.cellPadding }}>
+                    </td>
+                    <td
+                      data-testid={`members-table-cell-email-${member.id}`}
+                      title={member.email ?? undefined}
+                      style={{ padding: tableSpacing.cellPadding, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    >
                       {member.email ?? (
                         <span
                           data-testid={`members-table-cell-email-missing-${member.id}`}
@@ -1862,6 +1870,8 @@ export function MembersPage() {
                         fontSize: '14px',
                         fontWeight: 700,
                         fontVariantNumeric: 'tabular-nums',
+                        textAlign: 'right',
+                        whiteSpace: 'nowrap',
                         color: (member.balance_cents ?? 0) === 0
                           ? theme.colors.text.muted
                           : getBalanceColor(
@@ -1870,47 +1880,37 @@ export function MembersPage() {
                             ),
                       }}
                     >
-                      {formatters.formatPrice(member.balance_cents ?? 0)}
+                      {/* A zero tab reads as a dash (#1099): "0,00 €" in every row
+                          drowned the members who do owe something. */}
+                      {(member.balance_cents ?? 0) === 0 ? '–' : formatters.formatPrice(member.balance_cents ?? 0)}
                     </td>
                     <TableCell testId={`members-table-cell-created-${member.id}`}>
                       {member.created_at ? formatters.formatDate(member.created_at) : '—'}
                     </TableCell>
-                    <TableCell align="center">
-                      <button
-                        data-testid={`members-table-action-edit-${member.id}`}
-                        onClick={() => handleEdit(member)}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: theme.colors.semantic.primary,
-                          cursor: 'pointer',
-                          padding: theme.spacing.sm,
-                        }}
-                        title={t('common.edit')}
-                        aria-label={t('members.editMemberNamed', { name: memberName(member) })}
-                      >
-                        <EditIcon size={18} />
-                      </button>
-                      <button
-                        data-testid={`members-table-action-anonymize-${member.id}`}
-                        onClick={() => setAnonymizeConfirm(member)}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: theme.colors.semantic.warning,
-                          cursor: 'pointer',
-                          padding: theme.spacing.sm,
-                          marginLeft: theme.spacing.md,
-                        }}
-                        title={t('members.anonymizeMember')}
-                        aria-label={t('members.anonymizeMemberNamed', { name: memberName(member) })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                          <line x1="9" y1="9" x2="15" y2="15"/>
-                          <line x1="15" y1="9" x2="9" y2="15"/>
-                        </svg>
-                      </button>
+                    <TableCell align="right">
+                      <RowActions>
+                        <RowActionButton
+                          testId={`members-table-action-edit-${member.id}`}
+                          onClick={() => handleEdit(member)}
+                          title={t('common.edit')}
+                          label={t('members.editMemberNamed', { name: memberName(member) })}
+                          icon={<EditIcon size={16} />}
+                        />
+                        <RowActionButton
+                          testId={`members-table-action-anonymize-${member.id}`}
+                          onClick={() => setAnonymizeConfirm(member)}
+                          tone="warning"
+                          title={t('members.anonymizeMember')}
+                          label={t('members.anonymizeMemberNamed', { name: memberName(member) })}
+                          icon={
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                              <line x1="9" y1="9" x2="15" y2="15"/>
+                              <line x1="15" y1="9" x2="9" y2="15"/>
+                            </svg>
+                          }
+                        />
+                      </RowActions>
                     </TableCell>
                   </tr>
                 ))}

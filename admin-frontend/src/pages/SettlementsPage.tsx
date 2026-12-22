@@ -1023,7 +1023,7 @@ export function SettlementsPage() {
           ) : (
             /* Table */
             <>
-              <div data-testid="settlements-table-wrapper" style={tableWrapperStyles}>
+              <div data-testid="settlements-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
                 <table
                   data-testid="settlements-table"
                   style={{
@@ -1067,7 +1067,7 @@ export function SettlementsPage() {
                       <th style={{ ...headerCellBaseStyle, textAlign: 'right' }}>{t('settlements.summary')}</th>
                       <th style={{ ...headerCellBaseStyle, textAlign: 'right' }}>{t('common.amount')}</th>
                       <th style={headerCellBaseStyle}>{t('settlements.status')}</th>
-                      <th style={{ ...headerCellBaseStyle, textAlign: 'center', whiteSpace: 'nowrap' }}>{t('common.actions')}</th>
+                      <th style={{ ...headerCellBaseStyle, textAlign: 'right', whiteSpace: 'nowrap' }}>{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1225,7 +1225,7 @@ export function SettlementsPage() {
                           data-testid={`settlements-table-cell-actions-${settlement.id}`}
                           style={{
                             padding: tableSpacing.cellPadding,
-                            textAlign: 'center',
+                            textAlign: 'right',
                           }}
                         >
                           {/* One line, not a wrap that breaks unevenly (#373):
@@ -1233,7 +1233,7 @@ export function SettlementsPage() {
                               own `overflow-x: auto` scrolls horizontally on a
                               narrow viewport instead of the row reflowing into
                               a ragged second line. */}
-                          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
                             {/* The member breakdown (§7). The settlement detail
                                 page was deliberately deleted; what failed to
                                 justify a page can still justify a disclosure,

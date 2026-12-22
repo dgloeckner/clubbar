@@ -62,12 +62,16 @@ export const tableColors = {
 
 // Spacing
 export const tableSpacing = {
-  cellPadding: '14px 16px',
-  cellPaddingVertical: '14px',
-  cellPaddingHorizontal: '16px',
+  // #1099: a single-line row is 44px. The cell height (44px; collapsed borders
+  // add nothing) is set once in the global table rule in main.tsx; this padding
+  // leaves room for a 32px row action inside it.
+  cellPadding: '5px 12px',
+  cellPaddingVertical: '5px',
+  cellPaddingHorizontal: '12px',
+  rowHeight: '44px',
 
-  actionButtonSize: '40px',
-  actionButtonGap: '10px',
+  actionButtonSize: '32px',
+  actionButtonGap: '4px',
   iconGap: '12px',
 
   badgePaddingVertical: '6px',
@@ -99,7 +103,13 @@ export const tableElementStyles = {
 
 // Header cell common style object
 export const headerCellBaseStyle = {
-  padding: tableSpacing.cellPadding,
+  padding: '10px 12px',
+  // A header aligns the way its column does (#1099). The browser default for
+  // <th> is centre, which put plain headers centred over left-aligned data;
+  // amount columns set 'right' explicitly.
+  textAlign: 'left' as const,
+  whiteSpace: 'nowrap' as const,
+  verticalAlign: 'middle' as const,
   fontWeight: tableColors.headerFontWeight,
   color: tableColors.headerText,
   fontSize: tableColors.headerFontSize,
@@ -123,32 +133,38 @@ export function getRowStyle(isActive: boolean) {
   }
 }
 
-// Utility function to get button styling based on variant
-export function getButtonStyle(variant: 'primary' | 'danger', isHovered: boolean) {
-  const colors = variant === 'primary'
-    ? {
-        bg: isHovered ? tableColors.buttonPrimaryHoverBg : tableColors.buttonPrimaryBg,
-        border: isHovered ? tableColors.buttonPrimaryHoverBorder : tableColors.buttonPrimaryBorder,
-        text: tableColors.buttonPrimaryText,
-      }
-    : {
-        bg: isHovered ? tableColors.buttonDangerHoverBg : tableColors.buttonDangerBg,
-        border: isHovered ? tableColors.buttonDangerHoverBorder : tableColors.buttonDangerBorder,
-        text: tableColors.buttonDangerText,
-      }
+/**
+ * A row action (#1099): a 32px icon button without a frame, the same on every
+ * list. The colour says what it does; the hover tint and the focus ring
+ * (`.cb-row-action:focus-visible` in main.tsx) say it is a button.
+ */
+export function getButtonStyle(variant: 'primary' | 'danger' | 'warning' | 'neutral', isHovered: boolean) {
+  const color = {
+    primary: tableColors.buttonPrimaryText,
+    danger: tableColors.buttonDangerText,
+    warning: '#f97316',
+    neutral: tableColors.cellSecondaryText,
+  }[variant]
+  const hover = {
+    primary: tableColors.buttonPrimaryBg,
+    danger: tableColors.buttonDangerBg,
+    warning: 'rgba(249, 115, 22, 0.15)',
+    neutral: 'rgba(148, 163, 184, 0.12)',
+  }[variant]
 
   return {
     width: tableSpacing.actionButtonSize,
     height: tableSpacing.actionButtonSize,
     padding: '0',
-    backgroundColor: colors.bg,
-    border: `${tableColors.buttonBorderWidth} solid ${colors.border}`,
+    backgroundColor: isHovered ? hover : 'transparent',
+    border: 'none',
     borderRadius: tableColors.buttonBorderRadius,
-    color: colors.text,
+    color,
     cursor: 'pointer' as const,
-    display: 'flex' as const,
+    display: 'inline-flex' as const,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    transition: `all ${tableTransitions.standard}`,
+    flexShrink: 0,
+    transition: `background-color ${tableTransitions.standard}`,
   }
 }

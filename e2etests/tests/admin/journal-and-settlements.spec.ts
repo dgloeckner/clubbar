@@ -192,7 +192,8 @@ test.describe('Journal & Settlements', () => {
     // Only purchaseA4 (created after the settlement) remains open.
     await expect.poll(() => journalPage.getTransactionCount(), { timeout: 10000 }).toBe(1)
     await journalPage.expectTransactionRowVisible(purchaseA4)
-    expect(await journalPage.getSettlementDateText(0)).toBe('—')
+    // The Status column (#1099) reads "Offen"/"Open" until a settlement takes it.
+    expect(await journalPage.getSettlementDateText(0)).toMatch(/^(Offen|Open)$/)
 
     await journalPage.filterBySettlementStatus('all')
     await journalPage.waitForTableToLoad()

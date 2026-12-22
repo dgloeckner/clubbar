@@ -29,7 +29,6 @@ import { FieldLabel } from '../components/forms/FieldLabel'
 import { IconSelect } from '../components/forms/IconSelect'
 import { LanguageTabsInput } from '../components/forms/LanguageTabsInput'
 import { ProductPreview } from '../components/forms/ProductPreview'
-import { getProductIcon } from '../components/icons/IconRegistry'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { CategoryFilter } from '../components/tables/CategoryFilter'
@@ -53,6 +52,7 @@ import { useListQuery } from '../hooks/useListQuery'
 import { useApiError } from '../hooks/useApiError'
 import {
   tableColors,
+  tableSpacing,
   tableWrapperStyles,
   tableElementStyles,
   headerCellBaseStyle,
@@ -844,7 +844,7 @@ export function ProductsPage() {
       {/* The table stays mounted while a refresh runs — only the results are
           dimmed. The toolbar above must survive a re-fetch (#137). */}
       <ListLoadingOverlay loading={loading} label={t('common.loading')} testId="products-list-loading">
-      <div data-testid="products-table-wrapper" style={tableWrapperStyles}>
+      <div data-testid="products-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
         <table
           data-testid="products-table"
           style={tableElementStyles}
@@ -869,8 +869,9 @@ export function ProductsPage() {
                   testId="products-table-header-name"
                 />
               </th>
-              <th style={{ ...headerCellBaseStyle, textAlign: 'left' }}>
+              <th style={{ ...headerCellBaseStyle, textAlign: 'right', width: '110px' }}>
                 <SortableTableHeader
+                  align="right"
                   label={t('common.price')}
                   sortKey="price"
                   currentSort={{ key: sortKey, direction: sortDirection }}
@@ -887,7 +888,7 @@ export function ProductsPage() {
                   testId="products-table-header-category"
                 />
               </th>
-              <th style={{ ...headerCellBaseStyle, textAlign: 'center' }}>
+              <th style={{ ...headerCellBaseStyle, textAlign: 'right', width: '88px' }}>
                 {t('common.actions')}
               </th>
             </tr>
@@ -914,19 +915,10 @@ export function ProductsPage() {
                   onChange={() => handleStatusToggle(product)}
                   testId={`products-status-toggle-${product.id}`}
                 />
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    color: tableColors.cellText,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                  }}
-                >
-                  {(() => {
-                    const Icon = getProductIcon(product.icon_name ?? null)
-                    return <Icon size={20} data-testid={`products-table-cell-icon-${product.id}`} />
-                  })()}
+                {/* No icon before the name (#1099): every row carried the same
+                    package glyph, which said nothing and pushed names right. */}
+                <td style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <span data-testid={`products-table-cell-name-${product.id}`} style={{ fontWeight: '500' }}>
                     {getLocalizedName(product.names as Record<string, string>, i18n.language)}
                   </span>
@@ -966,6 +958,7 @@ export function ProductsPage() {
                       />
                     )
                   })()}
+                  </div>
                 </td>
                 <PriceCell
                   priceCents={product.price_cents ?? 0}
@@ -981,6 +974,8 @@ export function ProductsPage() {
                 <ActionButtons
                   onEdit={() => openEditModal(product)}
                   onDelete={() => handleDelete(product)}
+                  editLabel={`${t('common.edit')}: ${getLocalizedName(product.names as Record<string, string>, i18n.language)}`}
+                  deleteLabel={`${t('common.delete')}: ${getLocalizedName(product.names as Record<string, string>, i18n.language)}`}
                   editTestId={`products-edit-button-${product.id}`}
                   deleteTestId={`products-delete-button-${product.id}`}
                 />

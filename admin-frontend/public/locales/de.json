@@ -604,7 +604,9 @@
     "noDetails": "Keine Details",
     "errors": {
       "load": "Buchungen konnten nicht geladen werden"
-    }
+    },
+    "status": "Status",
+    "statusOpen": "Offen"
   },
   "settlements": {
     "title": "Abrechnungen",

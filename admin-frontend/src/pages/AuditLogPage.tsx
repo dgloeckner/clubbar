@@ -14,6 +14,7 @@ import type { AuditLogEntry, ListAuditLogParams, ListAuditLogSortBy } from '../a
 import { ListAuditLogAction, ListAuditLogEntityType } from '../api/generated/model'
 import {
   tableWrapperStyles,
+  tableSpacing,
   tableElementStyles,
   headerRowStyle,
   headerCellBaseStyle,
@@ -409,7 +410,7 @@ export function AuditLogPage() {
 
   /** Render desktop table */
   const renderDesktopTable = () => (
-    <div data-testid="audit-log-table-wrapper" style={tableWrapperStyles}>
+    <div data-testid="audit-log-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
       <table
         data-testid="audit-log-table"
         style={{
@@ -434,7 +435,7 @@ export function AuditLogPage() {
               />
             </th>
             <th style={{ ...headerCellBaseStyle, width: '150px' }}>{t('auditLog.admin')}</th>
-            <th style={{ ...headerCellBaseStyle, width: '120px' }}>{t('auditLog.action')}</th>
+            <th style={{ ...headerCellBaseStyle, width: '180px' }}>{t('auditLog.action')}</th>
             <th style={{ ...headerCellBaseStyle, width: '140px' }}>{t('auditLog.entityType')}</th>
             <th style={{ ...headerCellBaseStyle }}>{t('auditLog.entityId')}</th>
             <th style={{ ...headerCellBaseStyle, width: '80px', textAlign: 'center' }}>{t('auditLog.details')}</th>
@@ -444,41 +445,54 @@ export function AuditLogPage() {
           {entries.map((entry) => (
             <React.Fragment key={`row-${entry.id}`}>
               <tr data-testid={`audit-log-table-row-${entry.id}`} style={getRowStyle(true)}>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-timestamp-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-timestamp-${entry.id}`}>
                   {formatDateTime(entry.created_at ?? '')}
                 </td>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-admin-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-admin-${entry.id}`}>
                   {entry.admin_user_email || (entry.action === 'login_failed' ? t('auditLog.failedLogin') : '\u2014')}
                 </td>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-action-${entry.id}`} data-action={entry.action}>
-                  <span style={{
-                    padding: '4px 8px',
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-action-${entry.id}`} data-action={entry.action}>
+                  <span
+                    title={actionLabel(entry.action ?? '')}
+                    style={{
+                    padding: '2px 8px',
                     borderRadius: 4,
                     fontSize: 12,
                     fontWeight: 500,
                     backgroundColor: theme.activeTint.primaryStrong,
                     color: theme.colors.semantic.primary,
                     display: 'inline-block',
+                    maxWidth: '100%',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    verticalAlign: 'middle',
                   }}>
                     {actionLabel(entry.action ?? '')}
                   </span>
                 </td>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-entity-type-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-entity-type-${entry.id}`}>
                   {entry.entity_type || '\u2014'}
                 </td>
-                <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontSize: '12px' }} data-testid={`audit-log-entity-id-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding, fontFamily: 'monospace', fontSize: '12px' }} data-testid={`audit-log-entity-id-${entry.id}`}>
                   {entry.entity_id || '\u2014'}
                 </td>
-                <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                <td style={{ padding: tableSpacing.cellPadding, textAlign: 'center' }}>
                   <button
                     data-testid={`audit-log-expand-button-${entry.id}`}
                     onClick={() => setExpandedRowId(expandedRowId === entry.id ? null : (entry.id ?? null))}
+                    className="cb-row-action"
+                    aria-expanded={expandedRowId === entry.id}
+                    aria-label={expandedRowId === entry.id ? t('auditLog.hideDetails') : t('auditLog.showDetails')}
                     style={{
+                      width: 32,
+                      height: 32,
                       background: 'transparent',
                       border: 'none',
+                      borderRadius: 8,
                       color: theme.colors.semantic.primary,
                       cursor: 'pointer',
-                      padding: theme.spacing.sm,
+                      padding: 0,
                     }}
                     title={expandedRowId === entry.id ? t('auditLog.hideDetails') : t('auditLog.showDetails')}
                   >

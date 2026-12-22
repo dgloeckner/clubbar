@@ -187,6 +187,7 @@ export class JournalPage extends BasePage {
    * Settlement date cell access (Pattern 006: POM abstraction for cell data)
    */
 
+  /** The Status column: "Offen"/"Open" or the settlement's date (#1099). */
   async getSettlementDateText(rowIndex: number): Promise<string> {
     const row = this.tableRows().nth(rowIndex)
     const testIdAttr = await row.getAttribute('data-testid')

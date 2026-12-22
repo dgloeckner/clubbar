@@ -604,7 +604,9 @@
     "noDetails": "No details",
     "errors": {
       "load": "Failed to load transactions"
-    }
+    },
+    "status": "Status",
+    "statusOpen": "Open"
   },
   "settlements": {
     "title": "Settlements",
