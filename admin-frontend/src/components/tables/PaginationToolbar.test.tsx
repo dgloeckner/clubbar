@@ -57,3 +57,49 @@ describe('PaginationToolbar page size', () => {
     expect(select.value).toBe('25')
   })
 })
+
+describe('PaginationToolbar layout (#1100)', () => {
+  function renderAt(width: number, currentPage = 1) {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
+    render(
+      <PaginationToolbar
+        currentPage={currentPage}
+        totalPages={12}
+        totalItems={230}
+        pageSize={25}
+        onPageChange={vi.fn()}
+        onPageSizeChange={vi.fn()}
+        testId="journal"
+      />,
+    )
+  }
+
+  it('has no first/last double arrows; the first and last page are numbers', () => {
+    renderAt(1280, 6)
+
+    expect(screen.queryByTestId('journal-first')).toBeNull()
+    expect(screen.queryByTestId('journal-last')).toBeNull()
+    expect(screen.getByTestId('journal-page-1')).toBeTruthy()
+    expect(screen.getByTestId('journal-page-12')).toBeTruthy()
+    expect(screen.getByTestId('journal-prev').getAttribute('aria-label')).toBe('pagination.previousPage')
+  })
+
+  it('is pinned to the bottom from 769px up', () => {
+    renderAt(1024)
+    const bar = screen.getByTestId('journal-toolbar')
+
+    expect(bar.style.position).toBe('sticky')
+    expect(bar.style.bottom).toBe('0px')
+    expect(screen.getByTestId('journal-info')).toBeTruthy()
+  })
+
+  it('stays unpinned at the end of the list on a phone, as "page x of y"', () => {
+    renderAt(390, 2)
+    const bar = screen.getByTestId('journal-toolbar')
+
+    expect(bar.style.position).toBe('')
+    expect(screen.getByTestId('journal-page-info').textContent).toContain('2')
+    expect(screen.queryByTestId('journal-page-1')).toBeNull()
+    expect(screen.getByTestId('journal-page-size-select')).toBeTruthy()
+  })
+})

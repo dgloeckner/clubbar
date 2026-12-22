@@ -109,6 +109,7 @@ export function AuditLogPage() {
   // carried, so the list showed an ascending arrow over newest-first rows
   // (#125). Timestamp is the only orderable column the endpoint offers.
   const list = useListQuery<AuditLogEntry, AuditLogFilters, 'created_at'>({
+    pageSizeStorageKey: 'audit-log',
     initialFilters: { dateFrom: '', dateTo: '', adminId: '', action: '', entityType: '' },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',

@@ -89,10 +89,10 @@ export function NotificationsPage() {
   // all belong to useListQuery — hand-rolling any of it on a list page is what
   // `admin-frontend/patterns/table-implementation.md` exists to stop.
   const list = useListQuery<QueuedMail, NotificationFilters, SortKey>({
+    pageSizeStorageKey: 'notifications',
     initialFilters: { kind: '', status: '' },
     initialSortKey: 'queued_at',
     initialSortDirection: 'desc',
-    initialPageSize: 25,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, search, filters, signal }) => {
       const params: ListNotificationsParams = {
         page,

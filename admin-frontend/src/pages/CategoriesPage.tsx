@@ -77,7 +77,6 @@ interface CategoryFilters {
   language: string
 }
 
-const PAGE_SIZE = 20
 
 export function CategoriesPage() {
   const { t, i18n } = useTranslation()
@@ -101,10 +100,10 @@ export function CategoriesPage() {
   // run through the shared list-query state, so page resets, abort handling and
   // the post-delete page clamp behave exactly as on the server-paged pages.
   const list = useListQuery<CategoryRuntime, CategoryFilters, CategorySortKey>({
+    pageSizeStorageKey: 'categories',
     initialFilters: { status: 'all', language: i18n.language },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: PAGE_SIZE,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, filters, signal }) => {
       const response = await getProducts().listCategories({ signal })
       const all = (response.data ?? []) as CategoryRuntime[]
@@ -468,9 +467,9 @@ export function CategoriesPage() {
             totalItems={totalItems}
             pageSize={list.pageSize}
             onPageChange={list.setPage}
-            onPageSizeChange={() => {}}
+            onPageSizeChange={list.setPageSize}
             variant="default"
-            showPageSize={false}
+            showPageSize={true}
             showInfo={true}
             testId="categories-pagination"
           />
@@ -622,9 +621,9 @@ export function CategoriesPage() {
                 totalItems={totalItems}
                 pageSize={list.pageSize}
                 onPageChange={list.setPage}
-                onPageSizeChange={() => {}}
+                onPageSizeChange={list.setPageSize}
                 variant="default"
-                showPageSize={false}
+                showPageSize={true}
                 showInfo={true}
                 testId="categories-pagination"
               />

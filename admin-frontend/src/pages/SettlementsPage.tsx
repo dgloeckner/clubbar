@@ -99,7 +99,6 @@ function undoButtonHoverColor(settlement: SettlementListItemExtended): string {
   return settlement.is_cancellable === false ? theme.colors.semantic.blockedHover : theme.colors.semantic.dangerHover
 }
 
-const defaultPageSize = 20
 
 /** The post-finalize confirmation banner (#407). */
 const announcementBannerStyle = {
@@ -157,6 +156,7 @@ export function SettlementsPage() {
   // by the PeriodPicker from an effect — that effect re-fired on every render
   // and reset the page, so paging was impossible (#89).
   const list = useListQuery<SettlementListItemExtended, SettlementFilters, SettlementSortKey>({
+    pageSizeStorageKey: 'settlements',
     initialFilters: {
       period: DEFAULT_PERIOD,
       dateFrom: getPeriodRange(DEFAULT_PERIOD).dateFrom,
@@ -165,7 +165,6 @@ export function SettlementsPage() {
     },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: defaultPageSize,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, filters, signal }) => {
       // Both headers are real sorts now (#120). The key used to be dropped here
       // because the repository ignored it, so clicking "Created By" moved the
@@ -946,8 +945,8 @@ export function SettlementsPage() {
                 totalItems={totalItems}
                 pageSize={list.pageSize}
                 onPageChange={list.setPage}
-                onPageSizeChange={() => {}}
-                showPageSize={false}
+                onPageSizeChange={list.setPageSize}
+                showPageSize={true}
                 showInfo={true}
                 testId="settlements"
               />

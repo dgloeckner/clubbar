@@ -1,0 +1,48 @@
+/**
+ * The pagination bar (#1100): pinned to the bottom of the list at 1280 × 800,
+ * one set of sizes everywhere, and a size remembered per list.
+ *
+ * Patterns: 005 (test ids), 008 (assertions). Reads the seeded lists only; the
+ * page size lives in this test's own browser context, so it is isolated.
+ */
+
+import { test, expect } from '../../fixtures/pageObjects'
+
+const LISTS: Array<[path: string, testId: string]> = [
+  ['/members', 'members-pagination'],
+  ['/journal', 'journal'],
+  ['/products', 'products-pagination-bottom'],
+  ['/settlements', 'settlements'],
+  ['/audit-log', 'audit-log-pagination'],
+]
+
+test.describe('Pagination bar', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('is visible without scrolling on every list page', async ({ page }) => {
+    for (const [path, testId] of LISTS) {
+      await page.goto(path)
+      // `data-pinned` tells the pagination bar from a page's filter toolbar,
+      // which on the journal shares the `<id>-toolbar` test id.
+      const bar = page.locator(`[data-testid="${testId}-toolbar"][data-pinned]`)
+      await expect(bar, path).toBeInViewport()
+      await expect(page.getByTestId(`${testId}-first`)).toHaveCount(0)
+      await expect(page.getByTestId(`${testId}-last`)).toHaveCount(0)
+    }
+  })
+
+  test('offers 10/25/50/100 and remembers the size per list across a reload', async ({ page }) => {
+    await page.goto('/members')
+    const members = page.getByTestId('members-pagination-page-size-select')
+    await expect(members).toHaveValue('25')
+    await expect(members.locator('option')).toHaveText(['10', '25', '50', '100'])
+
+    await members.selectOption('50')
+    await page.reload()
+    await expect(page.getByTestId('members-pagination-page-size-select')).toHaveValue('50')
+
+    // Another list keeps its own size.
+    await page.goto('/journal')
+    await expect(page.getByTestId('journal-page-size-select')).toHaveValue('25')
+  })
+})

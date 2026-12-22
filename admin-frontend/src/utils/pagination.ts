@@ -67,3 +67,37 @@ export function pageSizeChoices(offered: readonly number[], current: number): nu
 
   return [...offered, current].sort((a, b) => a - b)
 }
+
+/** The sizes every list offers (#1100). */
+export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+
+/** The size a list starts at unless it says otherwise (the audit log: 50). */
+export const DEFAULT_PAGE_SIZE = 25
+
+const STORAGE_PREFIX = 'clubbar.pageSize.'
+
+/**
+ * The page size remembered for one list, or `fallback` (#1100).
+ *
+ * Read defensively: no storage (private mode, a sandboxed frame), a throwing
+ * storage, a value that is not one of the offered sizes — all mean "the
+ * default", never an error and never a size the control cannot show.
+ */
+export function readStoredPageSize(listKey: string, fallback: number): number {
+  try {
+    const raw = window.localStorage?.getItem(STORAGE_PREFIX + listKey)
+    const size = raw === null || raw === undefined ? NaN : Number(raw)
+    return (PAGE_SIZE_OPTIONS as readonly number[]).includes(size) ? size : fallback
+  } catch {
+    return fallback
+  }
+}
+
+/** Remember a list's page size. A storage that refuses is ignored. */
+export function storePageSize(listKey: string, size: number): void {
+  try {
+    window.localStorage?.setItem(STORAGE_PREFIX + listKey, String(size))
+  } catch {
+    // Not remembering is the worst case, and it is harmless.
+  }
+}

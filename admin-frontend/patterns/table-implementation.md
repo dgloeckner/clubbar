@@ -470,24 +470,48 @@ settlement exports.
 
 ## Pagination
 
-### Always include pagination when loading paginated data
+### One bar, one set of sizes, remembered per list (#1100)
 
 ```tsx
-{!loading && items.length > 0 && (
+const list = useListQuery<Item, Filters, SortKey>({
+  pageSizeStorageKey: 'items',   // one key per list
+  // initialPageSize: 50,        // only where a list needs another default (the audit log)
+  initialFilters, initialSortKey: 'created_at', fetcher,
+})
+
+{list.total > 0 && (
   <PaginationToolbar
-    currentPage={page}
-    totalPages={Math.ceil(totalItems / 20)}
-    totalItems={totalItems}
-    pageSize={20}
-    onPageChange={setPage}
-    onPageSizeChange={() => {}} // Not implemented - always use 20
-    variant="default"
-    showPageSize={false}
-    showInfo={true}
+    currentPage={list.page}
+    totalPages={list.totalPages}
+    totalItems={list.total}
+    pageSize={list.pageSize}
+    onPageChange={list.setPage}
+    onPageSizeChange={list.setPageSize}
+    showPageSize
+    showInfo
     testId="items-pagination"
   />
 )}
 ```
+
+- **Default 25** rows on every list (`DEFAULT_PAGE_SIZE`); the audit log keeps 50.
+  Every list offers **10 / 25 / 50 / 100** (`PAGE_SIZE_OPTIONS`) — never a
+  no-op `onPageSizeChange`.
+- **Remembered per list** in `localStorage` (`clubbar.pageSize.<key>`) through
+  `pageSizeStorageKey`. Read defensively: missing, unreadable or unknown values
+  fall back to the default. Changing the size goes through
+  `list.setPageSize`, which resets to page 1; the post-mutation page clamp is
+  unchanged.
+- **Pinned from 769 px.** The toolbar is `position: sticky; bottom: 0` inside
+  the scrolling page (`data-pinned="true"`): range and size on the left, page
+  numbers with one arrow each on the right. No first/last double arrows — page
+  1 and the last page are always among the numbers. Render it **outside** any
+  `overflow-x: auto` table wrapper, or it sticks to the wrapper instead of the
+  page.
+- **Phone (≤768 px):** unpinned at the end of the list — "Seite 1 von 3", two
+  arrows and the size. The component decides this itself (`useShellMode`).
+- In E2E the bar is `[data-testid="<id>-toolbar"][data-pinned]`; the attribute
+  tells it from a page's filter toolbar that shares the test id.
 
 ---
 

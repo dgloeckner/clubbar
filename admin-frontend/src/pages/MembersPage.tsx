@@ -91,7 +91,6 @@ import {
   getRowStyle,
 } from '../styles/tableTokens'
 
-const PER_PAGE = 20
 
 /**
  * The member form's input styling, in one place because ten copies of it is
@@ -255,10 +254,10 @@ export function MembersPage() {
   // One query, one fetch path: the loader effect and every post-mutation reload
   // go through the same state, so a reload can no longer drop the filters (#121).
   const list = useListQuery<MemberListItem, MemberFilters, MemberSortKey>({
+    pageSizeStorageKey: 'members',
     initialFilters: NO_MEMBER_FILTERS,
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: PER_PAGE,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, search, filters, signal }) => {
       const params: ListMembersParams = {
         page,
@@ -1333,11 +1332,11 @@ export function MembersPage() {
               currentPage={list.page}
               totalPages={totalPages}
               totalItems={totalMembers}
-              pageSize={PER_PAGE}
+              pageSize={list.pageSize}
               onPageChange={list.setPage}
-              onPageSizeChange={() => {}}
+              onPageSizeChange={list.setPageSize}
               variant="default"
-              showPageSize={false}
+              showPageSize={true}
               showInfo={true}
               testId="members-pagination"
             />
@@ -1925,11 +1924,11 @@ export function MembersPage() {
             currentPage={list.page}
             totalPages={totalPages}
             totalItems={totalMembers}
-            pageSize={PER_PAGE}
+            pageSize={list.pageSize}
             onPageChange={list.setPage}
-            onPageSizeChange={() => {}} // Not implemented - always use 20
+            onPageSizeChange={list.setPageSize}
             variant="default"
-            showPageSize={false}
+            showPageSize={true}
             showInfo={true}
             testId="members-pagination"
           />

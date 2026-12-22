@@ -88,6 +88,7 @@ export function RegistrationsPage() {
   const [batchResult, setBatchResult] = useState<RegistrationBatchApprovalResult | null>(null)
 
   const list = useListQuery<PendingRegistration, RegistrationFilters, RegistrationSortKey>({
+    pageSizeStorageKey: 'registrations',
     // `useListQuery` owns page, page size, sort, search, the debounce, request
     // aborting and the post-mutation page clamp. Hand-rolling any of it here is
     // what `table-implementation.md` exists to prevent.
@@ -527,7 +528,7 @@ export function RegistrationsPage() {
           onPageSizeChange={list.setPageSize}
           // A page-size select next to five page buttons does not fit a phone,
           // and it is not what somebody emptying a queue on one reaches for.
-          showPageSize={!isNarrow}
+          showPageSize={true}
           testId="registrations-pagination"
         />
       )}

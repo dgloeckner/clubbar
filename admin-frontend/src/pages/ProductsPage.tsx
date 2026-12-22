@@ -184,10 +184,10 @@ export function ProductsPage() {
   // state, which owns the debounce, the abort guard and the page resets (#121).
   // Default to created_at descending so newest products appear first.
   const list = useListQuery<ProductWithExtras, ProductFilters, ProductSortKey>({
+    pageSizeStorageKey: 'products',
     initialFilters: { categoryId: null, status: 'all' },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: 25,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, search, filters, signal }) => {
       const params: ListProductsParams = {
         page,
@@ -761,11 +761,10 @@ export function ProductsPage() {
               totalPages={totalPages}
               totalItems={totalItems}
               pageSize={list.pageSize}
-              pageSizeOptions={[10, 25, 50, 100]}
               onPageChange={handlePageChange}
               onPageSizeChange={list.setPageSize}
               variant="default"
-              showPageSize={false}
+              showPageSize={true}
               showInfo={true}
               testId="products-pagination-bottom"
             />
@@ -1006,7 +1005,6 @@ export function ProductsPage() {
           totalPages={totalPages}
           totalItems={totalItems}
           pageSize={list.pageSize}
-          pageSizeOptions={[10, 25, 50, 100]}
           onPageChange={handlePageChange}
           onPageSizeChange={list.setPageSize}
           variant="default"

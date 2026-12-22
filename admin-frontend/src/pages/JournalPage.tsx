@@ -107,7 +107,6 @@ function localizeTransactionItems(items: GlobalTransaction[]): ResolvedTransacti
   })
 }
 
-const defaultPageSize = 20
 
 type JournalSortKey = 'created_at' | 'amount' | 'type' | 'member'
 
@@ -144,6 +143,7 @@ export function JournalPage() {
   // PeriodPicker from an effect — that effect re-fired on every render and reset
   // the page, so paging was impossible (#89).
   const list = useListQuery<ResolvedTransaction, JournalFilters, JournalSortKey>({
+    pageSizeStorageKey: 'journal',
     initialFilters: {
       period: DEFAULT_PERIOD,
       dateFrom: getPeriodRange(DEFAULT_PERIOD).dateFrom,
@@ -152,7 +152,6 @@ export function JournalPage() {
     },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: defaultPageSize,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, search, filters, signal }) => {
       const result = await getTransactions().listTransactions(
         {
@@ -657,6 +656,7 @@ export function JournalPage() {
             {t('journal.noTransactions')}
           </div>
         ) : (
+          <>
           <div
             data-testid="journal-table-wrapper"
             data-table-wrap=""
@@ -949,8 +949,10 @@ export function JournalPage() {
                   ))}
                 </tbody>
               </table>
-
-              {/* Pagination */}
+            </div>
+            {/* Outside the table wrapper (#1100): below 1100px the wrapper is
+                its own horizontal scroller, and a pinned bar inside it would
+                stick to the wrapper instead of the page. */}
               {totalItems > 0 && (
                 <PaginationToolbar
                   data-testid="journal-pagination"
@@ -965,7 +967,7 @@ export function JournalPage() {
                   showPageSize={true}
                 />
               )}
-            </div>
+          </>
         )}
           </>
         )}

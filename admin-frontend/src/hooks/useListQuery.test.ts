@@ -536,3 +536,56 @@ describe('useListQuery', () => {
     expect(signals[0].aborted).toBe(true)
   })
 })
+
+describe('useListQuery page size memory (#1100)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    window.localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.localStorage.clear()
+  })
+
+  it('starts at 25 when a list names no size', async () => {
+    const fetcher = vi.fn().mockResolvedValue({ items: [], total: 0 })
+    const { result } = await renderListQuery(fetcher, { initialPageSize: undefined })
+    expect(result.current.pageSize).toBe(25)
+  })
+
+  it('remembers a chosen size per list and survives a remount', async () => {
+    const fetcher = vi.fn().mockResolvedValue({ items: [], total: 0 })
+    const first = await renderListQuery(fetcher, { pageSizeStorageKey: 'members' })
+    act(() => first.result.current.setPageSize(50))
+    first.unmount()
+
+    const again = await renderListQuery(fetcher, { pageSizeStorageKey: 'members' })
+    expect(again.result.current.pageSize).toBe(50)
+
+    // Another list is not affected.
+    const other = await renderListQuery(fetcher, { pageSizeStorageKey: 'journal' })
+    expect(other.result.current.pageSize).toBe(20)
+  })
+
+  it('falls back to the default for an unreadable or unknown stored value', async () => {
+    window.localStorage.setItem('clubbar.pageSize.members', 'banana')
+    const fetcher = vi.fn().mockResolvedValue({ items: [], total: 0 })
+    const { result } = await renderListQuery(fetcher, { pageSizeStorageKey: 'members' })
+    expect(result.current.pageSize).toBe(20)
+
+    window.localStorage.setItem('clubbar.pageSize.products', '7')
+    const second = await renderListQuery(fetcher, { pageSizeStorageKey: 'products' })
+    expect(second.result.current.pageSize).toBe(20)
+  })
+
+  it('falls back to the default when storage throws', async () => {
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied')
+    })
+    const fetcher = vi.fn().mockResolvedValue({ items: [], total: 0 })
+    const { result } = await renderListQuery(fetcher, { pageSizeStorageKey: 'members' })
+    expect(result.current.pageSize).toBe(20)
+    spy.mockRestore()
+  })
+})

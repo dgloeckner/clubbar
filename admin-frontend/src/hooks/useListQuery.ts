@@ -19,6 +19,7 @@
  * the list contains funnels through a page reset.
  */
 
+import { DEFAULT_PAGE_SIZE, readStoredPageSize, storePageSize } from '../utils/pagination'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLatestRequest } from './useLatestRequest'
 import i18n from '../i18n/config'
@@ -55,6 +56,12 @@ export interface UseListQueryOptions<TItem, TFilters, TSortKey extends string> {
   initialSortKey: TSortKey
   initialSortDirection?: SortDirection
   initialPageSize?: number
+  /**
+   * Remembers the page size per list in the browser under this key (#1100).
+   * Each list passes its own, so a size chosen on one list does not change
+   * another. A stored size wins over `initialPageSize`.
+   */
+  pageSizeStorageKey?: string
   /** Delay applied only while the search box is non-empty. */
   searchDebounceMs?: number
   /** Turns a rejected fetch into the message shown to the admin. */
@@ -117,7 +124,6 @@ export interface UseListQueryResult<TItem, TFilters, TSortKey extends string> {
 }
 
 const DEFAULT_DEBOUNCE_MS = 500
-const DEFAULT_PAGE_SIZE = 20
 
 /**
  * Split a `"<key>_<direction>"` sort value on its *last* underscore, so keys
@@ -178,7 +184,10 @@ export function useListQuery<TItem, TFilters extends object, TSortKey extends st
   const [error, setError] = useState<string | null>(null)
 
   const [page, setPageState] = useState(1)
-  const [pageSize, setPageSizeState] = useState(initialPageSize)
+  const storageKey = options.pageSizeStorageKey
+  const [pageSize, setPageSizeState] = useState(() =>
+    storageKey ? readStoredPageSize(storageKey, initialPageSize) : initialPageSize
+  )
   const [sort, setSortState] = useState<{ key: TSortKey; direction: SortDirection }>({
     key: initialSortKey,
     direction: initialSortDirection,
@@ -269,10 +278,14 @@ export function useListQuery<TItem, TFilters extends object, TSortKey extends st
   // Everything below changes *what* the list contains, so page 1 is the only
   // page guaranteed to exist afterwards. Resetting here is what makes the
   // desktop sort headers and the mobile sort dropdown agree.
-  const setPageSize = useCallback((size: number) => {
-    setPageSizeState(size)
-    setPageState(1)
-  }, [])
+  const setPageSize = useCallback(
+    (size: number) => {
+      setPageSizeState(size)
+      setPageState(1)
+      if (storageKey) storePageSize(storageKey, size)
+    },
+    [storageKey]
+  )
 
   const setSort = useCallback((key: TSortKey, direction: SortDirection) => {
     setSortState({ key, direction })
