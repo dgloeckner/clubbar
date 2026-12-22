@@ -497,6 +497,200 @@ class ReportsRepositoryTest extends DatabaseTestCase
         $this->assertSame([], $this->repository->terminalSummary($this->window()));
     }
 
+    // ── The overview (UC-A50) ───────────────────────────────────────────────
+
+    public function test_periodTotals_counts_purchases_members_and_the_days_the_bar_sold(): void
+    {
+        $anna = $this->createMember('Anna', 'Meier');
+        $ben = $this->createMember('Ben', 'Schulz');
+        $this->createTransaction($anna, 500, '2019-03-05 19:00:00');
+        $this->createTransaction($ben, 300, '2019-03-05 20:00:00');
+        $this->createTransaction($anna, 200, '2019-03-08 19:00:00');
+        $this->createTransaction($anna, -200, '2019-03-09 19:00:00', 'payout');
+
+        $totals = $this->repository->periodTotals($this->window());
+
+        $this->assertSame(1000, $totals['revenue_cents']);
+        $this->assertSame(3, $totals['transaction_count']);
+        $this->assertSame(2, $totals['unique_member_count']);
+        $this->assertSame(2, $totals['active_day_count'], 'the payout day sold nothing');
+    }
+
+    /**
+     * A sale rung up at 00:30 on Saturday in Berlin is stored as 23:30Z on
+     * Friday. It belongs to Saturday: one day of business, not two.
+     */
+    public function test_periodTotals_counts_days_on_the_clubs_calendar(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 100, '2019-03-08 23:30:00');
+        $this->createTransaction($member, 100, '2019-03-09 20:00:00');
+
+        $this->assertSame(1, $this->repository->periodTotals($this->window())['active_day_count']);
+    }
+
+    public function test_periodTotals_of_an_empty_period_is_zero_rather_than_null(): void
+    {
+        $totals = $this->repository->periodTotals(ReportFilters::fromRequest('2019-05-01', '2019-05-31'));
+
+        $this->assertSame(
+            ['revenue_cents' => 0, 'transaction_count' => 0, 'unique_member_count' => 0, 'active_day_count' => 0],
+            $totals,
+        );
+    }
+
+    public function test_timeline_by_day_keys_each_day_that_sold(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 500, '2019-03-05 19:00:00');
+        $this->createTransaction($member, 300, '2019-03-05 20:00:00');
+        $this->createTransaction($member, 200, '2019-03-08 19:00:00');
+
+        $timeline = $this->repository->timeline($this->window(), 'day');
+
+        $this->assertSame([
+            '2019-03-05' => ['revenue_cents' => 800, 'transaction_count' => 2],
+            '2019-03-08' => ['revenue_cents' => 200, 'transaction_count' => 1],
+        ], $timeline);
+    }
+
+    /**
+     * A week is named by its Monday. 2019-03-05 is a Tuesday and 2019-03-10 a
+     * Sunday — one week, starting on the 4th; the 11th opens the next.
+     */
+    public function test_timeline_by_week_keys_on_the_monday(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 500, '2019-03-05 19:00:00');
+        $this->createTransaction($member, 300, '2019-03-10 19:00:00');
+        $this->createTransaction($member, 200, '2019-03-11 19:00:00');
+
+        $timeline = $this->repository->timeline($this->window(), 'week');
+
+        $this->assertSame([
+            '2019-03-04' => ['revenue_cents' => 800, 'transaction_count' => 2],
+            '2019-03-11' => ['revenue_cents' => 200, 'transaction_count' => 1],
+        ], $timeline);
+    }
+
+    public function test_timeline_by_month_keys_on_the_first(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 500, '2019-03-05 19:00:00');
+        $this->createTransaction($member, 300, '2019-03-28 19:00:00');
+
+        $timeline = $this->repository->timeline($this->window(), 'month');
+
+        $this->assertSame(['2019-03-01' => ['revenue_cents' => 800, 'transaction_count' => 2]], $timeline);
+    }
+
+    public function test_timeline_refuses_a_bucket_it_does_not_have(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->repository->timeline($this->window(), 'fortnight');
+    }
+
+    public function test_topProducts_ranks_by_how_often_a_product_sold(): void
+    {
+        $member = $this->createMember();
+        $category = $this->createCategory('Getränke');
+        $water = $this->createProduct($category, 'Wasser', 100, 500);
+        $wine = $this->createProduct($category, 'Wein', 900);
+        $this->createTransaction($member, 100, '2019-03-05 19:00:00', 'purchase', $water);
+        $this->createTransaction($member, 100, '2019-03-05 19:05:00', 'purchase', $water);
+        $this->createTransaction($member, 900, '2019-03-05 19:10:00', 'purchase', $wine);
+
+        $products = $this->repository->topProducts($this->window(), 10);
+
+        $this->assertSame([$water, $wine], array_column($products, 'product_id'));
+        $this->assertSame(['de' => 'Wasser', 'en' => 'Wasser'], $products[0]['names']);
+        $this->assertSame(500, $products[0]['volume_ml']);
+        $this->assertSame(2, $products[0]['transaction_count']);
+        $this->assertSame(200, $products[0]['revenue_cents']);
+        $this->assertNull($products[1]['volume_ml'], 'a product with no size has none');
+    }
+
+    public function test_topProducts_stops_at_the_limit_and_countProductsSold_does_not(): void
+    {
+        $member = $this->createMember();
+        $category = $this->createCategory();
+        foreach (['Bier', 'Wein', 'Wasser'] as $name) {
+            $this->createTransaction($member, 100, '2019-03-05 19:00:00', 'purchase', $this->createProduct($category, $name, 100));
+        }
+
+        $this->assertCount(2, $this->repository->topProducts($this->window(), 2));
+        $this->assertSame(3, $this->repository->countProductsSold($this->window()));
+    }
+
+    /** ADR-0033 §1: the sale happened, so it keeps its row; it has no name to give. */
+    public function test_topProducts_keeps_a_sale_whose_product_is_missing_as_a_nameless_row(): void
+    {
+        $member = $this->createMember();
+        $gone = $this->generateUuid();
+        $this->createTransaction($member, 500, '2019-03-05 19:00:00', 'purchase', $gone);
+
+        $products = $this->repository->topProducts($this->window(), 10);
+
+        $this->assertSame($gone, $products[0]['product_id']);
+        $this->assertNull($products[0]['names']);
+    }
+
+    public function test_categoryTotals_orders_by_what_each_category_took_in(): void
+    {
+        $member = $this->createMember();
+        $drinks = $this->createCategory('Getränke');
+        $food = $this->createCategory('Essen');
+        $beer = $this->createProduct($drinks, 'Bier', 350);
+        $pizza = $this->createProduct($food, 'Pizza', 850);
+        $this->createTransaction($member, 350, '2019-03-05 19:00:00', 'purchase', $beer);
+        $this->createTransaction($member, 350, '2019-03-05 19:05:00', 'purchase', $beer);
+        $this->createTransaction($member, 850, '2019-03-05 19:10:00', 'purchase', $pizza);
+
+        $categories = $this->repository->categoryTotals($this->window());
+
+        $this->assertSame([$food, $drinks], array_column($categories, 'category_id'));
+        $this->assertSame(['de' => 'Essen', 'en' => 'Essen'], $categories[0]['names']);
+        $this->assertSame(850, $categories[0]['revenue_cents']);
+        $this->assertSame(2, $categories[1]['transaction_count']);
+    }
+
+    public function test_categoryTotals_folds_sales_with_no_resolvable_product_into_one_nameless_row(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 500, '2019-03-05 19:00:00', 'purchase', $this->generateUuid());
+        $this->createTransaction($member, 300, '2019-03-05 19:05:00');
+
+        $categories = $this->repository->categoryTotals($this->window());
+
+        $this->assertCount(1, $categories);
+        $this->assertNull($categories[0]['category_id']);
+        $this->assertNull($categories[0]['names']);
+        $this->assertSame(800, $categories[0]['revenue_cents']);
+    }
+
+    /**
+     * Weekday and hour on the club's clock. 2019-03-05 is a Tuesday; 19:00Z is
+     * 20:00 in Berlin. A sale at 23:30Z on Friday the 8th was rung up at 00:30
+     * on Saturday — weekday 6, hour 0.
+     */
+    public function test_weekdayHourDistribution_reads_the_clubs_clock(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 100, '2019-03-05 19:00:00');
+        $this->createTransaction($member, 100, '2019-03-05 19:45:00');
+        $this->createTransaction($member, 100, '2019-03-12 19:10:00');
+        $this->createTransaction($member, 100, '2019-03-08 23:30:00');
+        $this->createTransaction($member, -100, '2019-03-05 19:50:00', 'payout');
+
+        $slots = $this->repository->weekdayHourDistribution($this->window());
+
+        $this->assertSame([
+            ['weekday' => 2, 'hour' => 20, 'transaction_count' => 3],
+            ['weekday' => 6, 'hour' => 0, 'transaction_count' => 1],
+        ], $slots);
+    }
+
     // ── Fixtures ────────────────────────────────────────────────────────────
 
     private function createMember(string $firstName = 'Report', string $lastName = 'Reader'): string

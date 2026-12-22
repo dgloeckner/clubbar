@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Reports\Services;
 
 use App\Modules\Reports\DTOs\ReportDto;
+use App\Modules\Reports\DTOs\ReportOverviewDto;
 use App\Modules\Reports\DTOs\ReportRowDto;
 use App\Modules\Reports\Domain\ReportFilters;
+use App\Modules\Reports\Domain\ReportPeriod;
 use App\Modules\Reports\Repositories\ReportsRepository;
 use App\Shared\Time\ClubTimeZone;
 
@@ -16,6 +18,9 @@ class ReportsService
     private const VALID_GROUP_BY = ['category', 'product', 'member', 'day', 'week', 'month', 'year'];
     private const DEFAULT_PER_PAGE = 25;
     private const MAX_PER_PAGE = 100;
+
+    /** How many products the overview's best-seller list names. */
+    private const TOP_PRODUCTS = 10;
 
     /** A gap of this long between transactions starts a new terminal session. */
     private const SESSION_GAP_SECONDS = 30 * 60;
@@ -87,6 +92,46 @@ class ReportsService
             page: $page,
             perPage: $perPage,
             total: $total,
+        );
+    }
+
+    /**
+     * The Reports page for one period (UC-A50): headline figures against the
+     * period before, the sales timeline, the best sellers, the category split
+     * and the busy hours.
+     *
+     * The caller names a period and nothing else. How the timeline is bucketed
+     * and what the figures are compared with follow from the period's length
+     * ({@see ReportPeriod}) — they were a dropdown once, and a reader had to
+     * pick the grouping that made the chart legible before they could read it.
+     *
+     * @throws \App\Shared\Exceptions\InvalidQueryParameterException on a malformed period
+     */
+    public function getOverview(?string $dateFrom, ?string $dateTo): ReportOverviewDto
+    {
+        $period = ReportPeriod::fromRequest($dateFrom, $dateTo);
+        $previous = $period->previous();
+        $filters = $period->filters();
+        $bucket = $period->bucket();
+
+        $sold = $this->repository->timeline($filters, $bucket);
+        $timeline = array_map(static fn(string $start): array => [
+            'start' => $start,
+            'revenue_cents' => $sold[$start]['revenue_cents'] ?? 0,
+            'transaction_count' => $sold[$start]['transaction_count'] ?? 0,
+        ], $period->bucketStarts());
+
+        return new ReportOverviewDto(
+            period: $period,
+            previousPeriod: $previous,
+            summary: $this->repository->periodTotals($filters),
+            previousSummary: $this->repository->periodTotals($previous->filters()),
+            bucket: $bucket,
+            timeline: $timeline,
+            topProducts: $this->repository->topProducts($filters, self::TOP_PRODUCTS),
+            productCount: $this->repository->countProductsSold($filters),
+            categories: $this->repository->categoryTotals($filters),
+            peakHours: $this->repository->weekdayHourDistribution($filters),
         );
     }
 

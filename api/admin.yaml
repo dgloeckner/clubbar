@@ -4948,6 +4948,60 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /admin/reports/overview:
+    get:
+      tags: [Reports]
+      summary: Get the reports overview
+      description: |
+        Everything the curated reports page shows for one period, in a single
+        response: the headline figures, the same figures for the period just
+        before, the revenue timeline, the best-selling products, the revenue
+        per category and the busy hours of the week.
+
+        The caller chooses a period and nothing else. The granularity of the
+        timeline follows from its length (`day` up to 45 days, `week` up to
+        190, `month` beyond), and every bucket of the period is present, a
+        closed day included. The previous period has the same length and ends
+        the day before `date_from`.
+
+        Revenue counts purchases only, as on the dashboard. Days, weeks, months
+        and hours are the club's own (`CLUB_TIMEZONE`), not UTC.
+
+        **Roles**: `admin` only, until the route has its row in ADR-0044.
+
+        **Use Case**: UC-A50
+      operationId: getReportsOverview
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: date_from
+          in: query
+          required: true
+          description: First day of the period, on the club's calendar
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          required: true
+          description: Last day of the period (inclusive), at most 3660 days after `date_from`
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The overview for the period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportsOverview'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/InsufficientRole'
+
   /admin/reports/terminal-activity:
     get:
       tags: [Reports]
@@ -10367,6 +10421,143 @@ components:
               type: string
               format: date-time
               nullable: true
+
+    ReportsPeriod:
+      type: object
+      required: [date_from, date_to, days]
+      properties:
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        days:
+          type: integer
+          description: Calendar days in the period, both ends included
+          example: 30
+
+    ReportsPeriodTotals:
+      type: object
+      required: [revenue_cents, transaction_count, unique_member_count, active_day_count]
+      properties:
+        revenue_cents:
+          type: integer
+        transaction_count:
+          type: integer
+        unique_member_count:
+          type: integer
+          description: How many different members bought something. A count, with no names attached
+        active_day_count:
+          type: integer
+          description: Club-calendar days on which at least one purchase was booked
+
+    ReportsOverview:
+      type: object
+      required: [period, previous_period, summary, previous_summary, timeline, products, categories, peak_hours]
+      properties:
+        period:
+          $ref: '#/components/schemas/ReportsPeriod'
+        previous_period:
+          $ref: '#/components/schemas/ReportsPeriod'
+        summary:
+          $ref: '#/components/schemas/ReportsPeriodTotals'
+        previous_summary:
+          $ref: '#/components/schemas/ReportsPeriodTotals'
+        timeline:
+          type: object
+          required: [bucket, points]
+          properties:
+            bucket:
+              type: string
+              enum: [day, week, month]
+            points:
+              type: array
+              description: One entry per bucket of the period, oldest first; a bucket without sales carries zeros
+              items:
+                type: object
+                required: [start, revenue_cents, transaction_count]
+                properties:
+                  start:
+                    type: string
+                    format: date
+                    description: First day of the bucket (the Monday of a week, the first of a month)
+                  revenue_cents:
+                    type: integer
+                  transaction_count:
+                    type: integer
+        products:
+          type: object
+          required: [total, top]
+          properties:
+            total:
+              type: integer
+              description: How many different products were sold in the period
+            top:
+              type: array
+              description: The ten best-selling products, by number of sales
+              items:
+                type: object
+                required: [product_id, names, volume_ml, transaction_count, revenue_cents]
+                properties:
+                  product_id:
+                    type: string
+                    nullable: true
+                  names:
+                    type: object
+                    nullable: true
+                    description: |
+                      Every translation of the product name (ADR-0002). Null
+                      when the sale names a product the catalogue does not
+                      hold (ADR-0033); the label is the client's to choose.
+                    additionalProperties:
+                      type: string
+                    example: { de: Helles, en: Lager }
+                  volume_ml:
+                    type: integer
+                    nullable: true
+                  transaction_count:
+                    type: integer
+                  revenue_cents:
+                    type: integer
+        categories:
+          type: array
+          description: Revenue per category, largest first
+          items:
+            type: object
+            required: [category_id, names, transaction_count, revenue_cents]
+            properties:
+              category_id:
+                type: string
+                nullable: true
+              names:
+                type: object
+                nullable: true
+                additionalProperties:
+                  type: string
+                example: { de: Bier, en: Beer }
+              transaction_count:
+                type: integer
+              revenue_cents:
+                type: integer
+        peak_hours:
+          type: array
+          description: Purchases per weekday and hour on the club's clock; only the hours that had any
+          items:
+            type: object
+            required: [weekday, hour, transaction_count]
+            properties:
+              weekday:
+                type: integer
+                minimum: 1
+                maximum: 7
+                description: ISO weekday, 1 = Monday
+              hour:
+                type: integer
+                minimum: 0
+                maximum: 23
+              transaction_count:
+                type: integer
 
     Report:
       type: object

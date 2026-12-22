@@ -221,6 +221,27 @@ class RouteRoleMapTest extends TestCase
     }
 
     /**
+     * The curated overview is classified, and classified closed. Its payload is
+     * the same aggregates the reports route already shares, but which offices
+     * read it is a row in ADR-0044's table, and that row has not been written.
+     * Until it is, the entry says in words what an absent entry would do
+     * silently.
+     */
+    public function test_the_reports_overview_waits_for_its_grant(): void
+    {
+        $this->assertTrue(RouteRoleMap::hasEntry('GET', '/api/admin/reports/overview'));
+        $this->assertTrue(
+            RouteRoleMap::permits([AdminRole::ADMIN], 'GET', '/api/admin/reports/overview'),
+        );
+        $this->assertFalse(
+            RouteRoleMap::permits([AdminRole::KASSENWART], 'GET', '/api/admin/reports/overview'),
+        );
+        $this->assertFalse(
+            RouteRoleMap::permits([AdminRole::GETRAENKEWART], 'GET', '/api/admin/reports/overview'),
+        );
+    }
+
+    /**
      * Own profile, own password, own 2FA. These act on the caller's own
      * account and gate no confidentiality — the caller already authenticated
      * as that account — so every role reaches them.

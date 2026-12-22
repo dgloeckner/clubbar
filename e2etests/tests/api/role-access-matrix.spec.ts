@@ -202,6 +202,9 @@ const MATRIX: Entry[] = [
   { method: 'POST', path: `/admin/notifications/${NOWHERE}/retry`, roles: TREASURY },
 
   // ── reports: the sales figures are shared, the till's ledger is not ─────
+  // The overview waits for its row in ADR-0044; until then it is closed, and
+  // closed by an entry rather than by the unmapped-route default.
+  { method: 'GET', path: '/admin/reports/overview?date_from=2026-01-01&date_to=2026-01-31', roles: ADMIN_ONLY },
   { method: 'GET', path: '/admin/reports/terminal-activity', roles: TREASURY },
   { method: 'GET', path: '/admin/reports/revenue', roles: EVERY },
 
