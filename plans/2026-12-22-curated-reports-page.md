@@ -38,7 +38,7 @@ drawn from one response.
   languages, reduced motion; Recharts and the tab machinery removed.
   *Test*: `reports.spec.ts` — a purchase made at a terminal appears as a point, as
   a bubble and as a day of use
-- [~] **M5 — On a phone.** One column, no sideways scrolling, the calendar opened
+- [x] **M5 — On a phone.** One column, no sideways scrolling, the calendar opened
   on the newest weeks.
-  *Test*: `reports-mobile.spec.ts`. The `admin-mobile` project needs WebKit, which
-  could not be downloaded in the session that built this; CI is the check
+  *Test*: `reports-mobile.spec.ts`, on WebKit in CI (2/2) — the session that built
+  this could not download that browser
