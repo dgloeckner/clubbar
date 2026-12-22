@@ -36,6 +36,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { theme, formatDateTime } from '../styles/design-system'
 import { useBreakpoint } from '../hooks/useBreakpoint'
 import { useListQuery } from '../hooks/useListQuery'
+import { FilterBar } from '../components/tables/FilterBar'
 import { useApiError } from '../hooks/useApiError'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
@@ -44,7 +45,6 @@ import {
   tableElementStyles,
   headerRowStyle,
   headerCellBaseStyle,
-  tableColors,
   getRowStyle,
 } from '../styles/tableTokens'
 import { getNotifications } from '../api/generated/notifications/notifications'
@@ -137,28 +137,19 @@ export function NotificationsPage() {
   const kindLabel = (kind: string) => t(`notifications.kinds.${kind}`, { defaultValue: kind })
   const statusLabel = (status: string) => t(`notifications.statuses.${status}`, { defaultValue: status })
 
-  const renderFilters = (stacked: boolean) => (
-    <div
-      style={
-        stacked
-          ? { display: 'flex', flexDirection: 'column', gap: theme.spacing.md }
-          : {
-              display: 'flex',
-              gap: theme.spacing.md,
-              padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-              borderBottom: `1px solid ${tableColors.border}`,
-              alignItems: 'flex-end',
-              flexWrap: 'wrap',
-            }
-      }
-    >
-      <div style={stacked ? undefined : { minWidth: 200 }}>
-        <label style={labelStyle} htmlFor="notifications-filter-kind">
+  /**
+   * The phone's filters. Kind and status stay native selects there — a dozen
+   * kinds do not fit a row of pills. The desktop uses the shared `FilterBar`.
+   */
+  const renderMobileFilters = () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: theme.spacing.md, marginBottom: theme.spacing.md }}>
+      <div>
+        <label style={labelStyle} htmlFor="notifications-mobile-filter-kind">
           {t('notifications.filterKind')}
         </label>
         <select
-          id="notifications-filter-kind"
-          data-testid="notifications-filter-kind"
+          id="notifications-mobile-filter-kind"
+          data-testid="notifications-mobile-filter-kind"
           value={list.filters.kind}
           onChange={(e) => list.setFilter('kind', e.target.value)}
           style={selectStyle}
@@ -172,13 +163,13 @@ export function NotificationsPage() {
         </select>
       </div>
 
-      <div style={stacked ? undefined : { minWidth: 180 }}>
-        <label style={labelStyle} htmlFor="notifications-filter-status">
+      <div>
+        <label style={labelStyle} htmlFor="notifications-mobile-filter-status">
           {t('notifications.filterStatus')}
         </label>
         <select
-          id="notifications-filter-status"
-          data-testid="notifications-filter-status"
+          id="notifications-mobile-filter-status"
+          data-testid="notifications-mobile-filter-status"
           value={list.filters.status}
           onChange={(e) => list.setFilter('status', e.target.value)}
           style={selectStyle}
@@ -192,13 +183,13 @@ export function NotificationsPage() {
         </select>
       </div>
 
-      <div style={stacked ? undefined : { flex: 1, minWidth: 220 }}>
-        <label style={labelStyle} htmlFor="notifications-search">
+      <div>
+        <label style={labelStyle} htmlFor="notifications-search-input">
           {t('notifications.search')}
         </label>
         <input
-          id="notifications-search"
-          data-testid="notifications-search"
+          id="notifications-search-input"
+          data-testid="notifications-search-input"
           type="text"
           value={list.search}
           onChange={(e) => list.setSearch(e.target.value)}
@@ -207,6 +198,45 @@ export function NotificationsPage() {
         />
       </div>
     </div>
+  )
+
+  const renderFilterBar = () => (
+    <FilterBar
+      testId="notifications-filter"
+      search={{
+        value: list.search,
+        onChange: list.setSearch,
+        placeholder: t('notifications.searchPlaceholder'),
+        testId: 'notifications-search-input',
+      }}
+      filters={[
+        {
+          id: 'kind',
+          label: t('notifications.filterKind'),
+          value: list.filters.kind || 'all',
+          defaultValue: 'all',
+          options: [{ value: 'all', label: t('common.all') }, ...KINDS.map((kind) => ({ value: kind, label: kindLabel(kind) }))],
+          onChange: (v) => list.setFilter('kind', v === 'all' ? '' : v),
+        },
+        {
+          id: 'status',
+          label: t('notifications.filterStatus'),
+          value: list.filters.status || 'all',
+          defaultValue: 'all',
+          options: [
+            { value: 'all', label: t('common.all') },
+            ...STATUSES.map((status) => ({ value: status, label: statusLabel(status) })),
+          ],
+          onChange: (v) => list.setFilter('status', v === 'all' ? '' : v),
+        },
+      ]}
+      isFiltered={Boolean(list.search || list.filters.kind || list.filters.status)}
+      onReset={() => {
+        list.setSearch('')
+        list.setFilters({ kind: '', status: '' })
+      }}
+      resultCount={hasLoaded ? t('notifications.resultCount', { count: total }) : undefined}
+    />
   )
 
   const renderRetryButton = (row: QueuedMail) =>
@@ -376,7 +406,7 @@ export function NotificationsPage() {
         </div>
       )}
 
-      {renderFilters(isMobile)}
+      {isMobile ? renderMobileFilters() : renderFilterBar()}
 
       {!hasLoaded && loading && (
         <div data-testid="notifications-loading" style={messageStyle}>
