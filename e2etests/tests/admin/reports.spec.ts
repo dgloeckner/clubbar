@@ -1,308 +1,95 @@
 /**
- * Reports Page E2E Tests
+ * Reports page (UC-A50), end to end: a purchase made at a terminal through the
+ * API has to turn up in the views the page draws from it.
  *
- * Tests for the advanced reporting dashboard:
- * - Page structure and tab navigation
- * - Revenue report (default tab) with filters
- * - Consumption and Transactions tabs
- * - Terminal Activity tab with sessions and hourly chart
- *
- * Implements E2E Testing Patterns:
- * - Pattern 001: Test Data Isolation
- * - Pattern 003: Database-Agnostic Assertions
- * - Pattern 005: Test IDs for element selection
- * - Pattern 008: Playwright Assertions & Auto-Waiting
- *
- * Implements UC-A50 (Revenue/Consumption/Transactions), UC-A52 (Terminal Activity)
+ * Patterns: 001 (each test sells a product nobody else has), 003 (the sale is
+ * found by that product's name, never by a total other workers move), 004, 005,
+ * 006 and 007 (ReportsPage and its fixture), 008, 009 (one flow per test).
  */
 
-import { test, expect } from '../../fixtures/pageObjects'
+import { expect, test } from '../../fixtures/auth.fixture'
+import { serverToday } from '../../utils/dates'
+import { seedReportSale } from '../../utils/reportSales'
 
-test.describe('Reports Page', () => {
-  test.beforeEach(async ({ page }) => {
+/** Enough of one product to be among the twenty the bubbles show. */
+const PLENTY = 40
+
+test.describe('Reports page', () => {
+  test('a purchase appears as a point of light, as a bubble and as a day of use', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+    reportsPage,
+  }) => {
+    const sale = await seedReportSale(authenticatedRequest, authenticatedTerminalRequest, {
+      count: PLENTY,
+      amountCents: 350,
+    })
+
+    await reportsPage.goto()
+    await reportsPage.expectPeriod(12)
+    await reportsPage.expectAllViews()
+
+    await reportsPage.expectBookings(sale.productName, PLENTY)
+    await reportsPage.pointAtBooking(sale.productName)
+    await reportsPage.expectTooltip(sale.productName, sale.categoryName, /3[.,]50/)
+    // The page says what was bought and when, never by whom (ADR-0029).
+    expect(await reportsPage.tooltipText()).not.toContain(sale.memberLastName)
+
+    await reportsPage.expectProductBubble(sale.productName)
+    await reportsPage.pointAtProduct(sale.productName)
+    await reportsPage.expectTooltip(sale.productName, sale.categoryName, String(PLENTY), /140[.,]00/)
+
+    await reportsPage.expectDayOfUse(await serverToday(authenticatedRequest))
+  })
+
+  test('the period switch asks for whole calendar months and keeps every view', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+    reportsPage,
+  }) => {
+    const sale = await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
+    const today = await serverToday(authenticatedRequest)
+    const [year, month] = today.split('-').map(Number)
+    const firstDay = (monthsBack: number) =>
+      new Date(Date.UTC(year, month - 1 - monthsBack, 1)).toISOString().slice(0, 10)
+
+    await reportsPage.goto()
+
+    expect(await reportsPage.choosePeriod(6)).toEqual({ from: firstDay(5), to: today })
+    await reportsPage.expectPeriod(6)
+    await reportsPage.expectAllViews()
+    await reportsPage.expectBookings(sale.productName, 1)
+
+    expect(await reportsPage.choosePeriod(24)).toEqual({ from: firstDay(23), to: today })
+    await reportsPage.expectPeriod(24)
+    await reportsPage.expectAllViews()
+    await reportsPage.expectBookings(sale.productName, 1)
+  })
+
+  test('the race says how both periods stood at the month pointed at', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+    reportsPage,
+  }) => {
+    await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
+
+    await reportsPage.goto()
+    await reportsPage.pointAtRace()
+    await reportsPage.expectTooltip(/Dieser Zeitraum|This period/, /Zeitraum davor|Period before/i, '€')
+  })
+
+  test('a failed load says so and can be repeated', async ({ page, reportsPage }) => {
+    let refuse = true
+    await page.route('**/reports/overview*', (route) =>
+      refuse ? route.fulfill({ status: 500, json: { error: 'server_error', message: 'x' } }) : route.continue()
+    )
+
     await page.goto('/reports')
-    await page.getByTestId('reports-page').waitFor({ state: 'visible', timeout: 10000 })
-  })
+    await expect(page.getByTestId('report-error')).toBeVisible()
 
-  /** Wait for report data to finish loading (summary cards appear) */
-  async function waitForReportLoaded(page: import('@playwright/test').Page) {
-    await expect(page.getByTestId('report-summary-revenue')).toBeVisible({ timeout: 15000 })
-  }
-
-  /** Wait for terminal activity sections to appear */
-  async function waitForTerminalLoaded(page: import('@playwright/test').Page) {
-    const sessions = page.getByTestId('terminal-sessions')
-    await expect(sessions).toBeVisible({ timeout: 15000 })
-  }
-
-  test.describe('Page Structure', () => {
-    test('should display reports page', async ({ page }) => {
-      await expect(page.getByTestId('reports-page')).toBeVisible()
-    })
-
-    test('should display three tab buttons', async ({ page }) => {
-      await expect(page.getByTestId('report-tab-revenue')).toBeVisible()
-      await expect(page.getByTestId('report-tab-consumption')).toBeVisible()
-      await expect(page.getByTestId('report-tab-terminal-activity')).toBeVisible()
-    })
-
-    test('should display tab bar container', async ({ page }) => {
-      await expect(page.getByTestId('report-tabs')).toBeVisible()
-    })
-  })
-
-  test.describe('Revenue Tab (default)', () => {
-    test('should load revenue report by default', async ({ page }) => {
-      await waitForReportLoaded(page)
-      await expect(page.getByTestId('report-summary-revenue')).toBeVisible()
-    })
-
-    test('should display all four summary cards on revenue tab', async ({ page }) => {
-      await waitForReportLoaded(page)
-      await expect(page.getByTestId('report-summary-revenue')).toBeVisible()
-      await expect(page.getByTestId('report-summary-unique-members')).toBeVisible()
-      await expect(page.getByTestId('report-summary-count')).toBeVisible()
-      await expect(page.getByTestId('report-summary-avg')).toBeVisible()
-    })
-
-    test('should display chart section on revenue tab', async ({ page }) => {
-      await waitForReportLoaded(page)
-      await expect(page.getByTestId('report-chart')).toBeVisible()
-    })
-
-    test('should display data table on revenue tab', async ({ page }) => {
-      await waitForReportLoaded(page)
-      await expect(page.getByTestId('report-table')).toBeVisible()
-    })
-
-    test('should display date filter inputs on revenue tab', async ({ page }) => {
-      await expect(page.getByTestId('report-filter-date-from')).toBeVisible()
-      await expect(page.getByTestId('report-filter-date-to')).toBeVisible()
-    })
-
-    test('should display group-by selector on revenue tab', async ({ page }) => {
-      await expect(page.getByTestId('report-filter-group-by-trigger')).toBeVisible()
-    })
-
-    test('should display apply filter button', async ({ page }) => {
-      await expect(page.getByTestId('report-apply-filter')).toBeVisible()
-    })
-
-    test('should make API call to revenue endpoint on load', async ({ page }) => {
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/revenue') && resp.status() === 200
-      )
-      await page.goto('/reports')
-      const response = await responsePromise
-      expect(response.status()).toBe(200)
-    })
-  })
-
-  test.describe('Date Filter', () => {
-    test('should apply filter and trigger new API call when clicking Apply', async ({ page }) => {
-      // Wait for initial load
-      await waitForReportLoaded(page)
-
-      // Set a specific date range
-      await page.getByTestId('report-filter-date-from').fill('2026-01-01')
-      await page.getByTestId('report-filter-date-to').fill('2026-03-07')
-
-      // Click Apply and wait for the API response with the correct date params
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/revenue') && resp.status() === 200
-          && new URL(resp.url()).searchParams.get('date_from') === '2026-01-01'
-      )
-      await page.getByTestId('report-apply-filter').click()
-      const response = await responsePromise
-
-      expect(response.status()).toBe(200)
-      const url = new URL(response.url())
-      expect(url.searchParams.get('date_from')).toBe('2026-01-01')
-      expect(url.searchParams.get('date_to')).toBe('2026-03-07')
-    })
-  })
-
-  test.describe('Group-By Selector', () => {
-    test('should change group-by and trigger new API call', async ({ page }) => {
-      await waitForReportLoaded(page)
-
-      // Open group-by dropdown and select 'day'
-      await page.getByTestId('report-filter-group-by-trigger').click()
-      await page.getByTestId('report-filter-group-by-option-day').click()
-
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/revenue') && resp.status() === 200
-          && new URL(resp.url()).searchParams.get('group_by') === 'day'
-      )
-      await page.getByTestId('report-apply-filter').click()
-      const response = await responsePromise
-
-      expect(response.status()).toBe(200)
-      const url = new URL(response.url())
-      expect(url.searchParams.get('group_by')).toBe('day')
-    })
-
-    test('group-by selector should have expected options', async ({ page }) => {
-      await expect(page.getByTestId('report-filter-group-by-trigger')).toBeVisible()
-
-      // Open dropdown and verify options
-      await page.getByTestId('report-filter-group-by-trigger').click()
-      await expect(page.getByTestId('report-filter-group-by-option-category')).toBeVisible()
-      await expect(page.getByTestId('report-filter-group-by-option-product')).toBeVisible()
-      await expect(page.getByTestId('report-filter-group-by-option-day')).toBeVisible()
-      await expect(page.getByTestId('report-filter-group-by-option-month')).toBeVisible()
-    })
-  })
-
-  test.describe('Tab Switching', () => {
-    test('should switch to consumption tab and load data', async ({ page }) => {
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/consumption') && resp.status() === 200
-      )
-      await page.getByTestId('report-tab-consumption').click()
-      const response = await responsePromise
-
-      expect(response.status()).toBe(200)
-      await waitForReportLoaded(page)
-    })
-
-    test('should switch to terminal activity tab and load data', async ({ page }) => {
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/terminal-activity') && resp.status() === 200
-      )
-      await page.getByTestId('report-tab-terminal-activity').click()
-      const response = await responsePromise
-
-      expect(response.status()).toBe(200)
-      await waitForTerminalLoaded(page)
-    })
-
-    test('consumption tab should load data with count-based chart', async ({ page }) => {
-      await waitForReportLoaded(page)
-
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/consumption') && resp.status() === 200
-      )
-      await page.getByTestId('report-tab-consumption').click()
-      await responsePromise
-
-      // Filters and chart should still be visible
-      await expect(page.getByTestId('report-filter-date-from')).toBeVisible()
-      await expect(page.getByTestId('report-chart')).toBeVisible()
-    })
-  })
-
-  test.describe('Consumption Tab', () => {
-    test.beforeEach(async ({ page }) => {
-      // Set up listener BEFORE clicking to avoid race condition
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/consumption') && resp.status() === 200
-      )
-      await page.getByTestId('report-tab-consumption').click()
-      await responsePromise
-    })
-
-    test('should display summary cards on consumption tab', async ({ page }) => {
-      await waitForReportLoaded(page)
-      await expect(page.getByTestId('report-summary-revenue')).toBeVisible()
-      await expect(page.getByTestId('report-summary-unique-members')).toBeVisible()
-    })
-
-    test('should display chart on consumption tab', async ({ page }) => {
-      await waitForReportLoaded(page)
-      await expect(page.getByTestId('report-chart')).toBeVisible()
-    })
-  })
-
-  test.describe('Terminal Activity Tab', () => {
-    test.beforeEach(async ({ page }) => {
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/terminal-activity') && resp.status() === 200
-      )
-      await page.getByTestId('report-tab-terminal-activity').click()
-      await responsePromise
-    })
-
-    test('should display terminal sessions section', async ({ page }) => {
-      await waitForTerminalLoaded(page)
-      await expect(page.getByTestId('terminal-sessions')).toBeVisible()
-    })
-
-    test('should display hourly chart section', async ({ page }) => {
-      await waitForTerminalLoaded(page)
-      await expect(page.getByTestId('terminal-hourly-chart')).toBeVisible()
-    })
-
-    test('should display terminal list section', async ({ page }) => {
-      await waitForTerminalLoaded(page)
-      await expect(page.getByTestId('terminal-list')).toBeVisible()
-    })
-
-    test('should display date filters on terminal activity tab', async ({ page }) => {
-      await expect(page.getByTestId('report-filter-date-from')).toBeVisible()
-      await expect(page.getByTestId('report-filter-date-to')).toBeVisible()
-    })
-
-    test('should send date params to terminal activity API', async ({ page }) => {
-      await waitForTerminalLoaded(page)
-
-      await page.getByTestId('report-filter-date-from').fill('2026-01-01')
-      await page.getByTestId('report-filter-date-to').fill('2026-03-07')
-
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/terminal-activity') && resp.status() === 200
-      )
-      await page.getByTestId('report-apply-filter').click()
-      const response = await responsePromise
-
-      const url = new URL(response.url())
-      expect(url.searchParams.get('date_from')).toBe('2026-01-01')
-      expect(url.searchParams.get('date_to')).toBe('2026-03-07')
-    })
-  })
-
-  test.describe('Data Integration', () => {
-    test('revenue API response should have valid structure', async ({ page }) => {
-      // Let the load started by beforeEach finish before listening for the next
-      // response. This test used to arm the waiter and then navigate to
-      // /reports a second time, so the waiter could match the *first* page's
-      // response — and a navigation discards the body of any response belonging
-      // to the document it replaces, which surfaced as "Protocol error
-      // (Network.getResponseBody): No resource with given identifier found".
-      await waitForReportLoaded(page)
-
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/revenue') && resp.status() === 200
-      )
-      // Re-request in place rather than navigating again: the document stays
-      // alive, so its response body stays readable. Same shape as the sibling
-      // tests, which trigger their request from the loaded page.
-      await page.getByTestId('report-apply-filter').click()
-      const response = await responsePromise
-
-      const body = await response.json()
-      // Backend returns { metadata, summary, data } format
-      expect(body).toHaveProperty('metadata')
-      expect(body).toHaveProperty('summary')
-      expect(body).toHaveProperty('data')
-      expect(body.summary).toHaveProperty('total_revenue_cents')
-      expect(Array.isArray(body.data)).toBe(true)
-    })
-
-    test('terminal activity API response should have valid structure', async ({ page }) => {
-      const responsePromise = page.waitForResponse(
-        (resp) => resp.url().includes('/reports/terminal-activity') && resp.status() === 200
-      )
-      await page.getByTestId('report-tab-terminal-activity').click()
-      const response = await responsePromise
-
-      const body = await response.json()
-      // Backend returns { sessions, hourly_distribution, terminals }
-      expect(body).toHaveProperty('sessions')
-      expect(body).toHaveProperty('hourly_distribution')
-      expect(body).toHaveProperty('terminals')
-      expect(Array.isArray(body.sessions)).toBe(true)
-      expect(Array.isArray(body.hourly_distribution)).toBe(true)
-    })
+    refuse = false
+    await page.getByTestId('report-retry').click()
+    await expect(page.getByTestId('report-error')).toBeHidden()
+    await reportsPage.expectReachable()
   })
 })

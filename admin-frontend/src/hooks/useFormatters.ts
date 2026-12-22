@@ -18,6 +18,18 @@ export function useFormatters() {
     formatPrice: (cents: number) => formatPrice(cents, intlLocale),
 
     /**
+     * An amount as an axis label: whole euros without their `,00`, and cents
+     * only where the tick really has some.
+     */
+    formatAxisPrice: (cents: number) =>
+      new Intl.NumberFormat(intlLocale, {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+        maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
+      }).format(cents / 100),
+
+    /**
      * A product's size in whole millilitres, written for the panel's language.
      *
      * `500` → `0,5 l` in German, `0.5 l` in English; below 100 ml it reads in

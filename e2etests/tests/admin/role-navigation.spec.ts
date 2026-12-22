@@ -60,9 +60,9 @@ test.describe('Role-aware navigation', () => {
 
   /**
    * The whole point of the epic: the drinks list can be handed to somebody
-   * without also handing them every member's bank details. Products and
-   * Reports are what a Getränkewart may open; everything else is absent from
-   * the navigation rather than present-and-disabled.
+   * without also handing them every member's bank details. Products
+   * are what a Getränkewart may open; everything else is absent from the
+   * navigation rather than present-and-disabled.
    */
   test('a Getränkewart lands on the drinks list and sees only what it may open', async ({
     loginPage,
@@ -75,13 +75,10 @@ test.describe('Role-aware navigation', () => {
     const layout = new MainLayoutPage(page)
     const nav = await layout.getVisibleNavTestIds()
 
-    expect(nav).toEqual(['nav-products', 'nav-reports'])
+    expect(nav).toEqual(['nav-products'])
     // A sidebar heading with nothing permitted under it is not rendered (#1097):
-    // no "System" over an empty space.
-    expect(await layout.getVisibleNavGroupTestIds()).toEqual([
-      'sidebar-group-master-data',
-      'sidebar-group-cash',
-    ])
+    // no "Cash" and no "System" over an empty space.
+    expect(await layout.getVisibleNavGroupTestIds()).toEqual(['sidebar-group-master-data'])
     await layout.expectNoInsufficientRoleScreen()
   })
 
@@ -207,65 +204,51 @@ test.describe('Role-aware navigation', () => {
   })
 
   /**
-   * The same move on `/reports` (#519 follow-up). The section stays open to all
-   * three offices — the drinks figures are what the bar office runs on — so the
-   * boundary lives on the tabs: terminal activity is till sessions and
-   * per-terminal takings, which is the treasurer's reconciliation and not the
-   * stock manager's. The tab is absent rather than present and answering 403.
+   * Reports is one page about the club's takings and how its members take part
+   * (UC-A50), so it is the treasurer's and the admin's. The bar office gets no
+   * entry for it, and a bookmark gets the same named refusal as everywhere.
    */
-  test('a Getränkewart opening Reports finds the sales figures and no terminal activity', async ({
+  test('a Getränkewart has no Reports section and is refused by name', async ({
     loginPage,
     page,
     playwright,
+    reportsPage,
   }) => {
     const { email, password } = await createIsolatedAdmin(playwright, 'role-bar-reports', [
       'getraenkewart',
     ])
     await signInAndEnroll(loginPage, page, email, password, '/products')
 
+    const layout = new MainLayoutPage(page)
+    expect(await layout.getVisibleNavTestIds()).not.toContain('nav-reports')
+
     await page.goto('/reports')
-    await expect(page.locator('[data-testid="reports-page"]')).toBeVisible()
-
-    const tabs = await page
-      .locator('[data-testid^="report-tab-"]')
-      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
-
-    expect(tabs).toEqual(['report-tab-revenue', 'report-tab-consumption'])
-
-    // Not merely hidden behind a scroll container: the tab is not rendered, and
-    // the panel it opens is not on screen either.
-    await expect(page.locator('[data-testid="report-tab-terminal-activity"]')).toHaveCount(0)
-    await expect(page.locator('[data-testid="terminal-sessions"]')).toHaveCount(0)
-    await new MainLayoutPage(page).expectNoInsufficientRoleScreen()
+    await layout.expectInsufficientRoleScreen()
+    await reportsPage.expectNotShown()
   })
 
   /**
-   * The other side of the same grant, end to end: the treasurer opens the tab
-   * and the server answers it. A hidden tab proves nothing on its own — this is
-   * what shows the boundary landed on the right office.
+   * The other side of the same grant, end to end: the treasurer opens the page
+   * and the server answers it.
    */
-  test('a Kassenwart opening Reports still reads terminal activity', async ({
+  test('a Kassenwart opens Reports and the server answers', async ({
     loginPage,
     page,
     playwright,
+    reportsPage,
   }) => {
     const { email, password } = await createIsolatedAdmin(playwright, 'role-treasury-reports', [
       'kassenwart',
     ])
     await signInAndEnroll(loginPage, page, email, password)
 
+    const answered = page.waitForResponse((response) => response.url().includes('/reports/overview'))
     await page.goto('/reports')
-    await expect(page.locator('[data-testid="reports-page"]')).toBeVisible()
+    expect((await answered).status()).toBe(200)
 
-    const activity = page.waitForResponse(
-      (resp) => resp.url().includes('/reports/terminal-activity') && resp.status() === 200,
-    )
-    await page.locator('[data-testid="report-tab-terminal-activity"]').click()
-    await activity
-
-    await expect(page.locator('[data-testid="terminal-sessions"]')).toBeVisible({ timeout: 15000 })
+    await reportsPage.expectReachable()
+    await new MainLayoutPage(page).expectNoInsufficientRoleScreen()
   })
-
 
   /**
    * Grants are additive (ADR-0044 rule 2). Somebody covering both lesser
@@ -320,7 +303,7 @@ test.describe('Role-aware navigation', () => {
 
     await layout.expectInsufficientRoleScreen()
     await expect(page.locator('[data-testid="nav-members"]')).toBeHidden()
-    expect(await layout.getVisibleNavTestIds()).toEqual(['nav-products', 'nav-reports'])
+    expect(await layout.getVisibleNavTestIds()).toEqual(['nav-products'])
   })
 
   /**

@@ -64,7 +64,8 @@ always made by a *different* admin.
 | Categories, products, pricing | ❌ | ✅ |
 | Product minimum legal age (`min_age`) | ❌ | ✅ ² |
 | Jugendschutz violations — see and acknowledge | ✅ ³ | ❌ |
-| Reports (revenue/consumption/transactions) | ✅ | ✅ ¹ |
+| Reports page (`/reports/overview`) | ✅ | ❌ |
+| Reports API with grouping (revenue/consumption/transactions) — not used by the panel | ✅ | ✅ ¹ |
 | Admin users, terminals, encryption keys, mail config, audit log | ❌ | ❌ |
 
 ¹ `group_by=member` is withheld from `getraenkewart` — see §4.

@@ -249,20 +249,21 @@ test.describe('Admin Panel Walkthrough', () => {
     await capture('SEPA XML Exported');
   });
 
-  test('11 — Reports: revenue, consumption, terminal activity', async ({
-    page, capture,
+  test('11 — Reports: the club at a glance', async ({
+    page, reportsPage, capture,
   }) => {
-    await page.goto('/reports');
-    await page.waitForLoadState('networkidle');
-    await capture('Reports & Analytics');
+    await reportsPage.goto();
+    // The charts draw themselves in; the picture is worth taking afterwards.
+    await page.waitForTimeout(2500);
+    await capture('Reports');
 
-    await page.getByTestId('report-tab-consumption').click();
+    await page.getByTestId('report-calendar').scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    await capture('Consumption Analysis');
+    await capture('Every Booking and Every Day of Use');
 
-    await page.getByTestId('report-tab-terminal-activity').click();
+    await page.getByTestId('report-participation').scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    await capture('Terminal Activity');
+    await capture('Revenue Race and Participation');
   });
 
   test('12 — Settings: admin users, SEPA, terminals', async ({

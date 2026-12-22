@@ -17,6 +17,25 @@ class AdminController
     public function __construct(private ReportsService $reportsService) {}
 
     /**
+     * GET /api/admin/reports/overview
+     *
+     * Everything the Reports page shows for one period (UC-A50). A malformed
+     * period is the shared 400 `invalid_request` (Pattern 007), raised by the
+     * service and answered by the error handler.
+     */
+    public function overview(Request $request, Response $response): Response
+    {
+        $params = $request->getQueryParams();
+
+        $overview = $this->reportsService->getOverview(
+            dateFrom: isset($params['date_from']) ? (string) $params['date_from'] : null,
+            dateTo: isset($params['date_to']) ? (string) $params['date_to'] : null,
+        );
+
+        return $this->json($response, $overview->toArray());
+    }
+
+    /**
      * GET /api/admin/reports/{reportType}
      */
     public function getReport(Request $request, Response $response, array $args): Response

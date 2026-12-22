@@ -41,7 +41,7 @@ Nothing about that is fixable from the outside — the native picker takes no
 | Decision | Why |
 |----------|-----|
 | **Typing is the primary path** | A birth date is *remembered*, not chosen. `23111979` becomes `23.11.1979` as you type, `1.1.1990` and a pasted `1979-11-23` are both understood, and a two-digit year resolves into the past (`79` → 1979) |
-| **The calendar is one tap away, not in the way** | For the dates that *are* chosen — a report range, a mandate date — and as the fallback for everyone else |
+| **The calendar is one tap away, not in the way** | For the dates that *are* chosen — a filter range, a mandate date — and as the fallback for everyone else |
 | **Month and year are each their own grid** | The header's month name and year are buttons. Year block → year → month → day is three taps to any date in living memory. This is the "quick selection of year and month" requirement, and the reason the calendar has three views rather than one with chevrons |
 | **Touch gets a bottom sheet** | A 320px popover anchored to a field halfway up a scrolling modal is off-screen or under the keyboard. Below 768px (`useBreakpoint`) the calendar is a full-width sheet on a backdrop with ≥44px targets |
 | **ISO on the wire, locale on screen** | The value is always `YYYY-MM-DD`; the display order and separator come from `Intl` (`de` → `23.11.1979`, `en-US` → `11/23/1979`) |
@@ -119,6 +119,6 @@ break when the panel is switched to English.
   with `toIsoDate` (never `toISOString()`, which shifts the day — #95).
 - **A toolbar needs a width.** `variant="filter"` is the compact padding, but
   the field fills its container; give it one (`DATE_FILTER_WIDTH` on the
-  Reports and Audit-Log toolbars).
+  Audit-Log toolbar).
 - **`clearable` is for optional dates**, and adds the Clear action to the
   calendar footer. A required field should not offer it.

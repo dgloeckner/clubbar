@@ -93,8 +93,6 @@ describe('MoreSheet', () => {
     expect(sheetIds()).toEqual([
       'more-sheet-group-master-data',
       'more-sheet-products',
-      'more-sheet-group-cash',
-      'tab-reports',
       'tab-profile',
       'more-sheet-logout',
     ])
