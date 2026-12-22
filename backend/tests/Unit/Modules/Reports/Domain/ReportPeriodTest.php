@@ -56,12 +56,15 @@ class ReportPeriodTest extends TestCase
         return [
             'one day' => ['2026-12-22', '2026-12-22', 'day'],
             'a month of days' => ['2026-11-22', '2026-12-22', 'day'],
-            'the last day that still fits daily bars' => ['2026-01-01', '2026-02-14', 'day'],
-            'one day more reads by week' => ['2026-01-01', '2026-02-15', 'week'],
-            'a quarter' => ['2026-09-24', '2026-12-22', 'week'],
-            'half a year' => ['2026-01-01', '2026-07-09', 'week'],
-            'one day more reads by month' => ['2026-01-01', '2026-07-10', 'month'],
-            'a year' => ['2026-01-01', '2026-12-31', 'month'],
+            'the longest month still fits daily bars' => ['2026-01-01', '2026-01-31', 'day'],
+            'one day more reads by week' => ['2026-01-01', '2026-02-01', 'week'],
+            'the longest quarter' => ['2026-10-01', '2026-12-31', 'week'],
+            'one day more reads by month' => ['2026-10-01', '2027-01-01', 'month'],
+            // The three periods the page offers, on the shortest day each can
+            // have: the first of a month, with the short months behind it.
+            'six months, at their shortest' => ['2026-02-01', '2026-07-01', 'month'],
+            'twelve months, at their shortest' => ['2026-02-01', '2027-01-01', 'month'],
+            'twenty-four months' => ['2025-01-01', '2026-12-22', 'month'],
         ];
     }
 
@@ -100,6 +103,18 @@ class ReportPeriodTest extends TestCase
         $this->assertSame('2026-01-01', $starts[0]);
         $this->assertSame('2026-12-01', $starts[11]);
         $this->assertCount(12, $starts);
+    }
+
+    /**
+     * The period before is drawn against this one, so it is cut the way this
+     * one is even where its own calendar would have fallen on the other side
+     * of a limit.
+     */
+    public function test_buckets_can_be_cut_the_way_another_period_is(): void
+    {
+        $starts = ReportPeriod::fromRequest('2026-12-07', '2026-12-22')->bucketStarts('week');
+
+        $this->assertSame(['2026-12-07', '2026-12-14', '2026-12-21'], $starts);
     }
 
     public function test_a_period_hands_its_days_to_the_queries_as_filters(): void

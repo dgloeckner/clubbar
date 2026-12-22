@@ -221,24 +221,18 @@ class RouteRoleMapTest extends TestCase
     }
 
     /**
-     * The curated overview is classified, and classified closed. Its payload is
-     * the same aggregates the reports route already shares, but which offices
-     * read it is a row in ADR-0044's table, and that row has not been written.
-     * Until it is, the entry says in words what an absent entry would do
-     * silently.
+     * The curated overview is the treasury's page: revenue, single bookings and
+     * how many members take part. The Getränkewart keeps the product figures of
+     * `/reports/{reportType}`; statistics of their own are a later decision.
      */
-    public function test_the_reports_overview_waits_for_its_grant(): void
+    public function test_the_reports_overview_is_treasury_work(): void
     {
-        $this->assertTrue(RouteRoleMap::hasEntry('GET', '/api/admin/reports/overview'));
-        $this->assertTrue(
-            RouteRoleMap::permits([AdminRole::ADMIN], 'GET', '/api/admin/reports/overview'),
-        );
-        $this->assertFalse(
-            RouteRoleMap::permits([AdminRole::KASSENWART], 'GET', '/api/admin/reports/overview'),
-        );
-        $this->assertFalse(
-            RouteRoleMap::permits([AdminRole::GETRAENKEWART], 'GET', '/api/admin/reports/overview'),
-        );
+        $path = '/api/admin/reports/overview';
+
+        $this->assertTrue(RouteRoleMap::hasEntry('GET', $path));
+        $this->assertTrue(RouteRoleMap::permits([AdminRole::ADMIN], 'GET', $path));
+        $this->assertTrue(RouteRoleMap::permits([AdminRole::KASSENWART], 'GET', $path));
+        $this->assertFalse(RouteRoleMap::permits([AdminRole::GETRAENKEWART], 'GET', $path));
     }
 
     /**

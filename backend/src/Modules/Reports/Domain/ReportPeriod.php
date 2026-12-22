@@ -22,11 +22,15 @@ use DateTimeZone;
  */
 final readonly class ReportPeriod
 {
-    /** Daily bars up to this many days; beyond it a bar is too thin to read. */
-    private const MAX_DAYS_BY_DAY = 45;
+    /** Day by day up to the longest month. */
+    private const MAX_DAYS_BY_DAY = 31;
 
-    /** Weekly bars up to this many days (27 weeks); beyond it, months. */
-    private const MAX_DAYS_BY_WEEK = 190;
+    /**
+     * Week by week up to the longest quarter; beyond it, months. The periods
+     * the page offers start at six months, so all of them read in months —
+     * the unit a club with a handful of bookings each can compare.
+     */
+    private const MAX_DAYS_BY_WEEK = 92;
 
     /**
      * The longest period a report answers. It bounds the zero-filled timeline
@@ -108,11 +112,15 @@ final readonly class ReportPeriod
      * A week is named by its Monday and a month by its first, so the first
      * bucket may start before the period does.
      *
+     * `$bucket` defaults to the period's own; the period before is cut the way
+     * the one it is compared with is, whatever its own length would choose.
+     *
+     * @param 'day'|'week'|'month'|null $bucket
      * @return list<string>
      */
-    public function bucketStarts(): array
+    public function bucketStarts(?string $bucket = null): array
     {
-        $bucket = $this->bucket();
+        $bucket ??= $this->bucket();
         $cursor = self::parse($this->dateFrom);
         $end = self::parse($this->dateTo);
 

@@ -4954,20 +4954,24 @@ paths:
       summary: Get the reports overview
       description: |
         Everything the curated reports page shows for one period, in a single
-        response: the headline figures, the same figures for the period just
-        before, the revenue timeline, the best-selling products, the revenue
-        per category and the busy hours of the week.
+        response: the headline figures and the timeline, both also for the
+        period just before, the best-selling products, the revenue per
+        category, the busy hours of the week, every day and every single
+        booking of the period, and how many members took part.
 
         The caller chooses a period and nothing else. The granularity of the
-        timeline follows from its length (`day` up to 45 days, `week` up to
-        190, `month` beyond), and every bucket of the period is present, a
+        timeline follows from its length (`day` up to 31 days, `week` up to
+        92, `month` beyond), and every bucket of the period is present, a
         closed day included. The previous period has the same length and ends
         the day before `date_from`.
 
         Revenue counts purchases only, as on the dashboard. Days, weeks, months
         and hours are the club's own (`CLUB_TIMEZONE`), not UTC.
 
-        **Roles**: `admin` only, until the route has its row in ADR-0044.
+        No member is named or referenced anywhere in the response: members
+        appear as counts, and a booking carries no transaction id.
+
+        **Roles**: `admin`, `kassenwart` (ADR-0044)
 
         **Use Case**: UC-A50
       operationId: getReportsOverview
@@ -10454,7 +10458,19 @@ components:
 
     ReportsOverview:
       type: object
-      required: [period, previous_period, summary, previous_summary, timeline, products, categories, peak_hours]
+      required:
+        - period
+        - previous_period
+        - summary
+        - previous_summary
+        - timeline
+        - previous_timeline
+        - products
+        - categories
+        - peak_hours
+        - days
+        - bookings
+        - members
       properties:
         period:
           $ref: '#/components/schemas/ReportsPeriod'
@@ -10465,27 +10481,9 @@ components:
         previous_summary:
           $ref: '#/components/schemas/ReportsPeriodTotals'
         timeline:
-          type: object
-          required: [bucket, points]
-          properties:
-            bucket:
-              type: string
-              enum: [day, week, month]
-            points:
-              type: array
-              description: One entry per bucket of the period, oldest first; a bucket without sales carries zeros
-              items:
-                type: object
-                required: [start, revenue_cents, transaction_count]
-                properties:
-                  start:
-                    type: string
-                    format: date
-                    description: First day of the bucket (the Monday of a week, the first of a month)
-                  revenue_cents:
-                    type: integer
-                  transaction_count:
-                    type: integer
+          $ref: '#/components/schemas/ReportsTimeline'
+        previous_timeline:
+          $ref: '#/components/schemas/ReportsTimeline'
         products:
           type: object
           required: [total, top]
@@ -10495,14 +10493,18 @@ components:
               description: How many different products were sold in the period
             top:
               type: array
-              description: The ten best-selling products, by number of sales
+              description: The twenty best-selling products, by number of sales
               items:
                 type: object
-                required: [product_id, names, volume_ml, transaction_count, revenue_cents]
+                required: [product_id, category_id, names, volume_ml, transaction_count, revenue_cents]
                 properties:
                   product_id:
                     type: string
                     nullable: true
+                  category_id:
+                    type: string
+                    nullable: true
+                    description: The product's category; null when the product no longer resolves
                   names:
                     type: object
                     nullable: true
@@ -10525,11 +10527,18 @@ components:
           description: Revenue per category, largest first
           items:
             type: object
-            required: [category_id, names, transaction_count, revenue_cents]
+            required: [category_id, position, names, transaction_count, revenue_cents]
             properties:
               category_id:
                 type: string
                 nullable: true
+              position:
+                type: integer
+                nullable: true
+                description: |
+                  The category's place in the club's list (active first, oldest
+                  first), independent of its sales. A chart colours by it, so a
+                  category keeps its colour. Null for unresolved sales
               names:
                 type: object
                 nullable: true
@@ -10558,6 +10567,111 @@ components:
                 maximum: 23
               transaction_count:
                 type: integer
+        days:
+          type: array
+          description: The club-calendar days that had purchases, oldest first
+          items:
+            type: object
+            required: [date, transaction_count, revenue_cents]
+            properties:
+              date:
+                type: string
+                format: date
+              transaction_count:
+                type: integer
+              revenue_cents:
+                type: integer
+        bookings:
+          type: object
+          required: [total, items]
+          properties:
+            total:
+              type: integer
+              description: How many purchases the period had, whatever the length of `items`
+            items:
+              type: array
+              description: The period's single purchases, newest first, at most 1000
+              items:
+                $ref: '#/components/schemas/ReportsBooking'
+        members:
+          type: object
+          description: Participation in the period. Counts only
+          required: [active, total, previous_active, new]
+          properties:
+            active:
+              type: integer
+              description: Members who bought something in the period
+            total:
+              type: integer
+              description: |
+                Active, non-anonymised members, as the dashboard counts them;
+                never less than `active`, which includes members who have left
+                since they bought
+            previous_active:
+              type: integer
+              description: Members who bought something in the previous period
+            new:
+              type: integer
+              description: Members who bought in the period and not in the previous one
+
+    ReportsTimeline:
+      type: object
+      required: [bucket, points]
+      properties:
+        bucket:
+          type: string
+          enum: [day, week, month]
+        points:
+          type: array
+          description: |
+            One entry per bucket of the period, oldest first; a bucket without
+            sales carries zeros. The previous period is cut into the same kind
+            of bucket and may touch one more or one fewer of them.
+          items:
+            type: object
+            required: [start, revenue_cents, transaction_count, unique_member_count, active_day_count]
+            properties:
+              start:
+                type: string
+                format: date
+                description: First day of the bucket (the Monday of a week, the first of a month)
+              revenue_cents:
+                type: integer
+              transaction_count:
+                type: integer
+              unique_member_count:
+                type: integer
+              active_day_count:
+                type: integer
+
+    ReportsBooking:
+      type: object
+      description: One purchase, without anything that leads to the member who made it (ADR-0029)
+      required: [date, time, names, volume_ml, category_id, amount_cents]
+      properties:
+        date:
+          type: string
+          format: date
+          description: The club-calendar day
+        time:
+          type: string
+          description: The club's wall clock, `HH:MM`
+          example: '20:15'
+        names:
+          type: object
+          nullable: true
+          description: Every translation of the product name; null when the product no longer resolves
+          additionalProperties:
+            type: string
+          example: { de: Helles, en: Lager }
+        volume_ml:
+          type: integer
+          nullable: true
+        category_id:
+          type: string
+          nullable: true
+        amount_cents:
+          type: integer
 
     Report:
       type: object

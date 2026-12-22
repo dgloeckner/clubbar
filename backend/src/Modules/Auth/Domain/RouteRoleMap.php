@@ -300,11 +300,11 @@ final class RouteRoleMap
         // related reason, so the bar office reading a per-terminal revenue
         // ledger was the odd row out.
         //
-        // The overview carries the aggregates the reports route below already
-        // shares, but which offices read it is a row in ADR-0044's table that
-        // has not been written yet. Until it is, it is classified closed on
-        // purpose rather than left to the unmapped-route default.
-        'GET /api/admin/reports/overview' => self::ADMIN_ONLY,
+        // The curated overview is treasury work too: takings, every single
+        // booking and how many members take part. The Getränkewart's product
+        // figures stay on the reports route below; statistics of their own are
+        // a later decision.
+        'GET /api/admin/reports/overview' => self::TREASURY,
         'GET /api/admin/reports/terminal-activity' => self::TREASURY,
         'GET /api/admin/reports/{reportType}' => self::EVERY_ROLE,
 

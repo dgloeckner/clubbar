@@ -1,4 +1,6 @@
 import { test, expect } from '../../fixtures/auth.fixture'
+import { seedReportSale } from '../../utils/reportSales'
+import { serverToday } from '../../utils/dates'
 
 const API_BASE = 'http://localhost:8080/api'
 
@@ -12,23 +14,55 @@ const API_BASE = 'http://localhost:8080/api'
  * nothing else, and the shape that comes back — which buckets, how many of
  * them, what the comparison period is — follows from that period alone.
  *
- * Isolation (Patterns 001, 003, 004): read-only, and every assertion is on
- * structure or on what the period implies, never on a count other workers'
- * sales could move.
+ * Isolation (Patterns 001, 003, 004): assertions are on structure, on what the
+ * period implies, or on a sale found by the unique product name this test gave
+ * it — never on a count other workers' sales could move.
  */
 
+type Totals = {
+  revenue_cents: number
+  transaction_count: number
+  unique_member_count: number
+  active_day_count: number
+}
+type Period = { date_from: string; date_to: string; days: number }
+type Timeline = { bucket: string; points: ({ start: string } & Totals)[] }
+type Names = Record<string, string> | null
 type Overview = {
-  period: { date_from: string; date_to: string; days: number }
-  previous_period: { date_from: string; date_to: string; days: number }
-  summary: Record<string, number>
-  previous_summary: Record<string, number>
-  timeline: { bucket: string; points: { start: string; revenue_cents: number; transaction_count: number }[] }
-  products: { total: number; top: { product_id: string | null; transaction_count: number; revenue_cents: number }[] }
+  period: Period
+  previous_period: Period
+  summary: Totals
+  previous_summary: Totals
+  timeline: Timeline
+  previous_timeline: Timeline
+  products: {
+    total: number
+    top: {
+      product_id: string | null
+      category_id: string | null
+      names: Names
+      transaction_count: number
+      revenue_cents: number
+    }[]
+  }
   categories: { category_id: string | null; transaction_count: number; revenue_cents: number }[]
   peak_hours: { weekday: number; hour: number; transaction_count: number }[]
+  days: { date: string; transaction_count: number; revenue_cents: number }[]
+  bookings: {
+    total: number
+    items: {
+      date: string
+      time: string
+      names: Names
+      volume_ml: number | null
+      category_id: string | null
+      amount_cents: number
+    }[]
+  }
+  members: { active: number; total: number; previous_active: number; new: number }
 }
 
-const TOTALS = ['revenue_cents', 'transaction_count', 'unique_member_count', 'active_day_count']
+const TOTALS: (keyof Totals)[] = ['revenue_cents', 'transaction_count', 'unique_member_count', 'active_day_count']
 
 test.describe('Reports overview API', () => {
   test('a month comes back whole: figures, comparison period and one point per day', async ({
@@ -47,9 +81,13 @@ test.describe('Reports overview API', () => {
       'summary',
       'previous_summary',
       'timeline',
+      'previous_timeline',
       'products',
       'categories',
       'peak_hours',
+      'days',
+      'bookings',
+      'members',
     ])
     expect(body.period).toEqual({ date_from: '2026-11-01', date_to: '2026-11-30', days: 30 })
     // The same number of days, ending the day before the period starts.
@@ -66,7 +104,25 @@ test.describe('Reports overview API', () => {
     expect(body.timeline.points[0].start).toBe('2026-11-01')
     expect(body.timeline.points[29].start).toBe('2026-11-30')
 
-    expect(body.products.top.length).toBeLessThanOrEqual(10)
+    // The month before, cut the same way.
+    expect(body.previous_timeline.bucket).toBe('day')
+    expect(body.previous_timeline.points).toHaveLength(30)
+    expect(body.previous_timeline.points[0].start).toBe('2026-10-02')
+
+    for (const day of body.days) {
+      expect(day.date >= '2026-11-01' && day.date <= '2026-11-30', day.date).toBe(true)
+      expect(day.transaction_count).toBeGreaterThan(0)
+    }
+
+    expect(body.bookings.items.length).toBeLessThanOrEqual(1000)
+    expect(body.bookings.total).toBe(body.summary.transaction_count)
+
+    expect(body.members.active).toBe(body.summary.unique_member_count)
+    expect(body.members.previous_active).toBe(body.previous_summary.unique_member_count)
+    expect(body.members.total).toBeGreaterThanOrEqual(body.members.active)
+    expect(body.members.new).toBeLessThanOrEqual(body.members.active)
+
+    expect(body.products.top.length).toBeLessThanOrEqual(20)
     expect(body.products.total).toBeGreaterThanOrEqual(body.products.top.length)
 
     const revenues = body.categories.map((category) => category.revenue_cents)
@@ -78,6 +134,39 @@ test.describe('Reports overview API', () => {
       expect(cell.hour).toBeGreaterThanOrEqual(0)
       expect(cell.hour).toBeLessThanOrEqual(23)
       expect(cell.transaction_count).toBeGreaterThan(0)
+    }
+  })
+
+  test('a sale from the till arrives as a booking, a day and a product, and never as a person', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+  }) => {
+    const sale = await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
+    const today = await serverToday(authenticatedRequest)
+
+    const response = await authenticatedRequest.get(
+      `${API_BASE}/admin/reports/overview?date_from=${today}&date_to=${today}`
+    )
+    expect(response.status()).toBe(200)
+    const text = await response.text()
+    const body: Overview = JSON.parse(text)
+
+    const booking = body.bookings.items.find((item) => item.names?.de === sale.productName)
+    expect(booking).toEqual({
+      date: today,
+      time: expect.stringMatching(/^([01]\d|2[0-3]):[0-5]\d$/),
+      names: { de: sale.productName, en: sale.productName },
+      volume_ml: 500,
+      category_id: sale.categoryId,
+      amount_cents: sale.amountCents,
+    })
+
+    expect(body.days.map((day) => day.date)).toEqual([today])
+    expect(body.members.active).toBeGreaterThan(0)
+
+    // Neither the buyer nor the id the journal would resolve to them.
+    for (const secret of [sale.memberId, sale.memberLastName, sale.transactionId]) {
+      expect(text).not.toContain(secret)
     }
   })
 

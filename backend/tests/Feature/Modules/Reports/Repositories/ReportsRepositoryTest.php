@@ -549,8 +549,8 @@ class ReportsRepositoryTest extends DatabaseTestCase
         $timeline = $this->repository->timeline($this->window(), 'day');
 
         $this->assertSame([
-            '2019-03-05' => ['revenue_cents' => 800, 'transaction_count' => 2],
-            '2019-03-08' => ['revenue_cents' => 200, 'transaction_count' => 1],
+            '2019-03-05' => self::point(800, 2, 1, 1),
+            '2019-03-08' => self::point(200, 1, 1, 1),
         ], $timeline);
     }
 
@@ -568,8 +568,8 @@ class ReportsRepositoryTest extends DatabaseTestCase
         $timeline = $this->repository->timeline($this->window(), 'week');
 
         $this->assertSame([
-            '2019-03-04' => ['revenue_cents' => 800, 'transaction_count' => 2],
-            '2019-03-11' => ['revenue_cents' => 200, 'transaction_count' => 1],
+            '2019-03-04' => self::point(800, 2, 1, 2),
+            '2019-03-11' => self::point(200, 1, 1, 1),
         ], $timeline);
     }
 
@@ -581,7 +581,21 @@ class ReportsRepositoryTest extends DatabaseTestCase
 
         $timeline = $this->repository->timeline($this->window(), 'month');
 
-        $this->assertSame(['2019-03-01' => ['revenue_cents' => 800, 'transaction_count' => 2]], $timeline);
+        $this->assertSame(['2019-03-01' => self::point(800, 2, 1, 2)], $timeline);
+    }
+
+    /** Two members on one evening, one of them again later: 3 sales, 2 members, 2 days. */
+    public function test_timeline_counts_members_and_days_once_per_bucket(): void
+    {
+        $anna = $this->createMember('Anna', 'Meier');
+        $ben = $this->createMember('Ben', 'Schulz');
+        $this->createTransaction($anna, 500, '2019-03-05 19:00:00');
+        $this->createTransaction($ben, 300, '2019-03-05 20:00:00');
+        $this->createTransaction($anna, 200, '2019-03-28 19:00:00');
+
+        $timeline = $this->repository->timeline($this->window(), 'month');
+
+        $this->assertSame(['2019-03-01' => self::point(1000, 3, 2, 2)], $timeline);
     }
 
     public function test_timeline_refuses_a_bucket_it_does_not_have(): void
@@ -605,6 +619,7 @@ class ReportsRepositoryTest extends DatabaseTestCase
 
         $this->assertSame([$water, $wine], array_column($products, 'product_id'));
         $this->assertSame(['de' => 'Wasser', 'en' => 'Wasser'], $products[0]['names']);
+        $this->assertSame($category, $products[0]['category_id']);
         $this->assertSame(500, $products[0]['volume_ml']);
         $this->assertSame(2, $products[0]['transaction_count']);
         $this->assertSame(200, $products[0]['revenue_cents']);
@@ -634,6 +649,7 @@ class ReportsRepositoryTest extends DatabaseTestCase
 
         $this->assertSame($gone, $products[0]['product_id']);
         $this->assertNull($products[0]['names']);
+        $this->assertNull($products[0]['category_id']);
     }
 
     public function test_categoryTotals_orders_by_what_each_category_took_in(): void
@@ -655,6 +671,32 @@ class ReportsRepositoryTest extends DatabaseTestCase
         $this->assertSame(2, $categories[1]['transaction_count']);
     }
 
+    /**
+     * A category keeps its place whatever it sold, so a chart can give it a
+     * colour that does not change with the period. Active ones come first: a
+     * club that has retired five categories still has colours for the two it uses.
+     */
+    public function test_categoryTotals_carries_a_position_that_does_not_depend_on_sales(): void
+    {
+        $member = $this->createMember();
+        $retired = $this->createCategory('Alt');
+        $first = $this->createCategory('Bier');
+        $second = $this->createCategory('Wein');
+        $age = $this->db->prepare('UPDATE categories SET created_at = ?, is_active = ? WHERE id = ?');
+        $age->execute(['2018-01-01 00:00:00', 0, $retired]);
+        $age->execute(['2018-01-02 00:00:00', 1, $first]);
+        $age->execute(['2018-01-03 00:00:00', 1, $second]);
+        foreach ([[$retired, 100], [$first, 200], [$second, 900]] as [$category, $cents]) {
+            $product = $this->createProduct($category, 'Ware', $cents);
+            $this->createTransaction($member, $cents, '2019-03-05 19:00:00', 'purchase', $product);
+        }
+
+        $positions = array_column($this->repository->categoryTotals($this->window()), 'position', 'category_id');
+
+        $this->assertLessThan($positions[$second], $positions[$first], 'the older one first, though it sold less');
+        $this->assertLessThan($positions[$retired], $positions[$second], 'the retired one after every active one');
+    }
+
     public function test_categoryTotals_folds_sales_with_no_resolvable_product_into_one_nameless_row(): void
     {
         $member = $this->createMember();
@@ -665,6 +707,7 @@ class ReportsRepositoryTest extends DatabaseTestCase
 
         $this->assertCount(1, $categories);
         $this->assertNull($categories[0]['category_id']);
+        $this->assertNull($categories[0]['position']);
         $this->assertNull($categories[0]['names']);
         $this->assertSame(800, $categories[0]['revenue_cents']);
     }
@@ -689,6 +732,99 @@ class ReportsRepositoryTest extends DatabaseTestCase
             ['weekday' => 2, 'hour' => 20, 'transaction_count' => 3],
             ['weekday' => 6, 'hour' => 0, 'transaction_count' => 1],
         ], $slots);
+    }
+
+    /**
+     * 23:30Z on Friday the 8th is Saturday in Berlin, so it joins Saturday's
+     * evening rather than opening a day of its own.
+     */
+    public function test_dayTotals_answers_each_club_day_that_sold(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 500, '2019-03-05 19:00:00');
+        $this->createTransaction($member, 100, '2019-03-08 23:30:00');
+        $this->createTransaction($member, 200, '2019-03-09 20:00:00');
+        $this->createTransaction($member, -300, '2019-03-12 20:00:00', 'payout');
+
+        $this->assertSame([
+            ['date' => '2019-03-05', 'transaction_count' => 1, 'revenue_cents' => 500],
+            ['date' => '2019-03-09', 'transaction_count' => 2, 'revenue_cents' => 300],
+        ], $this->repository->dayTotals($this->window()));
+    }
+
+    public function test_latestBookings_gives_each_purchase_its_club_time_product_and_amount(): void
+    {
+        $member = $this->createMember();
+        $category = $this->createCategory();
+        $beer = $this->createProduct($category, 'Bier', 350, 500);
+        $this->createTransaction($member, 350, '2019-03-05 19:05:00', 'purchase', $beer);
+        $this->createTransaction($member, 100, '2019-03-08 23:30:00', 'purchase', $this->generateUuid());
+        $this->createTransaction($member, -350, '2019-03-06 19:00:00', 'payout');
+
+        $this->assertSame([
+            [
+                'date' => '2019-03-09',
+                'time' => '00:30',
+                'names' => null,
+                'volume_ml' => null,
+                'category_id' => null,
+                'amount_cents' => 100,
+            ],
+            [
+                'date' => '2019-03-05',
+                'time' => '20:05',
+                'names' => ['de' => 'Bier', 'en' => 'Bier'],
+                'volume_ml' => 500,
+                'category_id' => $category,
+                'amount_cents' => 350,
+            ],
+        ], $this->repository->latestBookings($this->window(), 10), 'newest first, and no field that leads to a member');
+    }
+
+    public function test_latestBookings_keeps_the_newest_when_the_cap_bites(): void
+    {
+        $member = $this->createMember();
+        foreach (['2019-03-05', '2019-03-06', '2019-03-07'] as $day) {
+            $this->createTransaction($member, 100, "{$day} 19:00:00");
+        }
+
+        $this->assertSame(
+            ['2019-03-07', '2019-03-06'],
+            array_column($this->repository->latestBookings($this->window(), 2), 'date'),
+        );
+    }
+
+    public function test_countNewBuyers_counts_who_bought_now_and_not_before(): void
+    {
+        $regular = $this->createMember();
+        $newcomer = $this->createMember();
+        $lapsed = $this->createMember();
+        $paidOut = $this->createMember();
+        $this->createTransaction($regular, 100, '2019-02-10 19:00:00');
+        $this->createTransaction($lapsed, 100, '2019-02-11 19:00:00');
+        $this->createTransaction($paidOut, -100, '2019-02-12 19:00:00', 'payout');
+        $this->createTransaction($regular, 100, '2019-03-05 19:00:00');
+        $this->createTransaction($newcomer, 100, '2019-03-05 19:00:00');
+        $this->createTransaction($newcomer, 100, '2019-03-06 19:00:00');
+        $this->createTransaction($paidOut, 100, '2019-03-06 19:00:00');
+
+        $new = $this->repository->countNewBuyers(
+            $this->window(),
+            ReportFilters::fromRequest('2019-01-29', '2019-02-28'),
+        );
+
+        $this->assertSame(2, $new, 'the newcomer, and the member whose only earlier row was not a purchase');
+    }
+
+    /** @return array{revenue_cents: int, transaction_count: int, unique_member_count: int, active_day_count: int} */
+    private static function point(int $revenue, int $transactions, int $members, int $days): array
+    {
+        return [
+            'revenue_cents' => $revenue,
+            'transaction_count' => $transactions,
+            'unique_member_count' => $members,
+            'active_day_count' => $days,
+        ];
     }
 
     // ── Fixtures ────────────────────────────────────────────────────────────

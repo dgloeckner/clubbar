@@ -44,7 +44,10 @@ class ReportsOverviewHttpTest extends HttpTestCase
         $this->assertSame(200, $response->getStatusCode());
         $body = $this->decode($response);
         $this->assertSame(
-            ['period', 'previous_period', 'summary', 'previous_summary', 'timeline', 'products', 'categories', 'peak_hours'],
+            [
+                'period', 'previous_period', 'summary', 'previous_summary', 'timeline', 'previous_timeline',
+                'products', 'categories', 'peak_hours', 'days', 'bookings', 'members',
+            ],
             array_keys($body),
         );
         $this->assertSame(['date_from' => '2026-11-01', 'date_to' => '2026-11-30', 'days' => 30], $body['period']);
@@ -73,20 +76,26 @@ class ReportsOverviewHttpTest extends HttpTestCase
         }
     }
 
-    /**
-     * Closed until ADR-0044 carries a row for it: the two offices are refused
-     * by name rather than answered, and the refusal is the role one.
-     */
-    public function test_the_overview_is_not_yet_granted_to_the_two_offices(): void
+    /** The treasury's page (ADR-0044): the Kassenwart reads what the admin reads. */
+    public function test_the_kassenwart_reads_the_overview(): void
     {
-        foreach ([AdminRole::KASSENWART, AdminRole::GETRAENKEWART] as $role) {
-            $this->signInHolding($role);
+        $this->signInHolding(AdminRole::KASSENWART);
 
-            $response = $this->overview('date_from=2026-11-01&date_to=2026-11-30');
+        $this->assertSame(200, $this->overview('date_from=2026-11-01&date_to=2026-11-30')->getStatusCode());
+    }
 
-            $this->assertSame(403, $response->getStatusCode(), "{$role->value} must be refused");
-            $this->assertSame('insufficient_role', $this->decode($response)['error']);
-        }
+    /**
+     * The Getränkewart's own statistics are a later decision; until then the
+     * office is refused by name rather than answered.
+     */
+    public function test_the_getraenkewart_is_refused_by_role(): void
+    {
+        $this->signInHolding(AdminRole::GETRAENKEWART);
+
+        $response = $this->overview('date_from=2026-11-01&date_to=2026-11-30');
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('insufficient_role', $this->decode($response)['error']);
     }
 
     private function overview(string $query): \Psr\Http\Message\ResponseInterface
