@@ -45,16 +45,17 @@
  *
  * So each missing job gets its own notice, with its own heading, wording and
  * command — the backup one does not borrow the drain's "collections are
- * blocked", because nothing is. They share one container rather than stacking
- * two coloured bars: a fresh installation has neither job scheduled, which is
- * the common case in the hour after an install.
+ * blocked", because nothing is. Since #1098 each is one line with a control
+ * that shows its instructions, so a fresh installation — neither job
+ * scheduled, the common case in the hour after an install — costs two lines
+ * rather than a third of a phone screen.
  *
  * The backup half is `admin`-only and simply absent for any other office, so
  * the second notice cannot render for a Kassenwart — no role check of its own
  * is needed here, and adding one would put the rule in a second place.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getScheduler } from '../../api/generated/scheduler/scheduler'
 import type { SchedulerStatus } from '../../api/generated/model'
@@ -114,35 +115,45 @@ export function SchedulerBanner() {
   // server's answer to "who is asking", not a field that failed to load, so
   // it is also the honest signal that this reader cannot run the fix.
   const command = status.setup?.cli_command
-  const heading = {
-    fontWeight: theme.typography.fontWeight.semibold,
-    marginBottom: theme.spacing.xs,
-  }
   const commandStyle = {
     display: 'block' as const,
     marginTop: theme.spacing.sm,
     padding: `${theme.spacing.xs} ${theme.spacing.sm}`,
-    background: theme.colors.bg.secondary,
+    background: theme.colors.bg.input,
+    border: `1px solid ${theme.colors.border.light}`,
     borderRadius: theme.borderRadius.sm,
+    fontFamily: theme.typography.fontFamily.mono,
     // The point of printing it is that it can be selected and pasted
     // whole; a long document-root path must wrap rather than hide.
     wordBreak: 'break-all' as const,
   }
 
+  /*
+    One line per missing job (#1098): a short statement and a control that
+    shows today's instructions. Collapsed on every page load — the expanded
+    state is deliberately not remembered. The box lives inside the scrolling
+    content (MainLayout), so it scrolls away with the page.
+  */
   return (
     <div
       data-testid="scheduler-banner"
       style={{
-        background: badge.bg,
-        borderBottom: `1px solid ${badge.dot}`,
-        color: badge.text,
-        padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-        fontSize: theme.typography.fontSize.sm,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: theme.spacing.xs,
+        marginBottom: theme.spacing.md,
+        fontSize: '13px',
       }}
     >
       {drainMissing && (
-        <div data-testid="scheduler-banner-drain">
-          <div style={heading}>{t('scheduler.banner.title')}</div>
+        <SchedulerNotice
+          testId="scheduler-banner-drain"
+          summary={t('scheduler.banner.drainSummary')}
+          title={t('scheduler.banner.title')}
+          border={badge.dot}
+          background={badge.bg}
+          color={badge.text}
+        >
           <div data-testid="scheduler-banner-body">
             {command ? t('scheduler.banner.body', { minutes }) : t('scheduler.banner.bodyForOffice', { minutes })}
           </div>
@@ -156,24 +167,17 @@ export function SchedulerBanner() {
               {t('scheduler.banner.urlFallback', { url: status.setup.drain_url })}
             </div>
           )}
-        </div>
+        </SchedulerNotice>
       )}
       {backupMissing && (
-        <div
-          data-testid="scheduler-banner-backup"
-          style={
-            // Separated only when there is something to separate it from. Two
-            // notices run together read as one long paragraph about the drain.
-            drainMissing
-              ? {
-                  marginTop: theme.spacing.md,
-                  paddingTop: theme.spacing.md,
-                  borderTop: `1px solid ${badge.dot}`,
-                }
-              : undefined
-          }
+        <SchedulerNotice
+          testId="scheduler-banner-backup"
+          summary={t('scheduler.banner.backupSummary')}
+          title={t('scheduler.banner.backupTitle')}
+          border={badge.dot}
+          background={badge.bg}
+          color={badge.text}
         >
-          <div style={heading}>{t('scheduler.banner.backupTitle')}</div>
           <div data-testid="scheduler-banner-backup-body">{t('scheduler.banner.backupBody')}</div>
           {status.backup?.cli_command && (
             <code data-testid="scheduler-banner-backup-command" style={commandStyle}>
@@ -185,6 +189,80 @@ export function SchedulerBanner() {
               {t('scheduler.banner.backupUrlFallback', { url: status.backup.trigger_url })}
             </div>
           )}
+        </SchedulerNotice>
+      )}
+    </div>
+  )
+}
+
+interface SchedulerNoticeProps {
+  testId: string
+  summary: string
+  title: string
+  border: string
+  background: string
+  color: string
+  children: React.ReactNode
+}
+
+/**
+ * One missing job: a single line collapsed, the instructions below it when
+ * expanded. The heading keeps the warning colour; the instructions are in the
+ * normal text colour, because a paragraph in orange is hard to read.
+ */
+function SchedulerNotice({ testId, summary, title, border, background, color, children }: SchedulerNoticeProps) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const bodyId = useId()
+
+  return (
+    <div
+      data-testid={testId}
+      style={{
+        border: `1px solid ${border}`,
+        background,
+        borderRadius: theme.borderRadius.md,
+        padding: `6px ${theme.spacing.md}`,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', minHeight: '24px', lineHeight: '18px', color }}>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, alignSelf: 'center' }}>
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        {/* The toggle flows inline after the text, so a narrow screen wraps
+            the line once instead of squeezing the text beside a button. */}
+        <span data-testid={`${testId}-summary`} style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ fontWeight: open ? theme.typography.fontWeight.semibold : undefined, marginRight: '10px' }}>
+            {open ? title : summary}
+          </span>
+          <button
+            type="button"
+            data-testid={`${testId}-toggle`}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((v) => !v)}
+            style={{
+              display: 'inline',
+              background: 'transparent',
+              border: 'none',
+              padding: 0,
+              color: theme.colors.semantic.primary,
+              textDecoration: 'underline',
+              textUnderlineOffset: '2px',
+              font: 'inherit',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {open ? t('scheduler.banner.hideInstructions') : t('scheduler.banner.showInstructions')}
+          </button>
+        </span>
+      </div>
+      {open && (
+        <div id={bodyId} style={{ color: theme.colors.text.primary, padding: `${theme.spacing.xs} 0 ${theme.spacing.xs} 24px` }}>
+          {children}
         </div>
       )}
     </div>

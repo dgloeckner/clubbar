@@ -1567,7 +1567,11 @@
       "urlFallback": "No CLI cron? A scheduled URL fetch works too: {{url}} — with the secret from config.php in the X-Cron-Secret header.",
       "backupTitle": "The scheduled backup is missing",
       "backupBody": "Club Bar writes an encrypted archive of the database every night and puts it somewhere off this server. Backups are switched on, but the job has never run on this installation — so there is no backup. Add the following command to your hosting panel as a cron job, once a day at a quiet hour (0 3 * * *). Nothing is blocked by this, which is exactly why nothing else will remind you.",
-      "backupUrlFallback": "No CLI cron here either? A scheduled URL fetch works: {{url}} — with the same secret in the X-Cron-Secret header."
+      "backupUrlFallback": "No CLI cron here either? A scheduled URL fetch works: {{url}} — with the same secret in the X-Cron-Secret header.",
+      "drainSummary": "Scheduled mail not set up — settlements blocked until it is.",
+      "backupSummary": "Nightly backup not set up.",
+      "showInstructions": "Show instructions",
+      "hideInstructions": "Hide instructions"
     }
   },
   "notifications": {

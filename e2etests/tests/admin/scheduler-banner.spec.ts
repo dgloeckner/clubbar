@@ -40,44 +40,45 @@ function officeStatusBody(verified: boolean) {
   return { verified, setup: { recommended_interval_minutes: 15 } }
 }
 
+const CLI_COMMAND = 'php /srv/htdocs/backend/bin/cron.php'
+
+const BACKUP_COMMAND = 'php /srv/htdocs/backend/bin/backup.php'
+
+/**
+ * The backup half (#693). `backup` absent means either "this reader is not
+ * the operator" or "no backup module was wired", and both must read as
+ * nothing to say — which is what keeps every fixture below that omits it
+ * valid unchanged.
+ */
+function backupBody(configured: boolean, verified: boolean) {
+  return {
+    configured,
+    verified,
+    cli_command: BACKUP_COMMAND,
+    trigger_url: null,
+  }
+}
+
+function statusBody(verified: boolean, backup?: ReturnType<typeof backupBody>) {
+  return {
+    verified,
+    last_run_at: verified ? '2026-08-14T09:15:00Z' : null,
+    source: verified ? 'cli' : null,
+    last_sent: 0,
+    last_failed: 0,
+    php_version: verified ? '8.3.33' : null,
+    missing_extensions: verified ? [] : null,
+    setup: {
+      cli_command: CLI_COMMAND,
+      drain_url: null,
+      recommended_interval_minutes: 15,
+    },
+    ...(backup ? { backup } : {}),
+  }
+}
+
+
 test.describe('Scheduler banner', () => {
-  const CLI_COMMAND = 'php /srv/htdocs/backend/bin/cron.php'
-
-  const BACKUP_COMMAND = 'php /srv/htdocs/backend/bin/backup.php'
-
-  /**
-   * The backup half (#693). `backup` absent means either "this reader is not
-   * the operator" or "no backup module was wired", and both must read as
-   * nothing to say — which is what keeps every fixture below that omits it
-   * valid unchanged.
-   */
-  function backupBody(configured: boolean, verified: boolean) {
-    return {
-      configured,
-      verified,
-      cli_command: BACKUP_COMMAND,
-      trigger_url: null,
-    }
-  }
-
-  function statusBody(verified: boolean, backup?: ReturnType<typeof backupBody>) {
-    return {
-      verified,
-      last_run_at: verified ? '2026-08-14T09:15:00Z' : null,
-      source: verified ? 'cli' : null,
-      last_sent: 0,
-      last_failed: 0,
-      php_version: verified ? '8.3.33' : null,
-      missing_extensions: verified ? [] : null,
-      setup: {
-        cli_command: CLI_COMMAND,
-        drain_url: null,
-        recommended_interval_minutes: 15,
-      },
-      ...(backup ? { backup } : {}),
-    }
-  }
-
   test('appears with the setup command while no run has been observed', async ({ page }) => {
     await page.route('**/api/admin/scheduler', (route) =>
       route.fulfill({ json: statusBody(false) }),
@@ -87,6 +88,15 @@ test.describe('Scheduler banner', () => {
 
     const banner = page.getByTestId('scheduler-banner')
     await expect(banner).toBeVisible()
+    // Collapsed to one line on every page load (#1098): the command is one
+    // click away, not on screen.
+    await expect(page.getByTestId('scheduler-banner-command')).toBeHidden()
+    const toggle = page.getByTestId('scheduler-banner-drain-toggle')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // Keyboard reaches it as well as a click.
+    await toggle.focus()
+    await page.keyboard.press('Enter')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     // A warning without the command names a problem the reader cannot act on,
     // so the command is the assertion — not the presence of a coloured box.
     await expect(page.getByTestId('scheduler-banner-command')).toHaveText(CLI_COMMAND)
@@ -119,6 +129,7 @@ test.describe('Scheduler banner', () => {
     await page.goto('/members')
 
     await expect(page.getByTestId('scheduler-banner')).toBeVisible()
+    await page.getByTestId('scheduler-banner-backup-toggle').click()
     await expect(page.getByTestId('scheduler-banner-backup-command')).toHaveText(BACKUP_COMMAND)
     // And it does not borrow the drain's "collections are blocked": nothing is.
     await expect(page.getByTestId('scheduler-banner-drain')).toBeHidden()
@@ -126,7 +137,7 @@ test.describe('Scheduler banner', () => {
 
   /**
    * Both missing is the common case in the hour after an install, and it gets
-   * one box with two notices rather than two stacked coloured bars.
+   * one box with two one-line notices (#1098), each opening on its own.
    */
   test('carries both notices in one box when neither job has run', async ({ page }) => {
     await page.route('**/api/admin/scheduler', (route) =>
@@ -136,6 +147,8 @@ test.describe('Scheduler banner', () => {
     await page.goto('/members')
 
     await expect(page.getByTestId('scheduler-banner')).toHaveCount(1)
+    await page.getByTestId('scheduler-banner-drain-toggle').click()
+    await page.getByTestId('scheduler-banner-backup-toggle').click()
     await expect(page.getByTestId('scheduler-banner-command')).toHaveText(CLI_COMMAND)
     await expect(page.getByTestId('scheduler-banner-backup-command')).toHaveText(BACKUP_COMMAND)
   })
@@ -216,6 +229,7 @@ test.describe('Scheduler banner per office', () => {
     await signInAndEnroll(loginPage, page, email, password)
 
     await expect(page.getByTestId('scheduler-banner')).toBeVisible()
+    await page.getByTestId('scheduler-banner-drain-toggle').click()
     // No command: printing this installation's document root to a club office
     // is exactly what the payload split exists to prevent.
     await expect(page.getByTestId('scheduler-banner-command')).toBeHidden()
@@ -254,4 +268,43 @@ test.describe('Scheduler banner per office', () => {
 
     expect(asked, 'a request whose only possible outcome is 403 must never be made').toBe(0)
   })
+})
+
+/**
+ * Size and position (#1098): one line at 1280 px, at most two at 390 px, and
+ * inside the scrolling content rather than pinned above it.
+ */
+test.describe('Scheduler notice — one line, scrolling with the page', () => {
+  for (const [width, height, maxLines] of [
+    [1280, 800, 1],
+    [390, 844, 2],
+  ] as const) {
+    test(`is at most ${maxLines} line(s) per notice and scrolls away at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.route('**/api/admin/scheduler', (route) =>
+        route.fulfill({ json: statusBody(false, backupBody(true, false)) }),
+      )
+      await page.goto('/members')
+      const summary = page.getByTestId('scheduler-banner-drain-summary')
+      await expect(summary).toBeVisible()
+
+      const lines = await summary.evaluate((el) => {
+        // The line box height is fixed (18px) on the notice row.
+        const lineHeight = parseFloat(getComputedStyle(el).lineHeight)
+        return Math.round(el.getBoundingClientRect().height / lineHeight)
+      })
+      expect(lines).toBeLessThanOrEqual(maxLines)
+
+      // It lives in the scroller: scrolling <main> moves it. Wait for the list,
+      // so there is something to scroll.
+      await expect
+        .poll(() => page.locator('main').evaluate((m) => m.scrollHeight - m.clientHeight))
+        .toBeGreaterThan(200)
+      const before = (await page.getByTestId('scheduler-banner').boundingBox())!.y
+      await page.locator('main').evaluate((m) => m.scrollTo(0, 200))
+      await expect
+        .poll(async () => (await page.getByTestId('scheduler-banner').boundingBox())?.y ?? before)
+        .toBeLessThan(before)
+    })
+  }
 })

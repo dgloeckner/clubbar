@@ -1567,7 +1567,11 @@
       "urlFallback": "Ohne CLI-Cron geht es auch per URL-Abruf: {{url}} — mit dem Secret aus config.php im Header X-Cron-Secret.",
       "backupTitle": "Geplante Datensicherung fehlt",
       "backupBody": "Club Bar schreibt jede Nacht ein verschlüsseltes Archiv der Datenbank und legt es außerhalb dieses Servers ab. Die Sicherung ist eingeschaltet, lief auf dieser Installation aber noch nie — es gibt also keine Sicherung. Trage den folgenden Befehl im Hosting-Panel als Cronjob ein, einmal täglich zu einer ruhigen Stunde (0 3 * * *). Es wird dadurch nichts gesperrt — und genau deshalb erinnert dich sonst nichts daran.",
-      "backupUrlFallback": "Auch hier geht es ohne CLI-Cron per URL-Abruf: {{url}} — mit demselben Secret im Header X-Cron-Secret."
+      "backupUrlFallback": "Auch hier geht es ohne CLI-Cron per URL-Abruf: {{url}} — mit demselben Secret im Header X-Cron-Secret.",
+      "drainSummary": "Mailversand nicht eingerichtet — Einzüge bis dahin gesperrt.",
+      "backupSummary": "Nächtliche Datensicherung nicht eingerichtet.",
+      "showInstructions": "Anleitung anzeigen",
+      "hideInstructions": "Anleitung ausblenden"
     }
   },
   "notifications": {
