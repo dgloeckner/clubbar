@@ -5,7 +5,7 @@
  * - Bottom tab bar navigation (replaces desktop top nav)
  * - Mobile card views (replace desktop tables)
  * - MobileToolbar with search, sort dropdown, and collapsible filters
- * - Reports page (tab bar and filter bar)
+ * - Reports page (its views are in reports-mobile.spec.ts)
  * - Footer hidden on mobile
  *
  * Implements E2E Testing Patterns:

@@ -12,6 +12,7 @@ import { settlementFactory as buildSettlementFactory, SettlementFactory } from "
 import { ProfilePage } from "../pages/ProfilePage";
 import { MainLayoutPage } from "../pages/MainLayoutPage";
 import { ProductsPage } from "../pages/ProductsPage";
+import { ReportsPage } from "../pages/ReportsPage";
 
 const API_BASE = "http://localhost:8080/api";
 // Same path auth.setup.ts writes its storageState to (see tests/auth.setup.ts).
@@ -85,6 +86,7 @@ interface AuthFixtures {
   profilePage: ProfilePage;
   mainLayoutPage: MainLayoutPage;
   productsPage: ProductsPage;
+  reportsPage: ReportsPage;
 }
 
 interface AuthWorkerFixtures {
@@ -443,6 +445,9 @@ export const test = base.extend<AuthFixtures, AuthWorkerFixtures>({
 
   productsPage: async ({ page }, use) => {
     await use(new ProductsPage(page));
+  },
+  reportsPage: async ({ page }, use) => {
+    await use(new ReportsPage(page));
   },
 });
 

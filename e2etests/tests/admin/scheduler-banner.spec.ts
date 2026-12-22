@@ -263,7 +263,7 @@ test.describe('Scheduler banner per office', () => {
 
     // A navigation too: the banner re-reads on every mount, so one page proves
     // less than two.
-    await page.goto('/reports')
+    await page.goto('/profile')
     await expect(page.getByTestId('scheduler-banner')).toBeHidden()
 
     expect(asked, 'a request whose only possible outcome is 403 must never be made').toBe(0)

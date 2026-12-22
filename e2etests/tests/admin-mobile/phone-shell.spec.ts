@@ -134,12 +134,11 @@ test.describe('Phone shell', () => {
       await layout.openMoreSheet()
       expect(await layout.getMoreSheetEntryTestIds()).toEqual([
         'more-sheet-products',
-        'tab-reports',
         'tab-profile',
         'more-sheet-logout',
       ])
-      // No "System" over an empty space.
-      expect(await layout.getMoreSheetGroupTestIds()).toEqual(['more-sheet-group-master-data', 'more-sheet-group-cash'])
+      // No "Cash" and no "System" over an empty space.
+      expect(await layout.getMoreSheetGroupTestIds()).toEqual(['more-sheet-group-master-data'])
       await layout.pressEscape()
       await layout.expectMoreSheetClosed()
 

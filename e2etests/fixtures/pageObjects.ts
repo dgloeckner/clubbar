@@ -19,7 +19,7 @@
  */
 
 import { test as base, Page } from '@playwright/test'
-import { LoginPage, MembersPage, ProductsPage, SettlementsPage, CategoriesPage, JournalPage, SettingsPage, AuditLogPage, DashboardPage } from '../pages'
+import { LoginPage, MembersPage, ProductsPage, SettlementsPage, CategoriesPage, JournalPage, SettingsPage, AuditLogPage, DashboardPage, ReportsPage } from '../pages'
 import { ProfilePage } from '../pages/ProfilePage'
 import { ExcludedFromCollectionPage } from '../pages/ExcludedFromCollectionPage'
 
@@ -42,6 +42,7 @@ interface PageObjectFixtures {
   authenticatedProfilePage: ProfilePage
   authenticatedDashboardPage: DashboardPage
   authenticatedExcludedPage: ExcludedFromCollectionPage
+  reportsPage: ReportsPage
 }
 
 /**
@@ -317,6 +318,15 @@ const authenticatedExcludedPageFixture = async (
 }
 
 /**
+ * Fixture: reportsPage
+ * Provides the reports page (UC-A50) without opening it: a test seeds its sale
+ * first, or signs in as another office, and then calls `goto()`.
+ */
+const reportsPageFixture = async ({ page }: { page: Page }, use: (value: ReportsPage) => Promise<void>) => {
+  await use(new ReportsPage(page))
+}
+
+/**
  * Extend base test with custom fixtures
  */
 export const test = base.extend<PageObjectFixtures>({
@@ -338,6 +348,7 @@ export const test = base.extend<PageObjectFixtures>({
   authenticatedProfilePage: authenticatedProfilePageFixture,
   authenticatedDashboardPage: authenticatedDashboardPageFixture,
   authenticatedExcludedPage: authenticatedExcludedPageFixture,
+  reportsPage: reportsPageFixture,
 })
 
 // Re-export expect for convenience
