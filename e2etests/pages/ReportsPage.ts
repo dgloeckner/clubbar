@@ -54,35 +54,63 @@ export class ReportsPage extends BasePage {
 
   /**
    * Answers every overview request with the backend's real figures, except
-   * that the records are said to begin on `recordsSince` — or, with null, to
-   * cover the period before. Which of the two the shared database holds
-   * depends on what other runs left in it; the coverage rule itself is the
-   * API suite's to prove.
+   * that the records are said to begin with the timeline bucket numbered
+   * `firstRecordedBucket` — or, with null, to cover the period before. Which
+   * of the two the shared database holds depends on what other runs left in
+   * it; the coverage rule itself is the API suite's to prove. Counting in
+   * buckets rather than naming a date keeps the test true whatever today is.
    */
-  async coverPreviousPeriod(recordsSince: string | null) {
+  async coverPreviousPeriod(firstRecordedBucket: number | null) {
     await this.page.route('**/reports/overview*', async (route) => {
       const response = await route.fetch()
       const json = await response.json()
       json.comparison =
-        recordsSince === null
+        firstRecordedBucket === null
           ? { available: true, records_since: json.previous_period.date_from }
-          : { available: false, records_since: recordsSince }
+          : { available: false, records_since: json.timeline.points[firstRecordedBucket].start }
+      this.recordsSince = json.comparison.records_since
       await route.fulfill({ response, json })
     })
   }
 
+  private recordsSince = ''
+
+  /** The day the records were last said to begin, as the page prints it in either language. */
+  private recordsSinceText(): RegExp {
+    const [year, month, day] = this.recordsSince.split('-')
+    return new RegExp(`${day}\\.${month}\\.${year}|${month}/${day}/${year}`)
+  }
+
   /** Every figure says there is nothing to compare with, and why — none claims a change. */
-  async expectNoComparison(recordsSince: RegExp) {
+  async expectNoComparison() {
+    const since = this.recordsSinceText()
     for (const kpi of ['revenue', 'bookings', 'members', 'days']) {
       const tile = this.page.getByTestId(`report-kpi-${kpi}`)
       await expect(this.page.getByTestId(`report-kpi-${kpi}-delta`), kpi).toHaveText(/kein Vergleich|no comparison/)
-      await expect(tile, kpi).toContainText(recordsSince)
+      await expect(tile, kpi).toContainText(since)
       await expect(tile, kpi).not.toContainText(/▲|▼|Zeitraum davor|period before/)
     }
-    await expect(this.page.getByTestId('report-race-no-comparison')).toContainText(recordsSince)
+    await expect(this.page.getByTestId('report-race-no-comparison')).toContainText(since)
     await expect(this.page.getByTestId('report-race-lead')).toBeHidden()
-    await expect(this.page.getByTestId('report-participation-no-comparison')).toContainText(recordsSince)
+    await expect(this.page.getByTestId('report-participation-no-comparison')).toContainText(since)
     await expect(this.page.getByTestId('report-participation-new')).toBeHidden()
+  }
+
+  /** The months before the records begin are drawn apart, in every timeline. */
+  async expectUnrecordedMonthsSetApart() {
+    await expect(this.page.getByTestId('report-spark-unrecorded')).toHaveCount(4)
+    await expect(this.page.getByTestId('report-race-unrecorded')).toBeVisible()
+  }
+
+  async expectNothingSetApart() {
+    await expect(this.page.getByTestId('report-spark-unrecorded')).toHaveCount(0)
+    await expect(this.page.getByTestId('report-race-unrecorded')).toHaveCount(0)
+  }
+
+  /** Points at the race's first month. */
+  async pointAtRaceStart() {
+    await this.race().scrollIntoViewIfNeeded()
+    await this.race().hover({ position: { x: 2, y: 40 } })
   }
 
   async expectComparison() {

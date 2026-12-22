@@ -12,6 +12,7 @@ import {
   type Point,
 } from '../../utils/chartScales'
 import { theme } from '../../styles/design-system'
+import { unrecordedBuckets } from '../../utils/reportViews'
 import { TipRow, TipTitle } from './ChartTooltip'
 import { useChartTooltip } from './chartTooltipContext'
 import { ReportCard } from './ReportCard'
@@ -48,7 +49,24 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom
   const x = (i: number) => MARGIN.left + (last === 0 ? plotWidth / 2 : (i / last) * plotWidth)
   const y = (cents: number) => MARGIN.top + plotHeight - (cents / max) * plotHeight
-  const line = smoothPath(current.map((cents, i): Point => [x(i), y(cents)]))
+  // Months before the records begin sit in a grey band with a dashed line:
+  // their zero was never measured, and a coloured flat line reads as a quiet
+  // spring. The coloured line and its area start where the records do.
+  const unrecorded = unrecordedBuckets(
+    points.map((p) => p.start),
+    overview.comparison.records_since
+  )
+  const firstRecorded = Math.min(unrecorded, points.length)
+  const currentPoints = current.map((cents, i): Point => [x(i), y(cents)])
+  const recordedPoints = currentPoints.slice(firstRecorded)
+  const line = smoothPath(recordedPoints)
+  const unrecordedLine = unrecorded > 0 ? smoothPath(currentPoints.slice(0, unrecorded + 1)) : null
+  const bandEnd =
+    unrecorded === 0
+      ? MARGIN.left
+      : unrecorded >= points.length
+        ? width - MARGIN.right
+        : (x(unrecorded - 1) + x(unrecorded)) / 2
 
   const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${labels.price(Math.abs(cents))}`
   const lead = before ? current[last] - before[last] : null
@@ -63,11 +81,21 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
     tooltip(() => (
       <>
         <TipTitle>{t('reports.race.until', { month: labels.monthYear(points[i].start) })}</TipTitle>
-        <TipRow label={t('reports.thisPeriod')} value={labels.price(current[i])} color={chartColors.current} />
-        {before && (
+        {i < unrecorded ? (
+          <TipRow label={t('reports.unrecorded')} value="—" color={chartColors.unrecorded} />
+        ) : (
           <>
-            <TipRow label={t('reports.previousPeriod')} value={labels.price(before[i])} color={chartColors.previous} />
-            <TipRow label={t('reports.race.lead')} value={signed(current[i] - before[i])} />
+            <TipRow label={t('reports.thisPeriod')} value={labels.price(current[i])} color={chartColors.current} />
+            {before && (
+              <>
+                <TipRow
+                  label={t('reports.previousPeriod')}
+                  value={labels.price(before[i])}
+                  color={chartColors.previous}
+                />
+                <TipRow label={t('reports.race.lead')} value={signed(current[i] - before[i])} />
+              </>
+            )}
           </>
         )}
       </>
@@ -147,6 +175,29 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
                 </g>
               )
             })}
+            {unrecorded > 0 && (
+              <g data-testid="report-race-unrecorded">
+                <rect
+                  x={MARGIN.left}
+                  y={MARGIN.top}
+                  width={Math.max(0, bandEnd - MARGIN.left)}
+                  height={plotHeight}
+                  fill={chartColors.unrecordedBand}
+                />
+                {bandEnd - MARGIN.left > 110 && (
+                  <text className="rpt-axis" x={(MARGIN.left + bandEnd) / 2} y={MARGIN.top + 16} textAnchor="middle">
+                    {t('reports.unrecorded')}
+                  </text>
+                )}
+                <path
+                  d={unrecordedLine ?? ''}
+                  fill="none"
+                  stroke={chartColors.unrecorded}
+                  strokeWidth="1.5"
+                  strokeDasharray="3 4"
+                />
+              </g>
+            )}
             {points.map(
               (point, i) =>
                 showsMonthLabel(i, points.length, width) && (
@@ -167,7 +218,7 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
               />
             )}
             <path
-              d={`${line}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
+              d={`${line}L${x(last)},${y(0)}L${x(firstRecorded)},${y(0)}Z`}
               fill={`url(#${id}area)`}
               style={{ animation: 'rpt-fade 1.1s .7s both' }}
             />
@@ -177,7 +228,7 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
               pathLength={1}
               fill="none"
               // A flat line has no height for a gradient to be measured in.
-              stroke={current[last] === current[0] ? chartColors.current : `url(#${id}line)`}
+              stroke={current[last] === current[firstRecorded] ? chartColors.current : `url(#${id}line)`}
               strokeWidth="3"
               style={{ filter: `drop-shadow(0 0 8px ${chartColors.glow})` }}
             />
@@ -216,7 +267,7 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
                   cx={x(hovered)}
                   cy={y(current[hovered])}
                   r="5"
-                  fill={chartColors.current}
+                  fill={hovered < unrecorded ? chartColors.unrecorded : chartColors.current}
                   stroke={theme.colors.bg.card}
                   strokeWidth="2"
                 />

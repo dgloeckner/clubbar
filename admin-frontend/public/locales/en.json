@@ -1351,6 +1351,7 @@
     "noComparison": "no comparison",
     "recordsSince": "records only since {{date}}",
     "noRecordsBefore": "no records for the period before",
+    "unrecorded": "not recorded",
     "thisPeriod": "This period",
     "previousPeriod": "Period before",
     "ofTotal": "of {{total}}",

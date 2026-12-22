@@ -56,6 +56,12 @@ In this order:
   figures say "no comparison — records only since …" instead of a change, the
   revenue race draws no previous line and no lead, and participation names
   neither the count before nor newcomers
+- **Unrecorded months are set apart.** Within the period, a month (week, day)
+  that ends before the earliest transaction is drawn grey and dashed in the
+  figures' lines and in a grey band in the revenue race, whose tooltip says
+  "not recorded" instead of "0 €". Its zero was never measured and must not
+  read as a quiet month. The month in which the records begin counts as
+  recorded
 - **No names.** The page never shows, and its response never carries, a member's
   name or id, nor a transaction id
   ([ADR-0029](../../adr/0029-two-tier-retention-and-erasure.md))
@@ -100,6 +106,8 @@ The page says why, in the reader's language, and offers to try again.
 - A failed load is shown and can be repeated
 - A period whose predecessor lies (even partly) before the first transaction
   is not compared; one whose predecessor starts on or after that day is
+- The months before the first transaction are set apart in every timeline,
+  and pointing at one says it was not recorded
 - On a phone: one column, no sideways scrolling, the calendar opened on the newest weeks
 
 ## Related

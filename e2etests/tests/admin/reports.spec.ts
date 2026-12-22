@@ -76,26 +76,35 @@ test.describe('Reports page', () => {
 
     await reportsPage.goto()
     await reportsPage.expectComparison()
+    await reportsPage.expectNothingSetApart()
     await reportsPage.pointAtRace()
     await reportsPage.expectTooltip(/Dieser Zeitraum|This period/, /Zeitraum davor|Period before/i, '€')
   })
 
-  test('before the records begin, no figure claims a change against the period before', async ({
+  test('before the records begin, no figure claims a change and those months are set apart', async ({
     authenticatedRequest,
     authenticatedTerminalRequest,
     reportsPage,
   }) => {
     await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
-    await reportsPage.coverPreviousPeriod('2026-03-14')
+    // The records begin with the third month of the twelve shown.
+    await reportsPage.coverPreviousPeriod(2)
 
     await reportsPage.goto()
     await reportsPage.expectAllViews()
     // The figures still stand; only the change against an unrecorded period is gone.
-    await reportsPage.expectNoComparison(/14[./]03[./]2026|03[./]14[./]2026/)
+    await reportsPage.expectNoComparison()
+    await reportsPage.expectUnrecordedMonthsSetApart()
 
+    // A month nobody recorded says so, rather than "0 €".
+    await reportsPage.pointAtRaceStart()
+    await reportsPage.expectTooltip(/nicht aufgezeichnet|not recorded/)
+    expect(await reportsPage.tooltipText()).not.toMatch(/Dieser Zeitraum|This period|Zeitraum davor|Period before/i)
+
+    // The newest month is recorded and reads as such, without a comparison.
     await reportsPage.pointAtRace()
     await reportsPage.expectTooltip(/Dieser Zeitraum|This period/, '€')
-    expect(await reportsPage.tooltipText()).not.toMatch(/Zeitraum davor|Period before|Vorsprung|Lead/i)
+    expect(await reportsPage.tooltipText()).not.toMatch(/Zeitraum davor|Period before|Vorsprung|Lead|nicht aufgezeichnet/i)
   })
 
   test('a failed load says so and can be repeated', async ({ page, reportsPage }) => {

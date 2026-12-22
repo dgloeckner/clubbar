@@ -173,3 +173,19 @@ export function participationDots(active: number, total: number): { dots: number
     membersPerDot,
   }
 }
+
+/**
+ * How many timeline buckets lie wholly before the records begin, which is the
+ * index of the first bucket that holds any recorded day.
+ *
+ * A bucket before the first transaction carries a zero that nobody measured:
+ * drawn like the others it reads as a quiet month. The bucket in which the
+ * records begin counts as recorded — part of it is. With no records at all
+ * every bucket is unrecorded.
+ */
+export function unrecordedBuckets(starts: readonly string[], recordsSince: string | null | undefined): number {
+  if (!recordsSince) return starts.length
+  let count = 0
+  while (count < starts.length - 1 && starts[count + 1] <= recordsSince) count++
+  return count
+}

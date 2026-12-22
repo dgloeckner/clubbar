@@ -17,6 +17,9 @@ export const chartColors = {
   /** The period before: present, and out of the way. */
   previous: theme.colors.text.secondary,
   grid: withAlpha(theme.colors.text.secondary, 0.13),
+  /** Months before the records begin: drawn, so the axis stays whole, and plainly not measured. */
+  unrecorded: withAlpha(theme.colors.text.secondary, 0.5),
+  unrecordedBand: withAlpha(theme.colors.text.secondary, 0.07),
   onBright: '#06121f',
   onDark: '#e2e8f0',
   kpi: {

@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReportsOverview } from '../../api/generated/model'
 import { smoothPath, type Point } from '../../utils/chartScales'
+import { unrecordedBuckets } from '../../utils/reportViews'
 import { CountUp } from './CountUp'
 import { chartColors } from './reportTheme'
 import { useElementWidth } from './useElementWidth'
@@ -20,6 +21,8 @@ interface KpiTileProps {
   format: (value: number) => string
   suffix?: string
   series: number[]
+  /** How many of the series' buckets lie wholly before the records begin. */
+  unrecorded: number
   colors: readonly [deep: string, bright: string]
   delayMs: number
 }
@@ -33,6 +36,7 @@ function KpiTile({
   format,
   suffix,
   series,
+  unrecorded,
   colors,
   delayMs,
 }: KpiTileProps) {
@@ -59,14 +63,22 @@ function KpiTile({
         </span>
         <span className="rpt-vs">{change === null ? noComparison : t('reports.vsPrevious')}</span>
       </div>
-      <Sparkline series={series} colors={colors} />
+      <Sparkline series={series} unrecorded={unrecorded} colors={colors} />
     </div>
   )
 }
 
 const SPARK_HEIGHT = 46
 
-function Sparkline({ series, colors: [deep, bright] }: { series: number[]; colors: readonly [string, string] }) {
+function Sparkline({
+  series,
+  unrecorded,
+  colors: [deep, bright],
+}: {
+  series: number[]
+  unrecorded: number
+  colors: readonly [string, string]
+}) {
   const [ref, width] = useElementWidth()
   const gradient = useId()
   const max = Math.max(...series, 1)
@@ -74,7 +86,13 @@ function Sparkline({ series, colors: [deep, bright] }: { series: number[]; color
     (i / Math.max(1, series.length - 1)) * width,
     SPARK_HEIGHT - 4 - (value / max) * (SPARK_HEIGHT - 12),
   ])
-  const line = smoothPath(points)
+  // The buckets before the records begin are drawn grey and dashed, up to the
+  // first recorded one so the two lines meet; the colour starts where the
+  // records do. Their zero is no quiet month, and must not look like one.
+  const recorded = points.slice(Math.min(unrecorded, points.length))
+  const line = smoothPath(recorded)
+  const before = unrecorded > 0 ? smoothPath(points.slice(0, unrecorded + 1)) : null
+  const from = recorded.length > 0 ? recorded[0][0] : width
 
   return (
     <div className="rpt-spark" ref={ref}>
@@ -86,20 +104,35 @@ function Sparkline({ series, colors: [deep, bright] }: { series: number[]; color
               <stop offset="1" stopColor={deep} stopOpacity="0" />
             </linearGradient>
           </defs>
-          <path
-            d={`${line}L${width},${SPARK_HEIGHT}L0,${SPARK_HEIGHT}Z`}
-            fill={`url(#${gradient})`}
-            style={{ animation: 'rpt-fade 1s .3s both' }}
-          />
-          <path
-            className="rpt-line"
-            d={line}
-            pathLength={1}
-            fill="none"
-            stroke={bright}
-            strokeWidth="2"
-            style={{ animationDuration: '1.2s', animationDelay: '.15s', filter: `drop-shadow(0 0 5px ${bright})` }}
-          />
+          {before && (
+            <path
+              data-testid="report-spark-unrecorded"
+              d={before}
+              fill="none"
+              stroke={chartColors.unrecorded}
+              strokeWidth="1.5"
+              strokeDasharray="3 4"
+              style={{ animation: 'rpt-fade 1s .3s both' }}
+            />
+          )}
+          {recorded.length > 0 && (
+            <>
+              <path
+                d={`${line}L${width},${SPARK_HEIGHT}L${from},${SPARK_HEIGHT}Z`}
+                fill={`url(#${gradient})`}
+                style={{ animation: 'rpt-fade 1s .3s both' }}
+              />
+              <path
+                className="rpt-line"
+                d={line}
+                pathLength={1}
+                fill="none"
+                stroke={bright}
+                strokeWidth="2"
+                style={{ animationDuration: '1.2s', animationDelay: '.15s', filter: `drop-shadow(0 0 5px ${bright})` }}
+              />
+            </>
+          )}
         </svg>
       )}
     </div>
@@ -115,6 +148,10 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
   // one, and a change against it would be a gain the club never made.
   const compared = comparison.available
   const noComparison = labels.noComparison(comparison.records_since)
+  const unrecorded = unrecordedBuckets(
+    points.map((p) => p.start),
+    comparison.records_since
+  )
 
   return (
     <div className="rpt-kpis" data-testid="report-kpis">
@@ -126,6 +163,7 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         noComparison={noComparison}
         format={labels.price}
         series={points.map((p) => p.revenue_cents)}
+        unrecorded={unrecorded}
         colors={chartColors.kpi.revenue}
         delayMs={0}
       />
@@ -137,6 +175,7 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         noComparison={noComparison}
         format={labels.count}
         series={points.map((p) => p.transaction_count)}
+        unrecorded={unrecorded}
         colors={chartColors.kpi.bookings}
         delayMs={70}
       />
@@ -149,6 +188,7 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         format={labels.count}
         suffix={t('reports.ofTotal', { total: labels.count(members.total) })}
         series={points.map((p) => p.unique_member_count)}
+        unrecorded={unrecorded}
         colors={chartColors.kpi.members}
         delayMs={140}
       />
@@ -160,6 +200,7 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         noComparison={noComparison}
         format={labels.count}
         series={points.map((p) => p.active_day_count)}
+        unrecorded={unrecorded}
         colors={chartColors.kpi.days}
         delayMs={210}
       />

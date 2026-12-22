@@ -1351,6 +1351,7 @@
     "noComparison": "kein Vergleich",
     "recordsSince": "Aufzeichnungen erst seit {{date}}",
     "noRecordsBefore": "keine Aufzeichnungen für den Zeitraum davor",
+    "unrecorded": "nicht aufgezeichnet",
     "thisPeriod": "Dieser Zeitraum",
     "previousPeriod": "Zeitraum davor",
     "ofTotal": "von {{total}}",

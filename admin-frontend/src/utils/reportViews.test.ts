@@ -7,6 +7,7 @@ import {
   heatGrid,
   hourRange,
   participationDots,
+  unrecordedBuckets,
   usageCalendar,
 } from './reportViews'
 
@@ -133,5 +134,29 @@ describe('participationDots', () => {
 
   it('draws nothing for a club without members', () => {
     expect(participationDots(0, 0)).toMatchObject({ dots: 0, lit: 0 })
+  })
+})
+
+describe('unrecordedBuckets', () => {
+  const months = ['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01']
+
+  it('counts the buckets that end before the records begin', () => {
+    expect(unrecordedBuckets(months, '2026-03-14')).toBe(2)
+  })
+
+  it('counts a bucket the records begin on the first day of as recorded', () => {
+    expect(unrecordedBuckets(months, '2026-03-01')).toBe(2)
+  })
+
+  it('counts nothing when the records begin before the period', () => {
+    expect(unrecordedBuckets(months, '2024-05-01')).toBe(0)
+  })
+
+  it('keeps the last bucket recorded when the records begin inside it', () => {
+    expect(unrecordedBuckets(months, '2026-04-20')).toBe(3)
+  })
+
+  it('counts every bucket when there are no records at all', () => {
+    expect(unrecordedBuckets(months, null)).toBe(4)
   })
 })
