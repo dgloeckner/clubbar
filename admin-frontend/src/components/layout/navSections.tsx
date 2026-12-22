@@ -1,8 +1,9 @@
 /**
  * The panel's sections, once, for every navigation surface (#782 follow-up).
  *
- * There are two navigations — `DesktopNav` in the header and `BottomTabBar` at
- * the foot of a phone — and until this table existed each kept its own literal
+ * There are two navigations — `Sidebar` (fixed from 1100px, a drawer from 769px)
+ * and `BottomTabBar` with its `MoreSheet` at the foot of a phone — and until this table existed each
+ * kept its own literal
  * list. That is a silent failure mode rather than a duplication annoyance: the
  * self-registration inbox was added to the header list alone, so `/registrations`
  * was classified in `SECTION_ROLES`, routed, permitted, and simply **not
@@ -15,13 +16,16 @@
  *
  * Three fields carry the differences the surfaces genuinely have:
  *
- * - `desktop` — `/profile` is false. Between 769px and 1500px the header
- *   reaches it through the user badge instead, so a nav entry would be a second
- *   door to the same page in a row that is already measuring itself for space.
- * - `mobile` — `'primary'` is a tab in the bar, `'more'` is the popup behind it.
- *   The bar has room for a handful of icons and the rest is one tap further in;
- *   the header has no such split, because `DesktopNav` decides its own overflow
- *   by measurement.
+ * - `desktop` — `/profile` is false. The sidebar reaches it through the admin's
+ *   name at its foot, so a nav entry would be a second door to the same page.
+ * - `group` — the sidebar's heading the entry sits under (#1097). Dashboard and
+ *   the profile stand alone; every other section names one, and
+ *   `navSections.test.ts` fails when a section is added without one.
+ * - `mobile` — `'primary'` is a tab in the bar, `'more'` is reached through the
+ *   "Mehr" sheet only. The bar has room for a handful of icons; the sheet
+ *   (`MoreSheet`, #1103) lists every section, grouped as the sidebar groups
+ *   them — it renders `sidebarBlocks`, not a list of its own — and ends with
+ *   the profile and sign-out.
  * - `shortLabelKey` — the bottom bar renders labels at 9px in a shared row, so
  *   the long German compounds get an abbreviation rather than an ellipsis in
  *   the middle of a word.
@@ -51,6 +55,15 @@ import {
   UserIcon,
 } from '../icons'
 
+/** The sidebar's headings, in render order. */
+export type NavGroup = 'masterData' | 'cash' | 'system'
+
+export const NAV_GROUPS: { key: NavGroup; labelKey: string; id: string }[] = [
+  { key: 'masterData', labelKey: 'nav.groups.masterData', id: 'master-data' },
+  { key: 'cash', labelKey: 'nav.groups.cash', id: 'cash' },
+  { key: 'system', labelKey: 'nav.groups.system', id: 'system' },
+]
+
 /** Where the bottom tab bar puts a section: a tab of its own, or behind More. */
 export type MobilePlacement = 'primary' | 'more'
 
@@ -66,6 +79,8 @@ export interface NavSection {
   id: string
   /** Whether the header nav lists it — see `/profile` in the docblock. */
   desktop: boolean
+  /** The sidebar heading it sits under; `null` stands alone (Dashboard, profile). */
+  group: NavGroup | null
   mobile: MobilePlacement
   /**
    * The count worn by the icon. Only the registration inbox has one; the field
@@ -82,6 +97,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: HomeIcon,
     id: 'dashboard',
     desktop: true,
+    group: null,
     mobile: 'primary',
   },
   {
@@ -90,6 +106,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: UsersIcon,
     id: 'members',
     desktop: true,
+    group: 'masterData',
     mobile: 'primary',
   },
   {
@@ -102,6 +119,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: UserPlusIcon,
     id: 'registrations',
     desktop: true,
+    group: 'masterData',
     mobile: 'primary',
     badge: 'pendingRegistrations',
   },
@@ -111,6 +129,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: PackageIcon,
     id: 'products',
     desktop: true,
+    group: 'masterData',
     mobile: 'primary',
   },
   {
@@ -120,6 +139,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: BookIcon,
     id: 'journal',
     desktop: true,
+    group: 'cash',
     mobile: 'primary',
   },
   {
@@ -128,6 +148,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: ReceiptIcon,
     id: 'settlements',
     desktop: true,
+    group: 'cash',
     mobile: 'more',
   },
   {
@@ -136,6 +157,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: ChartIcon,
     id: 'reports',
     desktop: true,
+    group: 'cash',
     mobile: 'more',
   },
   {
@@ -144,6 +166,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: SettingsIcon,
     id: 'settings',
     desktop: true,
+    group: 'system',
     mobile: 'more',
   },
   {
@@ -152,6 +175,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: MailIcon,
     id: 'notifications',
     desktop: true,
+    group: 'system',
     mobile: 'more',
   },
   {
@@ -160,6 +184,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: DatabaseIcon,
     id: 'backups',
     desktop: true,
+    group: 'system',
     mobile: 'more',
   },
   {
@@ -168,6 +193,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: AuditLogIcon,
     id: 'audit-log',
     desktop: true,
+    group: 'system',
     mobile: 'more',
   },
   {
@@ -176,6 +202,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: UserIcon,
     id: 'profile',
     desktop: false,
+    group: null,
     mobile: 'more',
   },
 ]
@@ -190,15 +217,41 @@ export function desktopSections(roles: AdminRole[] | undefined): NavSection[] {
   return permittedSections(roles).filter((section) => section.desktop)
 }
 
+/**
+ * The sidebar's entries, in blocks: the ungrouped head first, then one block
+ * per heading. A heading with nothing permitted under it is left out entirely —
+ * a Getränkewart sees no "System" over an empty space.
+ */
+export function sidebarBlocks(
+  roles: AdminRole[] | undefined
+): { group: (typeof NAV_GROUPS)[number] | null; sections: NavSection[] }[] {
+  const sections = desktopSections(roles)
+  const blocks = [
+    { group: null, sections: sections.filter((section) => section.group === null) },
+    ...NAV_GROUPS.map((group) => ({
+      group,
+      sections: sections.filter((section) => section.group === group.key),
+    })),
+  ]
+  return blocks.filter((block) => block.sections.length > 0)
+}
+
 /** The bottom bar's tabs. */
 export function mobilePrimarySections(roles: AdminRole[] | undefined): NavSection[] {
   return permittedSections(roles).filter((section) => section.mobile === 'primary')
 }
 
-/** The bottom bar's More popup. */
+/** The sections a phone reaches through "Mehr" only — they have no tab. */
 export function mobileMoreSections(roles: AdminRole[] | undefined): NavSection[] {
   return permittedSections(roles).filter((section) => section.mobile === 'more')
 }
+
+/**
+ * The profile's entry. The sidebar reaches it through the admin's name and the
+ * phone's sheet lists it after the groups, so both need it by name rather than
+ * through a block.
+ */
+export const PROFILE_SECTION: NavSection = NAV_SECTIONS.find((section) => section.id === 'profile')!
 
 /**
  * A section's icon, wearing its badge where it has one.

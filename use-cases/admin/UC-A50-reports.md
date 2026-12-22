@@ -1,222 +1,100 @@
 # UC-A50: Reports
 
-**Implementation Status**: Partially implemented — action needed (see plans/action-items-use-cases.md)
+**Implementation Status**: Implemented
 
 ## Actor
-Admin
+Admin, Kassenwart
+
+The page shows the club's takings and how its members take part, so it follows
+the treasury ([ADR-0044](../../adr/0044-tiered-admin-roles.md)). A Getränkewart
+has no Reports entry in the navigation and gets the named refusal on the URL.
 
 ## Preconditions
-- Admin is logged in
+- Admin or Kassenwart is logged in
 
 ## Trigger
-Admin opens Reports section
+Admin opens the Reports section
 
 ## Overview
 
-Unified reporting interface for analyzing transaction data. Supports multiple report types with configurable dimensions, metrics, filters, and visualizations.
+One curated page, not a report builder. There is one choice to make — how far
+back to look — and a fixed set of views that answer the questions a small club
+actually has: what came in, what was drunk, when the bar is busy, and how many
+members take part. Every view has to read well with a handful of bookings a
+month and two product categories.
 
 ## Main Flow
-1. Admin opens Reports section
-2. Admin selects report type (or starts with default: Revenue)
-3. Admin configures:
-   - Date range
-   - Grouping dimensions
-   - Filters
-4. System calculates and displays results
-5. Admin can:
-   - Switch visualizations (table/chart)
-   - Drill down into details
+1. Admin opens Reports; the page shows the last **12 months**
+2. Admin may switch to **6** or **24 months**
+3. Every view redraws for the chosen period
+4. Pointing at (or tapping) a mark shows what is behind it
 
-## Report Types
+A period is whole calendar months: from the first day of the month *n* − 1
+months ago until today. It is compared with the stretch of the same length
+directly before it.
 
-| Report | Primary Metric | Default Grouping | Description |
-|--------|---------------|------------------|-------------|
-| Revenue | Amount (€) | Category | Financial analysis |
-| Consumption | Quantity | Product | Usage analysis |
-| Transactions | Count | Day | Activity analysis |
+## Views
 
-All reports use the same underlying data and filters - only the default presentation differs.
+In this order:
 
-## Dimensions (Group By)
+| View | Question it answers |
+|------|---------------------|
+| **Four figures** — revenue, bookings, active members ("21 of 30"), days of use | How are we doing? Each with its months as a line, and the change against the period before |
+| **Product bubbles** | What is drunk? One bubble per product, sized by units, coloured by category. The twenty best sellers; the rest is counted |
+| **Busy hours** | When is the bar busy? Weekday by hour, the number in each cell, the peak marked |
+| **Every booking a point of light** | What does the year look like? Date across, time of day down |
+| **Usage calendar** | On which days was the bar used? The last 12 months, or the period if shorter |
+| **Revenue race** | Are we ahead? Cumulative revenue against the period before, the lead in euros |
+| **Participation** | How many take part? One dot per member, lit for those who bought something; the count before, how many are new, and the average number of bookings |
 
-| Dimension | Description | Drill-down |
-|-----------|-------------|------------|
-| Category | Product categories | → Products in category |
-| Product | Individual products | → Transactions |
-| Member | Per-member totals | → Member transactions |
-| Day | Daily aggregation | → Hourly breakdown |
-| Week | Weekly aggregation | → Daily breakdown |
-| Month | Monthly aggregation | → Daily breakdown |
-| Year | Yearly aggregation | → Monthly breakdown |
+## Business Rules
+- **Changes are absolute, never percentages.** With a handful of bookings,
+  4 → 6 is "2 more", not "+50 %"
+- **No names.** The page never shows, and its response never carries, a member's
+  name or id, nor a transaction id
+  ([ADR-0029](../../adr/0029-two-tier-retention-and-erasure.md))
+- **A stornoed booking does not count**, and neither does its storno
+- **A category keeps its colour** whatever its rank or the period. Six categories
+  have a colour of their own, further ones share a neutral one
+- **The evening belongs together**: a sale between midnight and 5:00 is drawn
+  with the evening before it in the busy hours. The usage calendar keeps the
+  calendar day
+- All times are the club's own (`CLUB_TIMEZONE`)
+- At most the 1,000 newest bookings are drawn as points; the page says so when
+  there are more
+- Animations respect the reader's reduced-motion setting
 
-**Multiple dimensions**: Can combine e.g., "Category + Month" for category trends over time.
+## API Mapping
+- `GET /api/admin/reports/overview?date_from&date_to` — everything the page shows,
+  in one response
 
-## Metrics
-
-| Metric | Description | Format |
-|--------|-------------|--------|
-| Revenue | Sum of transaction amounts | € with 2 decimals |
-| Quantity | Sum of transaction quantities | Integer |
-| Transactions | Count of transactions | Integer |
-| Avg. Transaction | Revenue / Transactions | € with 2 decimals |
-| Avg. Quantity | Quantity / Transactions | Decimal (1 place) |
-
-**Primary vs Secondary**: Each report type has a primary metric (shown in charts) but all metrics available in tables.
-
-## Filters
-
-| Filter | Type | Options |
-|--------|------|---------|
-| Date Range | Date picker | Last 7/30/90 days, This month/quarter/year, Custom |
-| Category | Multi-select | All categories (including inactive) |
-| Product | Multi-select | All products (including inactive) |
-| Member | Search/select | Active and inactive members |
-| Settlement Status | Select | All, Settled, Unsettled |
-
-**Filter persistence**: Selected filters persist during session.
-
-## Summary Cards
-
-Dynamic based on current filters:
-
-| Card | Content |
-|------|---------|
-| Total Revenue | Sum of filtered transactions |
-| Total Quantity | Sum of filtered quantities |
-| Transaction Count | Number of filtered transactions |
-| Period Comparison | vs. previous period (%) |
-
-## Table View
-
-### Default Columns
-| Column | Sortable | Description |
-|--------|----------|-------------|
-| Dimension | Yes | Category/Product/Member/Date |
-| Revenue | Yes | Sum in € |
-| Quantity | Yes | Units |
-| Transactions | Yes | Count |
-| % of Total | Yes | Share of filtered total |
-
-### Sorting
-- Click column header to sort
-- Default: by primary metric descending
-- Secondary sort: alphabetical on dimension
-
-### Pagination
-- 25/50/100 rows per page
-- Total row count shown
-
-## Chart View
-
-### Chart Types
-| Type | Best For | Dimensions |
-|------|----------|------------|
-| Bar | Category comparison | Category, Product |
-| Line | Trends over time | Day, Week, Month |
-| Pie | Distribution | Category (limited items) |
-| Stacked Bar | Composition over time | Category + Time |
-
-### Chart Controls
-- Toggle between chart types
-- Switch primary metric
-- Show/hide data labels
-- Zoom time range (for time charts)
-
-## Drill-Down
-
-Click any row or chart segment to drill down:
-
-| From | To |
-|------|----|
-| Category | Products in that category |
-| Product | Individual transactions |
-| Month | Days in that month |
-| Member | Member's transactions |
-
-**Breadcrumb navigation**: Shows drill-down path, click to go back.
-
-## Export
-
-CSV export was removed from the implementation — it produced a plain, largely
-unused download with none of the options described below, and was cut rather
-than built out.
-
-## Saved Reports
-
-### Save Configuration
-- Save current filters, grouping, and view as named report
-- Quick access from dropdown
-
-### Preset Reports
-| Name | Configuration |
-|------|---------------|
-| Monthly Revenue | Revenue by Month, current year |
-| Category Performance | Revenue by Category, last 30 days |
-| Top Products | Quantity by Product, last 30 days, sorted desc |
-| Settlement Prep | Unsettled transactions by Member |
-
-## Postconditions
-- Report displayed based on configuration
-
-## Variants
-
-### V1: Time Comparison
-1. Admin enables "Compare to previous period"
-2. System shows current vs previous period side-by-side
-3. Percentage change calculated for each row
-
-### V2: Member-Specific Report
-1. Admin filters by specific member
-2. All visualizations show only that member's data
-3. Useful for balance disputes
+`GET /api/admin/reports/{reportType}` remains available with its grouping and
+its own grants; the page does not use it.
 
 ## Error Cases
 
-### E1: No Data in Range
-- Display "No transactions found for selected filters"
-- Show suggestion to adjust date range or filters
+### E1: No bookings in the period
+The page says so in place of the views; the period switch stays usable.
 
-### E2: Too Much Data
-- If query would return >10,000 rows: warn and suggest adding filters
-- Performance limit to prevent timeout
+### E2: The figures could not be loaded
+The page says why, in the reader's language, and offers to try again.
+
+## Deliberately not part of it
+- Choosing report types, groupings, filters or chart types; drill-down; saved
+  reports. All were specified or built once and made the page a tool to operate
+  rather than something to read
+- CSV export — removed earlier: a plain, largely unused download
+- Terminal activity — see [UC-A52](./UC-A52-terminal-activity.md)
 
 ## Test Derivation
-
-**Metrics:**
-- Revenue sum: matches transaction amount sum
-- Quantity sum: matches transaction quantity sum
-- Transaction count: matches actual count
-- Percentages: add up to 100%
-
-**Filters:**
-- Date range: only transactions within range
-- Category filter: only that category's products
-- Product filter: only that product
-- Member filter: only that member's transactions
-- Settlement filter: settled/unsettled correctly separated
-
-**Grouping:**
-- Category grouping: products grouped correctly
-- Time grouping: correct date bucketing
-- Multi-dimension: combinations work correctly
-
-**Drill-down:**
-- Category → shows products
-- Product → shows transactions
-- Time → shows sub-period
-
-**Charts:**
-- Bar chart: bars match table values
-- Line chart: data points match
-- Pie chart: segments = 100%
-
-**Saved Reports:**
-- Save: configuration persisted
-- Load: filters/view restored
-- Preset reports: load correctly
+- A purchase made at a terminal appears as a point, as a bubble and as a day of use
+- The tooltip of a booking names product, category and amount, and no member
+- Each period asks for whole calendar months and keeps every view
+- A Kassenwart reads the page; a Getränkewart has no entry and is refused by name
+- A failed load is shown and can be repeated
+- On a phone: one column, no sideways scrolling, the calendar opened on the newest weeks
 
 ## Related
 
-- [UC-A30: Create Settlement](./UC-A30-create-settlement.md) - Uses "Settlement Prep" report
-- [UC-A40: List Products](./UC-A40-list-products.md) - Product performance data
-
+- [UC-A52: Terminal Activity](./UC-A52-terminal-activity.md)
+- [UC-A40: List Products](./UC-A40-list-products.md)

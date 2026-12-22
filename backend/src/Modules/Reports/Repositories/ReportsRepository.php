@@ -201,6 +201,326 @@ class ReportsRepository
         ], $stmt->fetchAll());
     }
 
+    // ── The overview (UC-A50) ───────────────────────────────────────────────
+
+    /** Timeline bucket → the SQL naming the first day of the bucket a sale fell in. */
+    private const BUCKET_START_SQL = [
+        'day' => 'DATE({local})',
+        // WEEKDAY() is 0 for Monday, so this is the Monday of the sale's week.
+        'week' => 'DATE({local} - INTERVAL WEEKDAY({local}) DAY)',
+        'month' => "DATE_FORMAT({local}, '%Y-%m-01')",
+    ];
+
+    /**
+     * The headline figures of a period: what was sold, how often, to how many
+     * members, on how many days.
+     *
+     * `active_day_count` is the days the bar actually sold something, counted
+     * on the club's calendar — the denominator that makes "per evening" mean
+     * something for a bar that opens twice a week.
+     *
+     * @return array{revenue_cents: int, transaction_count: int, unique_member_count: int, active_day_count: int}
+     */
+    public function periodTotals(ReportFilters $filters): array
+    {
+        [$where, $params] = $this->purchaseDateConditions($filters);
+        $local = $this->localInstant($filters);
+
+        $stmt = $this->db->prepare(
+            "SELECT COALESCE(SUM(t.amount_cents), 0) as revenue_cents,
+                    COUNT(*) as transaction_count,
+                    COUNT(DISTINCT t.member_id) as unique_member_count,
+                    COUNT(DISTINCT DATE({$local})) as active_day_count
+             FROM transactions t
+             WHERE {$where}"
+        );
+        $stmt->execute($params);
+        $row = $stmt->fetch() ?: [];
+
+        return [
+            'revenue_cents' => (int) ($row['revenue_cents'] ?? 0),
+            'transaction_count' => (int) ($row['transaction_count'] ?? 0),
+            'unique_member_count' => (int) ($row['unique_member_count'] ?? 0),
+            'active_day_count' => (int) ($row['active_day_count'] ?? 0),
+        ];
+    }
+
+    /**
+     * Sales per timeline bucket, for the buckets that saw any.
+     *
+     * Keyed by the first day of the bucket — the day itself, the Monday of the
+     * week, the first of the month — on the club's calendar. Empty buckets are
+     * absent: filling them in is the service's job, which knows the period.
+     *
+     * @param 'day'|'week'|'month' $bucket
+     * @return array<string, array{revenue_cents: int, transaction_count: int, unique_member_count: int, active_day_count: int}>
+     */
+    public function timeline(ReportFilters $filters, string $bucket): array
+    {
+        $expression = self::BUCKET_START_SQL[$bucket]
+            ?? throw new \InvalidArgumentException("Invalid timeline bucket: {$bucket}");
+        $local = $this->localInstant($filters);
+        $start = str_replace('{local}', $local, $expression);
+        [$where, $params] = $this->purchaseDateConditions($filters);
+
+        $stmt = $this->db->prepare(
+            "SELECT {$start} as bucket_start,
+                    SUM(t.amount_cents) as revenue_cents,
+                    COUNT(*) as transaction_count,
+                    COUNT(DISTINCT t.member_id) as unique_member_count,
+                    COUNT(DISTINCT DATE({$local})) as active_day_count
+             FROM transactions t
+             WHERE {$where}
+             GROUP BY {$start}
+             ORDER BY bucket_start"
+        );
+        $stmt->execute($params);
+
+        $points = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $points[(string) $row['bucket_start']] = [
+                'revenue_cents' => (int) $row['revenue_cents'],
+                'transaction_count' => (int) $row['transaction_count'],
+                'unique_member_count' => (int) $row['unique_member_count'],
+                'active_day_count' => (int) $row['active_day_count'],
+            ];
+        }
+
+        return $points;
+    }
+
+    /**
+     * The best-selling products of a period, most sold first.
+     *
+     * Ranked by how often a product was sold rather than by what it took in:
+     * the list answers "what do we need to reorder", and a crate of water is
+     * as heavy as a crate of beer.
+     *
+     * Grouped on `t.product_id` for the reason {@see GROUP_BY_SQL} gives, so a
+     * sale whose product no longer resolves is its own row with `names` null.
+     * The names travel as stored — every language — because picking one is the
+     * reader's business, not the query's (ADR-0002).
+     *
+     * @return list<array{product_id: ?string, category_id: ?string, names: ?array<string, string>, volume_ml: ?int, transaction_count: int, revenue_cents: int}>
+     */
+    public function topProducts(ReportFilters $filters, int $limit): array
+    {
+        [$where, $params] = $this->purchaseDateConditions($filters);
+        $bounds = $this->limitOffset($limit);
+
+        $stmt = $this->db->prepare(
+            "SELECT t.product_id,
+                    p.category_id,
+                    p.names,
+                    p.volume_ml,
+                    COUNT(*) as transaction_count,
+                    SUM(t.amount_cents) as revenue_cents
+             FROM transactions t
+             LEFT JOIN products p ON t.product_id = p.id
+             WHERE {$where}
+             GROUP BY t.product_id
+             ORDER BY transaction_count DESC, revenue_cents DESC, t.product_id
+             {$bounds}"
+        );
+        $stmt->execute($params);
+
+        return array_map(static fn(array $row): array => [
+            'product_id' => $row['product_id'] === null ? null : (string) $row['product_id'],
+            'category_id' => $row['category_id'] === null ? null : (string) $row['category_id'],
+            'names' => self::decodeNames($row['names']),
+            'volume_ml' => $row['volume_ml'] === null ? null : (int) $row['volume_ml'],
+            'transaction_count' => (int) $row['transaction_count'],
+            'revenue_cents' => (int) $row['revenue_cents'],
+        ], $stmt->fetchAll());
+    }
+
+    /**
+     * How many different products the period sold — the number the top list
+     * is a slice of.
+     */
+    public function countProductsSold(ReportFilters $filters): int
+    {
+        return $this->countGroups($filters, 'product');
+    }
+
+    /**
+     * What each category took in over a period, largest first.
+     *
+     * A category is reached through the product, so every sale whose product
+     * does not resolve lands in one row with `category_id` and `names` null.
+     *
+     * `position` is the category's place in the club's own list — active ones
+     * first, oldest first — and says nothing about what it sold. A chart picks
+     * the category's colour by it, so the colour stays when the ranking moves.
+     *
+     * @return list<array{category_id: ?string, position: ?int, names: ?array<string, string>, transaction_count: int, revenue_cents: int}>
+     */
+    public function categoryTotals(ReportFilters $filters): array
+    {
+        $positions = array_flip(
+            $this->db
+                ->query('SELECT id FROM categories ORDER BY is_active DESC, created_at, id')
+                ->fetchAll(PDO::FETCH_COLUMN),
+        );
+        [$where, $params] = $this->purchaseDateConditions($filters);
+
+        $stmt = $this->db->prepare(
+            "SELECT p.category_id,
+                    c.names,
+                    COUNT(*) as transaction_count,
+                    SUM(t.amount_cents) as revenue_cents
+             FROM transactions t
+             LEFT JOIN products p ON t.product_id = p.id
+             LEFT JOIN categories c ON p.category_id = c.id
+             WHERE {$where}
+             GROUP BY p.category_id
+             ORDER BY revenue_cents DESC, transaction_count DESC, p.category_id"
+        );
+        $stmt->execute($params);
+
+        return array_map(static fn(array $row): array => [
+            'category_id' => $row['category_id'] === null ? null : (string) $row['category_id'],
+            'position' => $positions[$row['category_id'] ?? ''] ?? null,
+            'names' => self::decodeNames($row['names']),
+            'transaction_count' => (int) $row['transaction_count'],
+            'revenue_cents' => (int) $row['revenue_cents'],
+        ], $stmt->fetchAll());
+    }
+
+    /**
+     * Sales per weekday and hour of day, for the slots that saw any.
+     *
+     * Both read on the club's clock, for the reason {@see hourlyDistribution()}
+     * gives: a busy-hours grid is believable whichever way it is shifted.
+     * `weekday` is ISO — 1 for Monday through 7 for Sunday.
+     *
+     * @return list<array{weekday: int, hour: int, transaction_count: int}>
+     */
+    public function weekdayHourDistribution(ReportFilters $filters): array
+    {
+        [$where, $params] = $this->purchaseDateConditions($filters);
+        $local = $this->localInstant($filters);
+
+        $stmt = $this->db->prepare(
+            "SELECT WEEKDAY({$local}) + 1 as weekday,
+                    HOUR({$local}) as hour,
+                    COUNT(*) as transaction_count
+             FROM transactions t
+             WHERE {$where}
+             GROUP BY WEEKDAY({$local}), HOUR({$local})
+             ORDER BY weekday, hour"
+        );
+        $stmt->execute($params);
+
+        return array_map(static fn(array $row): array => [
+            'weekday' => (int) $row['weekday'],
+            'hour' => (int) $row['hour'],
+            'transaction_count' => (int) $row['transaction_count'],
+        ], $stmt->fetchAll());
+    }
+
+    /**
+     * What each club-calendar day took in, for the days that sold anything.
+     *
+     * @return list<array{date: string, transaction_count: int, revenue_cents: int}>
+     */
+    public function dayTotals(ReportFilters $filters): array
+    {
+        $days = [];
+        foreach ($this->timeline($filters, 'day') as $date => $day) {
+            $days[] = [
+                'date' => (string) $date,
+                'transaction_count' => $day['transaction_count'],
+                'revenue_cents' => $day['revenue_cents'],
+            ];
+        }
+
+        return $days;
+    }
+
+    /**
+     * The period's single purchases, newest first, at most `$limit` of them.
+     *
+     * What was bought, when and for how much — and deliberately nothing that
+     * leads to who bought it. Not the member, and not the transaction's id
+     * either: that is the key the journal resolves to a name (ADR-0029).
+     *
+     * Date and time are the club's wall clock, as two plain strings: there is
+     * no instant left for a client to shift into its own zone.
+     *
+     * @return list<array{date: string, time: string, names: ?array<string, string>, volume_ml: ?int, category_id: ?string, amount_cents: int}>
+     */
+    public function latestBookings(ReportFilters $filters, int $limit): array
+    {
+        [$where, $params] = $this->purchaseDateConditions($filters);
+        $local = $this->localInstant($filters);
+        $bounds = $this->limitOffset($limit);
+
+        $stmt = $this->db->prepare(
+            "SELECT DATE_FORMAT({$local}, '%Y-%m-%d') as local_date,
+                    DATE_FORMAT({$local}, '%H:%i') as local_time,
+                    p.names,
+                    p.volume_ml,
+                    p.category_id,
+                    t.amount_cents
+             FROM transactions t
+             LEFT JOIN products p ON t.product_id = p.id
+             WHERE {$where}
+             ORDER BY t.occurred_at DESC, t.id
+             {$bounds}"
+        );
+        $stmt->execute($params);
+
+        return array_map(static fn(array $row): array => [
+            'date' => (string) $row['local_date'],
+            'time' => (string) $row['local_time'],
+            'names' => self::decodeNames($row['names']),
+            'volume_ml' => $row['volume_ml'] === null ? null : (int) $row['volume_ml'],
+            'category_id' => $row['category_id'] === null ? null : (string) $row['category_id'],
+            'amount_cents' => (int) $row['amount_cents'],
+        ], $stmt->fetchAll());
+    }
+
+    /**
+     * How many members bought in one period and had not in the one before.
+     */
+    public function countNewBuyers(ReportFilters $filters, ReportFilters $before): int
+    {
+        [$where, $params] = $this->purchaseDateConditions($filters);
+        [$whereBefore, $paramsBefore] = $this->purchaseDateConditions($before);
+
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(DISTINCT t.member_id)
+             FROM transactions t
+             WHERE {$where}
+               AND t.member_id NOT IN (SELECT t.member_id FROM transactions t WHERE {$whereBefore})"
+        );
+        $stmt->execute([...$params, ...$paramsBefore]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * A stored `names` JSON as language → name, or null when there is none.
+     *
+     * @return ?array<string, string>
+     */
+    private static function decodeNames(mixed $json): ?array
+    {
+        if (!is_string($json) || $json === '') {
+            return null;
+        }
+
+        $names = json_decode($json, true);
+        if (!is_array($names)) {
+            return null;
+        }
+
+        $names = array_filter($names, static fn(mixed $name): bool => is_string($name) && $name !== '');
+
+        return $names === [] ? null : $names;
+    }
+
     /**
      * Every transaction in the window, oldest first, for session grouping.
      *

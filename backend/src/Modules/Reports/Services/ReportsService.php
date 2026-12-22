@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Reports\Services;
 
+use App\Modules\Members\Repositories\MembersRepository;
 use App\Modules\Reports\DTOs\ReportDto;
+use App\Modules\Reports\DTOs\ReportOverviewDto;
 use App\Modules\Reports\DTOs\ReportRowDto;
 use App\Modules\Reports\Domain\ReportFilters;
+use App\Modules\Reports\Domain\ReportPeriod;
 use App\Modules\Reports\Repositories\ReportsRepository;
 use App\Shared\Time\ClubTimeZone;
 
@@ -17,10 +20,19 @@ class ReportsService
     private const DEFAULT_PER_PAGE = 25;
     private const MAX_PER_PAGE = 100;
 
+    /** How many products the overview names; the total beside them says when there are more. */
+    private const TOP_PRODUCTS = 20;
+
+    /** How many single bookings the overview carries, newest first. */
+    private const MAX_BOOKINGS = 1000;
+
     /** A gap of this long between transactions starts a new terminal session. */
     private const SESSION_GAP_SECONDS = 30 * 60;
 
-    public function __construct(private ReportsRepository $repository) {}
+    public function __construct(
+        private ReportsRepository $repository,
+        private MembersRepository $membersRepository,
+    ) {}
 
     public function getReport(
         string $reportType,
@@ -88,6 +100,74 @@ class ReportsService
             perPage: $perPage,
             total: $total,
         );
+    }
+
+    /**
+     * The Reports page for one period (UC-A50): headline figures and timeline
+     * against the period before, the products and categories sold, the busy
+     * hours, every day and every booking, and how many members took part.
+     *
+     * The caller names a period and nothing else. How the timeline is bucketed
+     * and what the figures are compared with follow from the period's length
+     * ({@see ReportPeriod}) — they were a dropdown once, and a reader had to
+     * pick the grouping that made the chart legible before they could read it.
+     *
+     * @throws \App\Shared\Exceptions\InvalidQueryParameterException on a malformed period
+     */
+    public function getOverview(?string $dateFrom, ?string $dateTo): ReportOverviewDto
+    {
+        $period = ReportPeriod::fromRequest($dateFrom, $dateTo);
+        $previous = $period->previous();
+        $filters = $period->filters();
+        $bucket = $period->bucket();
+
+        $summary = $this->repository->periodTotals($filters);
+        $previousSummary = $this->repository->periodTotals($previous->filters());
+        $buyers = $summary['unique_member_count'];
+
+        return new ReportOverviewDto(
+            period: $period,
+            previousPeriod: $previous,
+            summary: $summary,
+            previousSummary: $previousSummary,
+            bucket: $bucket,
+            timeline: $this->completeTimeline($period, $bucket),
+            previousTimeline: $this->completeTimeline($previous, $bucket),
+            topProducts: $this->repository->topProducts($filters, self::TOP_PRODUCTS),
+            productCount: $this->repository->countProductsSold($filters),
+            categories: $this->repository->categoryTotals($filters),
+            peakHours: $this->repository->weekdayHourDistribution($filters),
+            days: $this->repository->dayTotals($filters),
+            bookings: $this->repository->latestBookings($filters, self::MAX_BOOKINGS),
+            bookingCount: $summary['transaction_count'],
+            members: [
+                'active' => $buyers,
+                // A member who bought in the period and has left since is one of
+                // its buyers and no longer in the count of members.
+                'total' => max($buyers, $this->membersRepository->countActive()),
+                'previous_active' => $previousSummary['unique_member_count'],
+                'new' => $this->repository->countNewBuyers($filters, $previous->filters()),
+            ],
+        );
+    }
+
+    /**
+     * A period's timeline with every bucket it touches, sold in or not.
+     *
+     * @param 'day'|'week'|'month' $bucket
+     * @return list<array{start: string, revenue_cents: int, transaction_count: int, unique_member_count: int, active_day_count: int}>
+     */
+    private function completeTimeline(ReportPeriod $period, string $bucket): array
+    {
+        $sold = $this->repository->timeline($period->filters(), $bucket);
+
+        return array_map(static fn(string $start): array => [
+            'start' => $start,
+            'revenue_cents' => $sold[$start]['revenue_cents'] ?? 0,
+            'transaction_count' => $sold[$start]['transaction_count'] ?? 0,
+            'unique_member_count' => $sold[$start]['unique_member_count'] ?? 0,
+            'active_day_count' => $sold[$start]['active_day_count'] ?? 0,
+        ], $period->bucketStarts($bucket));
     }
 
     /**

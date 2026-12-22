@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Modules\Reports\Services;
 
+use App\Modules\Members\Repositories\MembersRepository;
 use App\Modules\Reports\Domain\ReportFilters;
 use App\Modules\Reports\Repositories\ReportsRepository;
 use App\Modules\Reports\Services\ReportsService;
+use App\Shared\Exceptions\InvalidQueryParameterException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,12 +19,14 @@ use PHPUnit\Framework\TestCase;
 class ReportsServiceTest extends TestCase
 {
     private ReportsRepository $repository;
+    private MembersRepository $membersRepository;
     private ReportsService $service;
 
     protected function setUp(): void
     {
         $this->repository = $this->createMock(ReportsRepository::class);
-        $this->service = new ReportsService($this->repository);
+        $this->membersRepository = $this->createMock(MembersRepository::class);
+        $this->service = new ReportsService($this->repository, $this->membersRepository);
     }
 
     /**
@@ -35,6 +39,266 @@ class ReportsServiceTest extends TestCase
             'transaction_count' => 0,
             'unique_member_count' => 0,
         ]);
+    }
+
+    // ── The overview (UC-A50) ───────────────────────────────────────────────
+
+    private const NO_TOTALS = [
+        'revenue_cents' => 0,
+        'transaction_count' => 0,
+        'unique_member_count' => 0,
+        'active_day_count' => 0,
+    ];
+
+    /**
+     * An overview whose queries all answer nothing, so a test can override
+     * only the one it is about.
+     *
+     * @param array<string, mixed> $answers method → return value
+     */
+    private function stubOverview(array $answers = [], int $memberCount = 0): void
+    {
+        $answers += [
+            'periodTotals' => self::NO_TOTALS,
+            'timeline' => [],
+            'topProducts' => [],
+            'countProductsSold' => 0,
+            'categoryTotals' => [],
+            'weekdayHourDistribution' => [],
+            'dayTotals' => [],
+            'latestBookings' => [],
+            'countNewBuyers' => 0,
+        ];
+        $this->membersRepository->method('countActive')->willReturn($memberCount);
+        foreach ($answers as $method => $answer) {
+            $this->repository->method($method)->willReturn($answer);
+        }
+    }
+
+    public function test_a_malformed_period_is_refused_before_any_query_runs(): void
+    {
+        $this->repository->expects($this->never())->method('periodTotals');
+
+        $this->expectException(InvalidQueryParameterException::class);
+        $this->service->getOverview('2026-12-22', '2026-11-22');
+    }
+
+    public function test_the_overview_names_its_period_and_the_one_it_is_compared_against(): void
+    {
+        $this->stubOverview();
+
+        $overview = $this->service->getOverview('2026-11-22', '2026-12-22')->toArray();
+
+        $this->assertSame(['date_from' => '2026-11-22', 'date_to' => '2026-12-22', 'days' => 31], $overview['period']);
+        $this->assertSame(
+            ['date_from' => '2026-10-22', 'date_to' => '2026-11-21', 'days' => 31],
+            $overview['previous_period'],
+        );
+    }
+
+    /**
+     * The same question asked twice — once of the period, once of the stretch
+     * before it — so every delta on the page compares like with like.
+     */
+    public function test_the_previous_summary_is_the_same_totals_for_the_period_before(): void
+    {
+        $current = ['revenue_cents' => 4850, 'transaction_count' => 32, 'unique_member_count' => 13, 'active_day_count' => 6];
+        $before = ['revenue_cents' => 3000, 'transaction_count' => 20, 'unique_member_count' => 9, 'active_day_count' => 4];
+
+        $this->repository->method('periodTotals')->willReturnCallback(
+            static fn(ReportFilters $filters): array => $filters->dateFrom === '2026-11-22' ? $current : $before,
+        );
+        $this->stubOverview();
+
+        $overview = $this->service->getOverview('2026-11-22', '2026-12-22')->toArray();
+
+        $this->assertSame($current, $overview['summary']);
+        $this->assertSame($before, $overview['previous_summary']);
+    }
+
+    /**
+     * The chart must show a day nothing was sold on as an empty day. Built
+     * from the answered buckets alone it would close the gaps, and a bar that
+     * opens twice a week would read as one that never shuts.
+     */
+    public function test_the_timeline_carries_every_bucket_of_the_period_sold_or_not(): void
+    {
+        $this->stubOverview([
+            'timeline' => ['2026-12-21' => self::point(800, 2, 1, 1)],
+        ]);
+
+        $timeline = $this->service->getOverview('2026-12-20', '2026-12-22')->toArray()['timeline'];
+
+        $this->assertSame('day', $timeline['bucket']);
+        $this->assertSame([
+            ['start' => '2026-12-20', ...self::NO_TOTALS],
+            ['start' => '2026-12-21', ...self::point(800, 2, 1, 1)],
+            ['start' => '2026-12-22', ...self::NO_TOTALS],
+        ], $timeline['points']);
+    }
+
+    /** @return array{revenue_cents: int, transaction_count: int, unique_member_count: int, active_day_count: int} */
+    private static function point(int $revenue, int $transactions, int $members, int $days): array
+    {
+        return [
+            'revenue_cents' => $revenue,
+            'transaction_count' => $transactions,
+            'unique_member_count' => $members,
+            'active_day_count' => $days,
+        ];
+    }
+
+    /**
+     * The race is drawn against the stretch before, bucket by bucket, so that
+     * stretch arrives cut the same way and just as complete.
+     */
+    public function test_the_previous_timeline_is_the_period_before_in_the_same_bucket(): void
+    {
+        $asked = [];
+        $this->repository->method('timeline')->willReturnCallback(
+            static function (ReportFilters $filters, string $bucket) use (&$asked): array {
+                $asked[] = [$filters->dateFrom, $filters->dateTo, $bucket];
+
+                return $filters->dateFrom === '2026-12-17' ? ['2026-12-18' => self::point(300, 1, 1, 1)] : [];
+            },
+        );
+        $this->stubOverview();
+
+        $previous = $this->service->getOverview('2026-12-20', '2026-12-22')->toArray()['previous_timeline'];
+
+        $this->assertSame([
+            ['2026-12-20', '2026-12-22', 'day'],
+            ['2026-12-17', '2026-12-19', 'day'],
+        ], $asked);
+        $this->assertSame('day', $previous['bucket']);
+        $this->assertSame([
+            ['start' => '2026-12-17', ...self::NO_TOTALS],
+            ['start' => '2026-12-18', ...self::point(300, 1, 1, 1)],
+            ['start' => '2026-12-19', ...self::NO_TOTALS],
+        ], $previous['points']);
+    }
+
+    /**
+     * A year of a large club is a megabyte of rows, so the list is capped at
+     * the newest thousand, and the total beside it is what lets the page say
+     * that it is showing a part.
+     */
+    public function test_the_bookings_are_capped_and_carry_the_uncapped_total(): void
+    {
+        $booking = [
+            'date' => '2026-12-21',
+            'time' => '20:15',
+            'names' => ['de' => 'Helles'],
+            'volume_ml' => 500,
+            'category_id' => 'c-1',
+            'amount_cents' => 180,
+        ];
+        $this->repository->expects($this->once())
+            ->method('latestBookings')
+            ->with($this->anything(), 1000)
+            ->willReturn([$booking]);
+        $this->stubOverview(['periodTotals' => self::point(9000, 1204, 80, 200)], memberCount: 90);
+
+        $bookings = $this->service->getOverview('2026-01-01', '2026-12-22')->toArray()['bookings'];
+
+        $this->assertSame(['total' => 1204, 'items' => [$booking]], $bookings);
+    }
+
+    public function test_the_members_block_counts_buyers_before_and_now(): void
+    {
+        $this->repository->method('periodTotals')->willReturnCallback(
+            static fn(ReportFilters $filters): array => $filters->dateFrom === '2026-01-01'
+                ? self::point(9000, 60, 21, 30)
+                : self::point(8000, 50, 18, 28),
+        );
+        $this->stubOverview(['countNewBuyers' => 5], memberCount: 30);
+
+        $members = $this->service->getOverview('2026-01-01', '2026-12-22')->toArray()['members'];
+
+        $this->assertSame(['active' => 21, 'total' => 30, 'previous_active' => 18, 'new' => 5], $members);
+    }
+
+    /**
+     * Somebody who bought in March and left in June is a buyer of the period
+     * and not a member any more. A club of leavers must not read "5 of 4".
+     */
+    public function test_the_member_total_is_never_smaller_than_the_buyers(): void
+    {
+        $this->stubOverview(['periodTotals' => self::point(900, 6, 5, 3)], memberCount: 4);
+
+        $members = $this->service->getOverview('2026-01-01', '2026-12-22')->toArray()['members'];
+
+        $this->assertSame(5, $members['total']);
+    }
+
+    public function test_a_long_period_asks_for_its_timeline_by_month(): void
+    {
+        $this->repository->expects($this->exactly(2))
+            ->method('timeline')
+            ->with($this->anything(), 'month')
+            ->willReturn([]);
+        $this->stubOverview();
+
+        $timeline = $this->service->getOverview('2026-01-01', '2026-12-31')->toArray()['timeline'];
+
+        $this->assertSame('month', $timeline['bucket']);
+        $this->assertCount(12, $timeline['points']);
+    }
+
+    public function test_the_product_list_is_a_bounded_top_slice_that_says_how_many_there_are(): void
+    {
+        $beer = [
+            'product_id' => 'p-1',
+            'category_id' => 'c-1',
+            'names' => ['de' => 'Helles'],
+            'volume_ml' => 500,
+            'transaction_count' => 12,
+            'revenue_cents' => 1800,
+        ];
+        $this->repository->expects($this->once())
+            ->method('topProducts')
+            ->with($this->anything(), 20)
+            ->willReturn([$beer]);
+        $this->stubOverview(['countProductsSold' => 24]);
+
+        $products = $this->service->getOverview('2026-11-22', '2026-12-22')->toArray()['products'];
+
+        $this->assertSame(24, $products['total']);
+        $this->assertSame([$beer], $products['top']);
+    }
+
+    public function test_categories_peak_hours_and_days_are_passed_through_as_answered(): void
+    {
+        $days = [['date' => '2026-12-21', 'transaction_count' => 2, 'revenue_cents' => 360]];
+        $categories = [['category_id' => 'c-1', 'names' => ['de' => 'Bier'], 'transaction_count' => 20, 'revenue_cents' => 3000]];
+        $slots = [['weekday' => 3, 'hour' => 21, 'transaction_count' => 9]];
+        $this->stubOverview(['categoryTotals' => $categories, 'weekdayHourDistribution' => $slots, 'dayTotals' => $days]);
+
+        $overview = $this->service->getOverview('2026-11-22', '2026-12-22')->toArray();
+
+        $this->assertSame($categories, $overview['categories']);
+        $this->assertSame($slots, $overview['peak_hours']);
+        $this->assertSame($days, $overview['days']);
+    }
+
+    /**
+     * Nothing in the overview may name a member or point at one (ADR-0029):
+     * counts of how many there were, and no row per person. A single booking
+     * is a date, a time, a product and an amount.
+     */
+    public function test_the_overview_carries_no_per_member_rows(): void
+    {
+        $this->stubOverview();
+
+        $overview = $this->service->getOverview('2026-11-22', '2026-12-22')->toArray();
+
+        $this->assertSame(
+            [
+                'period', 'previous_period', 'summary', 'previous_summary', 'timeline', 'previous_timeline',
+                'products', 'categories', 'peak_hours', 'days', 'bookings', 'members',
+            ],
+            array_keys($overview),
+        );
     }
 
     // ── Report validation ───────────────────────────────────────────────────

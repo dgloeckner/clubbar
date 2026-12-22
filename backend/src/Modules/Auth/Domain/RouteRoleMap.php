@@ -299,6 +299,12 @@ final class RouteRoleMap
         // takings. Every other view of terminal state is `admin`-only for a
         // related reason, so the bar office reading a per-terminal revenue
         // ledger was the odd row out.
+        //
+        // The curated overview is treasury work too: takings, every single
+        // booking and how many members take part. The Getränkewart's product
+        // figures stay on the reports route below; statistics of their own are
+        // a later decision.
+        'GET /api/admin/reports/overview' => self::TREASURY,
         'GET /api/admin/reports/terminal-activity' => self::TREASURY,
         'GET /api/admin/reports/{reportType}' => self::EVERY_ROLE,
 

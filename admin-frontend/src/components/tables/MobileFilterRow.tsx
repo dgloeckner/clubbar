@@ -29,7 +29,7 @@ interface MobileFilterRowProps {
 
 export function MobileFilterRow({ label, options, value, onChange, testId }: MobileFilterRowProps) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
       <span
         style={{
           fontSize: '12px',

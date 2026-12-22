@@ -29,12 +29,9 @@ import { FieldLabel } from '../components/forms/FieldLabel'
 import { IconSelect } from '../components/forms/IconSelect'
 import { LanguageTabsInput } from '../components/forms/LanguageTabsInput'
 import { ProductPreview } from '../components/forms/ProductPreview'
-import { getProductIcon } from '../components/icons/IconRegistry'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
-import { CategoryFilter } from '../components/tables/CategoryFilter'
-import { PillFilter } from '../components/forms/PillFilter'
-import { activeStatusOptions } from '../components/forms/filterOptions'
+import { FilterBar } from '../components/tables/FilterBar'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
 import { Toggle } from '../components/common/Toggle'
 import { PriceCell } from '../components/tables/PriceCell'
@@ -53,6 +50,7 @@ import { useListQuery } from '../hooks/useListQuery'
 import { useApiError } from '../hooks/useApiError'
 import {
   tableColors,
+  tableSpacing,
   tableWrapperStyles,
   tableElementStyles,
   headerCellBaseStyle,
@@ -184,10 +182,10 @@ export function ProductsPage() {
   // state, which owns the debounce, the abort guard and the page resets (#121).
   // Default to created_at descending so newest products appear first.
   const list = useListQuery<ProductWithExtras, ProductFilters, ProductSortKey>({
+    pageSizeStorageKey: 'products',
     initialFilters: { categoryId: null, status: 'all' },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: 25,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, search, filters, signal }) => {
       const params: ListProductsParams = {
         page,
@@ -761,11 +759,10 @@ export function ProductsPage() {
               totalPages={totalPages}
               totalItems={totalItems}
               pageSize={list.pageSize}
-              pageSizeOptions={[10, 25, 50, 100]}
               onPageChange={handlePageChange}
               onPageSizeChange={list.setPageSize}
               variant="default"
-              showPageSize={false}
+              showPageSize={true}
               showInfo={true}
               testId="products-pagination-bottom"
             />
@@ -773,78 +770,56 @@ export function ProductsPage() {
         </>
       ) : (
         <>
-      {/* Search and Sort Toolbar - top with Create button */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 16,
-          marginBottom: 16,
-          flexWrap: 'wrap',
+      {/* One filter bar (#1102). "No category" is `null` in the list state and
+          `all` in the bar, so every option has a test id. */}
+      <FilterBar
+        testId="products-filter"
+        search={{
+          value: search,
+          onChange: list.setSearch,
+          placeholder: t('products.searchPlaceholder'),
+          testId: 'products-search-input',
         }}
-      >
-        {/* Left: Summary + Search */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
-          <span data-testid="products-count-summary" style={{ color: tableColors.headerText, fontSize: 14, whiteSpace: 'nowrap' }}>
-            {t('products.countFound', { count: totalItems })}
-          </span>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              list.setSearch(e.target.value)
-            }}
-            placeholder={t('common.searchPlaceholder')}
-            data-testid="products-search-input"
-            style={{
-              flex: 1,
-              padding: '8px 12px',
-              backgroundColor: theme.colors.bg.input,
-              border: `1px solid ${theme.colors.border.input}`,
-              borderRadius: 8,
-              color: tableColors.cellText,
-              fontSize: '14px',
-              fontFamily: 'inherit',
-              maxWidth: '400px',
-              height: '40px',
-              boxSizing: 'border-box',
-              verticalAlign: 'middle',
-              transition: 'all 0.15s',
-            }}
-            onFocus={(e) => {
-              e.currentTarget.style.borderColor = theme.activeTint.primaryBorder
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = theme.colors.border.input
-            }}
-          />
-        </div>
-
-        {/* Right: Status filter + Category filter + Create button */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <PillFilter
-            value={filterStatus}
-            onChange={(status) => {
-              list.setFilter('status', status)
-            }}
-            options={activeStatusOptions(t)}
-            variant="solid"
-            testId="products-filter-status"
-          />
-          <CategoryFilter
-            categories={categories}
-            value={filterCategory}
-            onChange={handleCategoryFilterChange}
-            testId="products-search-sort-category"
-          />
-        </div>
-      </div>
+        filters={[
+          {
+            id: 'status',
+            label: t('common.status'),
+            value: filterStatus,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('common.all') },
+              { value: 'active', label: t('common.active') },
+              { value: 'inactive', label: t('common.inactive') },
+            ],
+            onChange: (v) => list.setFilter('status', v as ProductFilters['status']),
+          },
+          {
+            id: 'category',
+            label: t('common.category'),
+            value: filterCategory || 'all',
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('common.all') },
+              ...categories.map((c) => ({
+                value: c.id,
+                label: getLocalizedName(c.names as Record<string, string>, i18n.language),
+              })),
+            ],
+            onChange: (v) => handleCategoryFilterChange(v === 'all' ? null : v),
+          },
+        ]}
+        isFiltered={Boolean(search) || filterStatus !== 'all' || Boolean(filterCategory)}
+        onReset={() => {
+          list.setSearch('')
+          list.setFilters({ status: 'all', categoryId: null })
+        }}
+        resultCount={t('products.resultCount', { count: totalItems })}
+      />
 
       {/* The table stays mounted while a refresh runs — only the results are
           dimmed. The toolbar above must survive a re-fetch (#137). */}
       <ListLoadingOverlay loading={loading} label={t('common.loading')} testId="products-list-loading">
-      <div data-testid="products-table-wrapper" style={tableWrapperStyles}>
+      <div data-testid="products-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
         <table
           data-testid="products-table"
           style={tableElementStyles}
@@ -869,8 +844,9 @@ export function ProductsPage() {
                   testId="products-table-header-name"
                 />
               </th>
-              <th style={{ ...headerCellBaseStyle, textAlign: 'left' }}>
+              <th style={{ ...headerCellBaseStyle, textAlign: 'right', width: '110px' }}>
                 <SortableTableHeader
+                  align="right"
                   label={t('common.price')}
                   sortKey="price"
                   currentSort={{ key: sortKey, direction: sortDirection }}
@@ -887,7 +863,7 @@ export function ProductsPage() {
                   testId="products-table-header-category"
                 />
               </th>
-              <th style={{ ...headerCellBaseStyle, textAlign: 'center' }}>
+              <th style={{ ...headerCellBaseStyle, textAlign: 'right', width: '88px' }}>
                 {t('common.actions')}
               </th>
             </tr>
@@ -914,19 +890,10 @@ export function ProductsPage() {
                   onChange={() => handleStatusToggle(product)}
                   testId={`products-status-toggle-${product.id}`}
                 />
-                <td
-                  style={{
-                    padding: '12px 16px',
-                    color: tableColors.cellText,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                  }}
-                >
-                  {(() => {
-                    const Icon = getProductIcon(product.icon_name ?? null)
-                    return <Icon size={20} data-testid={`products-table-cell-icon-${product.id}`} />
-                  })()}
+                {/* No icon before the name (#1099): every row carried the same
+                    package glyph, which said nothing and pushed names right. */}
+                <td style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <span data-testid={`products-table-cell-name-${product.id}`} style={{ fontWeight: '500' }}>
                     {getLocalizedName(product.names as Record<string, string>, i18n.language)}
                   </span>
@@ -966,6 +933,7 @@ export function ProductsPage() {
                       />
                     )
                   })()}
+                  </div>
                 </td>
                 <PriceCell
                   priceCents={product.price_cents ?? 0}
@@ -981,6 +949,8 @@ export function ProductsPage() {
                 <ActionButtons
                   onEdit={() => openEditModal(product)}
                   onDelete={() => handleDelete(product)}
+                  editLabel={`${t('common.edit')}: ${getLocalizedName(product.names as Record<string, string>, i18n.language)}`}
+                  deleteLabel={`${t('common.delete')}: ${getLocalizedName(product.names as Record<string, string>, i18n.language)}`}
                   editTestId={`products-edit-button-${product.id}`}
                   deleteTestId={`products-delete-button-${product.id}`}
                 />
@@ -1011,7 +981,6 @@ export function ProductsPage() {
           totalPages={totalPages}
           totalItems={totalItems}
           pageSize={list.pageSize}
-          pageSizeOptions={[10, 25, 50, 100]}
           onPageChange={handlePageChange}
           onPageSizeChange={list.setPageSize}
           variant="default"

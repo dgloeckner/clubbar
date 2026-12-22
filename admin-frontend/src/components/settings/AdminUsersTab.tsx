@@ -485,16 +485,6 @@ export function AdminUsersTab({
                       fontWeight: theme.typography.fontWeight.semibold,
                     }}
                   >
-                    {t('auth.email')}
-                  </th>
-                  <th
-                    style={{
-                      padding: theme.spacing.md,
-                      textAlign: 'left',
-                      borderBottom: `1px solid ${theme.colors.border.light}`,
-                      fontWeight: theme.typography.fontWeight.semibold,
-                    }}
-                  >
                     {t('settings.roleLabel')}
                   </th>
                   <th
@@ -530,24 +520,24 @@ export function AdminUsersTab({
                       transition: `opacity ${theme.transitions.default}`,
                     }}
                   >
-                    {/* User Toggle + Name */}
-                    <td
-                      style={{
-                        padding: theme.spacing.md,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: theme.spacing.md,
-                      }}
-                    >
-                      {renderActiveToggle(admin)}
-                      <span data-testid={`settings-admin-user-name-${admin.id}`}>{admin.display_name}</span>
-                      {renderSelfBadge(admin)}
-                      {renderPendingBadge(admin)}
-                    </td>
-
-                    {/* Email */}
-                    <td style={{ padding: theme.spacing.md }} data-testid={`settings-admin-user-email-${admin.id}`}>
-                      {admin.email}
+                    {/* User: toggle, name, and the address under it. A column of
+                        its own for the address pushed the actions out of view
+                        on a tablet. */}
+                    <td style={{ padding: theme.spacing.md }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.md }}>
+                        {renderActiveToggle(admin)}
+                        <div style={{ minWidth: '150px', overflowWrap: 'anywhere' }}>
+                          <div data-testid={`settings-admin-user-name-${admin.id}`}>{admin.display_name}</div>
+                          <div
+                            data-testid={`settings-admin-user-email-${admin.id}`}
+                            style={{ fontSize: theme.typography.fontSize.xs, color: theme.colors.text.secondary }}
+                          >
+                            {admin.email}
+                          </div>
+                        </div>
+                        {renderSelfBadge(admin)}
+                        {renderPendingBadge(admin)}
+                      </div>
                     </td>
 
                     {/* Role badges */}

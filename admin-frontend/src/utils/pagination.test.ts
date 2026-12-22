@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MAX_PER_PAGE, loadAllPages, type PaginatedBody } from './pagination'
+import { MAX_PER_PAGE, loadAllPages, pageSizeChoices, type PaginatedBody } from './pagination'
 
 const page = <T,>(data: T[], total_pages: number, pageNo: number): PaginatedBody<T> => ({
   data,
@@ -67,5 +67,40 @@ describe('loadAllPages', () => {
     }
 
     await expect(loadAllPages(fetchPage)).rejects.toThrow('boom')
+  })
+})
+
+/**
+ * The choices a page-size control offers (#1096).
+ *
+ * A `<select>` given a value it has no option for shows its first option, so a
+ * list running at 20 rows behind the choices 10/25/50/100 read "10" — a
+ * control stating a size that was not in effect.
+ */
+describe('pageSizeChoices', () => {
+  it('returns the offered sizes when the current one is among them', () => {
+    expect(pageSizeChoices([10, 25, 50, 100], 25)).toEqual([10, 25, 50, 100])
+  })
+
+  it('adds a current size the offer does not contain, in ascending order', () => {
+    expect(pageSizeChoices([10, 25, 50, 100], 20)).toEqual([10, 20, 25, 50, 100])
+  })
+
+  it('places a size beyond either end of the offer', () => {
+    expect(pageSizeChoices([10, 25], 5)).toEqual([5, 10, 25])
+    expect(pageSizeChoices([10, 25], 200)).toEqual([10, 25, 200])
+  })
+
+  it('does not change the array it was given', () => {
+    const offered = [10, 25, 50, 100]
+
+    pageSizeChoices(offered, 20)
+
+    expect(offered).toEqual([10, 25, 50, 100])
+  })
+
+  it('offers nothing that is not a usable size', () => {
+    expect(pageSizeChoices([10, 25], 0)).toEqual([10, 25])
+    expect(pageSizeChoices([10, 25], Number.NaN)).toEqual([10, 25])
   })
 })

@@ -55,6 +55,36 @@ const globalStyles = `
     cursor: not-allowed;
   }
 
+  /*
+    Tables (#1099). One density for every list: a single-line row is 44px,
+    numbers use tabular figures so the commas line up. From 1100px a table
+    wrapper (marked data-table-wrap) stops being its own scroller, so the
+    header row can stick to the top of the scrolling page; below that the
+    wrapper scrolls sideways as before and the header simply scrolls.
+  */
+  main table tbody td {
+    height: 44px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 1100px) {
+    [data-table-wrap] {
+      overflow: visible !important;
+    }
+    [data-table-wrap] thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: ${theme.colors.bg.secondary};
+    }
+  }
+
+  .cb-row-action:focus-visible,
+  .cb-row-text-action:focus-visible {
+    outline: 2px solid ${theme.colors.semantic.primary};
+    outline-offset: 1px;
+  }
+
   /* Scrollbar styling */
   ::-webkit-scrollbar {
     width: 8px;

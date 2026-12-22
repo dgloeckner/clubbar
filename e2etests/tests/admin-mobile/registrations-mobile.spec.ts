@@ -163,7 +163,7 @@ test.describe('Registrations inbox — mobile', () => {
     await stub(page, [REGISTRATION])
     await openInbox(page)
 
-    await expect(page.getByTestId('registrations-search')).toBeVisible()
+    await expect(page.getByTestId('registrations-search-input')).toBeVisible()
     await page.getByTestId('registrations-mobile-sort').click()
 
     const sorted = page.waitForRequest(

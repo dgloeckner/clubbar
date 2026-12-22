@@ -22,6 +22,7 @@
  */
 
 import { Page, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 
 export class ProductsPage extends BasePage {
@@ -745,17 +746,8 @@ export class ProductsPage extends BasePage {
   private readonly sortHeaderName = () => this.page.getByTestId('products-table-header-name')
   private readonly sortHeaderPrice = () => this.page.getByTestId('products-table-header-price')
   private readonly sortHeaderCategory = () => this.page.getByTestId('products-table-header-category')
-  private readonly categoryFilterTrigger = () => this.page.getByTestId('products-search-sort-category-trigger')
-  private readonly categoryFilterDropdown = () => this.page.getByTestId('products-search-sort-category-dropdown')
-  private readonly categoryFilterOptionAll = () => this.page.getByTestId('products-search-sort-category-option-all')
-  private readonly categoryFilterOption = (categoryId: string) =>
-    this.page.getByTestId(`products-search-sort-category-option-${categoryId}`)
-
-  // Status filter locators (PRIVATE)
-  private readonly statusFilterPills = () => this.page.getByTestId('products-filter-status')
-  private readonly statusFilterAll = () => this.page.getByTestId('products-filter-status-all')
-  private readonly statusFilterActive = () => this.page.getByTestId('products-filter-status-active')
-  private readonly statusFilterInactive = () => this.page.getByTestId('products-filter-status-inactive')
+  /** The shared filter bar (#1102); see FilterBarControl for its test ids. */
+  private readonly filterBar = new FilterBarControl(this.page, 'products-filter')
 
   /**
    * Click a sort header and wait for the API response.
@@ -812,32 +804,20 @@ export class ProductsPage extends BasePage {
    * Waits for API response after selection.
    */
   async filterByCategory(categoryId: string) {
-    await this.categoryFilterTrigger().click()
-    await expect(this.categoryFilterDropdown()).toBeVisible({ timeout: 5000 })
-
-    const responsePromise = this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/products') && resp.url().includes(`category_id=${categoryId}`),
-      { timeout: 10000 }
+    await this.filterBar.pick(
+      'category',
+      categoryId,
+      (resp) => resp.url().includes('/api/admin/products') && resp.url().includes(`category_id=${categoryId}`)
     )
-    await this.categoryFilterOption(categoryId).click()
-    await responsePromise
     await this.waitForLoadingToComplete()
   }
 
   /**
-   * Reset category filter to "All Categories".
+   * Reset category filter to "All".
    * Waits for API response after selection.
    */
   async filterByAllCategories() {
-    await this.categoryFilterTrigger().click()
-    await expect(this.categoryFilterDropdown()).toBeVisible({ timeout: 5000 })
-
-    const responsePromise = this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/products'),
-      { timeout: 10000 }
-    )
-    await this.categoryFilterOptionAll().click()
-    await responsePromise
+    await this.filterBar.pick('category', 'all', (resp) => resp.url().includes('/api/admin/products'))
     await this.waitForLoadingToComplete()
   }
 
@@ -847,21 +827,10 @@ export class ProductsPage extends BasePage {
 
   /**
    * Filter products by status (all, active, inactive).
-   * Clicks the status pill and waits for API response.
+   * Picks it in the filter bar and waits for the API response.
    */
   async filterByStatus(status: 'all' | 'active' | 'inactive') {
-    const pill = status === 'all'
-      ? this.statusFilterAll()
-      : status === 'active'
-        ? this.statusFilterActive()
-        : this.statusFilterInactive()
-
-    const responsePromise = this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/products'),
-      { timeout: 10000 }
-    )
-    await pill.click()
-    await responsePromise
+    await this.filterBar.pick('status', status, (resp) => resp.url().includes('/api/admin/products'))
     await this.waitForLoadingToComplete()
   }
 
@@ -923,7 +892,7 @@ export class ProductsPage extends BasePage {
   async expectToolbarVisible() {
     await expect(this.searchInput()).toBeVisible()
     await expect(this.createBtn()).toBeVisible()
-    await expect(this.statusFilterPills()).toBeVisible()
+    await expect(this.filterBar.button('status')).toBeVisible()
   }
 
   /** The refresh spinner sits over the results, never over the toolbar. */

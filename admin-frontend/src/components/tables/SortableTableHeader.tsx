@@ -20,6 +20,8 @@ interface SortableTableHeaderProps {
   currentSort: { key: string; direction: 'asc' | 'desc' }
   onSort: (key: string, direction: 'asc' | 'desc') => void
   testId?: string
+  /** The column's alignment; an amount column gets a right-aligned header (#1099). */
+  align?: 'left' | 'right' | 'center'
 }
 
 function ArrowUpIcon() {
@@ -55,6 +57,7 @@ export function SortableTableHeader({
   currentSort,
   onSort,
   testId = 'sortable-header',
+  align = 'left',
 }: SortableTableHeaderProps) {
   const isActive = currentSort.key === sortKey
   const direction = isActive ? currentSort.direction : null
@@ -64,8 +67,9 @@ export function SortableTableHeader({
       data-testid={testId}
       onClick={() => onSort(sortKey, isActive && direction === 'asc' ? 'desc' : 'asc')}
       style={{
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
+        flexDirection: align === 'right' ? 'row-reverse' : 'row',
         gap: 6,
         background: 'transparent',
         border: 'none',
@@ -75,7 +79,8 @@ export function SortableTableHeader({
         textTransform: 'uppercase',
         letterSpacing: '0.05em',
         cursor: 'pointer',
-        padding: '8px 0',
+        padding: 0,
+        textAlign: align,
       }}
     >
       {label}

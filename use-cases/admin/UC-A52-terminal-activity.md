@@ -1,13 +1,18 @@
 # UC-A52: Terminal Activity
 
-**Implementation Status**: Not implemented — action needed (see plans/action-items-use-cases.md)
+**Implementation Status**: API only — no longer shown in the panel
+
+The Reports page ([UC-A50](./UC-A50-reports.md)) became one curated page and
+does not carry this view. `GET /api/admin/reports/terminal-activity` stays, with
+its grants unchanged. What follows describes the report the endpoint serves; the
+steps in the panel are kept as a record and are not to be built.
 
 ## Actor
 Admin, Kassenwart
 
 The report is till sessions and per-terminal takings — money rather than stock —
-so it follows the treasury (ADR-0044). A Getränkewart does not see the tab and
-`GET /api/admin/reports/terminal-activity` answers them 403 `insufficient_role`.
+so it follows the treasury (ADR-0044):
+`GET /api/admin/reports/terminal-activity` answers a Getränkewart 403 `insufficient_role`.
 
 ## Preconditions
 - Admin or Kassenwart is logged in
@@ -61,7 +66,7 @@ Admin opens Reports → Terminal Activity
 - Monitor terminal usage
 
 ## Test Derivation
-- Role: a Kassenwart reads it; a Getränkewart is refused and is not shown the tab
+- Role: a Kassenwart reads it; a Getränkewart is refused
 - Session grouping: 30min gap = new session
 - Date range: only activity in range
 - Peak hours: chart shows correct distribution

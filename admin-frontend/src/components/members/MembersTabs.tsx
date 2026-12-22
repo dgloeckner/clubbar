@@ -9,6 +9,8 @@ interface MembersTabsProps {
    * the badge appears once rather than flicking through a wrong number first.
    */
   excludedCount?: number
+  /** Rendered at the right end of the tab row — the roster's stats line. */
+  aside?: React.ReactNode
 }
 
 const TABS = [
@@ -29,7 +31,7 @@ const TABS = [
  * members, and the sidebar is full. It lives in its own component because
  * `MembersPage` is already long enough that anything added to it is a cost.
  */
-export function MembersTabs({ excludedCount }: MembersTabsProps) {
+export function MembersTabs({ excludedCount, aside }: MembersTabsProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const breakpoint = useBreakpoint()
@@ -42,8 +44,10 @@ export function MembersTabs({ excludedCount }: MembersTabsProps) {
       style={{
         display: 'flex',
         gap: theme.spacing.xs,
+        alignItems: 'center',
+        flexWrap: 'wrap',
         borderBottom: `1px solid ${theme.colors.border.dark}`,
-        marginBottom: theme.spacing.xl,
+        marginBottom: theme.spacing.sm,
       }}
     >
       {TABS.map((tab) => {
@@ -93,6 +97,14 @@ export function MembersTabs({ excludedCount }: MembersTabsProps) {
           </Link>
         )
       })}
+      {/* The roster's figures, one line at the right of the tab row (#1101).
+          Not a tab: it sits outside the tablist's tabs, and wraps under them
+          on a narrow screen. */}
+      {aside && (
+        <div role="presentation" style={{ marginLeft: 'auto', paddingBottom: '4px' }}>
+          {aside}
+        </div>
+      )}
     </div>
   )
 }

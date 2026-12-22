@@ -1,5 +1,6 @@
 /**
- * MemberGapChips — one roster row's missing data, as chips (#629).
+ * MemberGapChips — one roster row's missing data, as chips (#629). The
+ * column is "Fehlt" since #1101 and a complete member's cell is empty.
  *
  * The roster used to carry a SEPA-only column: the one gap of four that had a
  * column, beside an email column that showed its own "Fehlt" badge, beside two
@@ -21,31 +22,17 @@ import { theme } from '../../styles/design-system'
 import { MEMBER_GAPS, memberGaps } from '../../utils/memberCompleteness'
 import type { MemberListItem } from '../../api/generated/model'
 
-export function MemberGapChips({ member }: { member: MemberListItem }) {
+/** `wrap` lets the chips take a second line — the phone card's column is narrow (#1103). */
+export function MemberGapChips({ member, wrap = false }: { member: MemberListItem; wrap?: boolean }) {
   const { t } = useTranslation()
   const gaps = memberGaps(member)
 
-  if (gaps.length === 0) {
-    return (
-      <span
-        data-testid={`members-table-cell-data-complete-${member.id}`}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: theme.spacing.xs,
-          color: theme.colors.semantic.success,
-          fontSize: theme.typography.fontSize.xs,
-          fontWeight: theme.typography.fontWeight.semibold,
-        }}
-      >
-        <span aria-hidden="true">✓</span>
-        {t('members.completeness.complete')}
-      </span>
-    )
-  }
+  // A complete member's cell is empty (#1101): the column is called "Fehlt",
+  // and a green "Vollständig" in most rows drowned the rows that lack something.
+  if (gaps.length === 0) return null
 
   return (
-    <span style={{ display: 'flex', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+    <span style={{ display: 'flex', flexWrap: wrap ? 'wrap' : 'nowrap', gap: theme.spacing.xs }}>
       {gaps.map((gap) => {
         const definition = MEMBER_GAPS.find((candidate) => candidate.gap === gap)
         if (!definition) return null

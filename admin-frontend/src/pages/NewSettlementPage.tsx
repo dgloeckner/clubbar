@@ -31,6 +31,7 @@ import { getTransactions } from '../api/generated/transactions/transactions'
 import { formatVolume } from '../styles/design-system'
 import { tableColors, tableSpacing, headerCellBaseStyle, headerRowStyle } from '../styles/tableTokens'
 import type { SettlementPreview, SettlementPreviewMember } from '../api/generated/model'
+import { SEARCH_FIELD_PROPS } from '../utils/searchFieldProps'
 
 interface MemberTransaction {
   id: string
@@ -448,6 +449,7 @@ export function NewSettlementPage() {
               <input
                 data-testid="new-settlement-search-input"
                 type="search"
+                {...SEARCH_FIELD_PROPS}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('newSettlement.searchPlaceholder')}

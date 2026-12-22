@@ -14,6 +14,7 @@ import type { AuditLogEntry, ListAuditLogParams, ListAuditLogSortBy } from '../a
 import { ListAuditLogAction, ListAuditLogEntityType } from '../api/generated/model'
 import {
   tableWrapperStyles,
+  tableSpacing,
   tableElementStyles,
   headerRowStyle,
   headerCellBaseStyle,
@@ -25,7 +26,11 @@ import { useListQuery } from '../hooks/useListQuery'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { formatDateTime } from '../styles/design-system'
 import { getAuditLogSummary } from '../utils/auditLogSummary'
-import { DateField } from '../components/forms/DateField'
+import { FilterBar } from '../components/tables/FilterBar'
+import { MobilePeriodFilter } from '../components/tables/MobilePeriodFilter'
+import { periodFilterDef, type PeriodFilterState } from '../components/tables/periodFilter'
+import type { PeriodChoice } from '../utils/periods'
+import { SEARCH_FIELD_PROPS } from '../utils/searchFieldProps'
 
 /** Return a color pair for action badges */
 function getActionBadgeStyle(action: string): { backgroundColor: string; color: string } {
@@ -62,9 +67,6 @@ const selectStyle: React.CSSProperties = {
   boxSizing: 'border-box' as const,
 }
 
-/** Fixed width for the toolbar date fields, which have no intrinsic size. */
-const DATE_FILTER_WIDTH = 170
-
 const inputStyle: React.CSSProperties = {
   width: '100%',
   padding: `${theme.spacing.sm} ${theme.spacing.md}`,
@@ -84,12 +86,17 @@ const labelStyle: React.CSSProperties = {
 }
 
 interface AuditLogFilters {
+  /** The span `dateFrom`/`dateTo` stand for, or `custom` for typed dates (#1102). */
+  period: PeriodChoice
   dateFrom: string
   dateTo: string
   adminId: string
   action: string
   entityType: string
 }
+
+/** The log starts unbounded: no dates are sent until a span is picked. */
+const NO_AUDIT_FILTERS: AuditLogFilters = { period: 'all', dateFrom: '', dateTo: '', adminId: '', action: '', entityType: '' }
 
 export function AuditLogPage() {
   const { t, i18n } = useTranslation()
@@ -108,7 +115,8 @@ export function AuditLogPage() {
   // carried, so the list showed an ascending arrow over newest-first rows
   // (#125). Timestamp is the only orderable column the endpoint offers.
   const list = useListQuery<AuditLogEntry, AuditLogFilters, 'created_at'>({
-    initialFilters: { dateFrom: '', dateTo: '', adminId: '', action: '', entityType: '' },
+    pageSizeStorageKey: 'audit-log',
+    initialFilters: NO_AUDIT_FILTERS,
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
     initialPageSize: 50,
@@ -131,7 +139,7 @@ export function AuditLogPage() {
   })
 
   const { items: entries, total: totalEntries, totalPages, loading, error } = list
-  const { dateFrom, dateTo, adminId: selectedAdmin, action: selectedAction, entityType: selectedEntityType } = list.filters
+  const { period, dateFrom, dateTo, adminId: selectedAdmin, action: selectedAction, entityType: selectedEntityType } = list.filters
   const searchText = list.search
   const sortDirection = list.sortDirection
 
@@ -143,7 +151,22 @@ export function AuditLogPage() {
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
 
   // Active filter count for mobile badge
-  const activeFilterCount = [dateFrom, dateTo, selectedAdmin, selectedAction, selectedEntityType, searchText].filter(Boolean).length
+  const activeFilterCount = [period !== 'all', selectedAdmin, selectedAction, selectedEntityType, searchText].filter(Boolean).length
+
+  // The date range as one filter (#1102). "Alle" sends no dates at all, which
+  // is what this page did before it had spans; every other choice sends both.
+  const periodFilter: PeriodFilterState = {
+    period,
+    defaultPeriod: 'all',
+    dateFrom: dateFrom || undefined,
+    dateTo: dateTo || undefined,
+    apply: (patch) =>
+      list.setFilters(
+        patch.period === 'all'
+          ? { period: 'all', dateFrom: '', dateTo: '' }
+          : { period: patch.period, dateFrom: patch.dateFrom ?? '', dateTo: patch.dateTo ?? '' }
+      ),
+  }
 
   // Sort options for mobile toolbar
   const sortOptions = [
@@ -154,55 +177,29 @@ export function AuditLogPage() {
   // Load admin users for filter dropdown
   useEffect(() => {
     // For now, extract from loaded entries
-    const adminSet = new Map<string, string>()
-    entries.forEach(entry => {
-      if (entry.admin_user_id && entry.admin_user_email) {
-        adminSet.set(entry.admin_user_id, entry.admin_user_email)
-      }
+    // Accumulated rather than replaced: filtering by an admin (or to an empty
+    // result) must not drop the option that is currently selected.
+    setAdmins((known) => {
+      const adminSet = new Map(known.map((admin) => [admin.id, admin.email]))
+      entries.forEach((entry) => {
+        if (entry.admin_user_id && entry.admin_user_email) {
+          adminSet.set(entry.admin_user_id, entry.admin_user_email)
+        }
+      })
+      if (adminSet.size === known.length) return known
+      return Array.from(adminSet.entries()).map(([id, email]) => ({ id, email }))
     })
-    setAdmins(Array.from(adminSet.entries()).map(([id, email]) => ({ id, email })))
   }, [entries])
 
-  /** Render the filter controls (shared between desktop toolbar and mobile filter panel) */
-  const renderFilterControls = (stacked: boolean) => {
-    const wrapperStyle: React.CSSProperties = stacked
-      ? { display: 'flex', flexDirection: 'column', gap: theme.spacing.md }
-      : {
-          display: 'flex',
-          gap: theme.spacing.md,
-          padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-          borderBottom: `1px solid ${tableColors.border}`,
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-        }
-
+  /**
+   * The phone's filter panel. The period is a `MobileFilterRow`; admin, action
+   * and entity type stay native selects there, because their lists are too
+   * long for a row of pills. The desktop uses the shared `FilterBar` instead.
+   */
+  const renderMobileFilterControls = () => {
     return (
-      <div style={wrapperStyle}>
-        {/* Date Range Filters */}
-        <div style={stacked ? { display: 'flex', gap: theme.spacing.sm } : { display: 'flex', gap: theme.spacing.sm, alignItems: 'flex-end' }}>
-          <div style={stacked ? { flex: 1 } : { width: DATE_FILTER_WIDTH }}>
-            <label style={labelStyle}>{t('auditLog.from')}</label>
-            <DateField
-              testId="audit-log-filter-date-from"
-              variant="filter"
-              clearable
-              ariaLabel={t('auditLog.from')}
-              value={dateFrom}
-              onChange={(iso) => list.setFilter('dateFrom', iso)}
-            />
-          </div>
-          <div style={stacked ? { flex: 1 } : { width: DATE_FILTER_WIDTH }}>
-            <label style={labelStyle}>{t('auditLog.to')}</label>
-            <DateField
-              testId="audit-log-filter-date-to"
-              variant="filter"
-              clearable
-              ariaLabel={t('auditLog.to')}
-              value={dateTo}
-              onChange={(iso) => list.setFilter('dateTo', iso)}
-            />
-          </div>
-        </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: theme.spacing.md }}>
+        <MobilePeriodFilter state={periodFilter} testId="audit-log-mobile-filter-period" />
 
         {/* Admin Filter */}
         <div>
@@ -210,7 +207,7 @@ export function AuditLogPage() {
           <select
             value={selectedAdmin}
             onChange={(e) => list.setFilter('adminId', e.target.value)}
-            data-testid="audit-log-filter-admin"
+            data-testid="audit-log-mobile-filter-admin"
             style={selectStyle}
           >
             <option value="">{t('auditLog.allAdmins')}</option>
@@ -226,12 +223,12 @@ export function AuditLogPage() {
           <select
             value={selectedAction}
             onChange={(e) => list.setFilter('action', e.target.value)}
-            data-testid="audit-log-filter-action"
+            data-testid="audit-log-mobile-filter-action"
             style={selectStyle}
           >
             <option value="">{t('auditLog.allActions')}</option>
             {Object.values(ListAuditLogAction).map(action => (
-              <option key={action} value={action}>{action}</option>
+              <option key={action} value={action}>{actionLabel(action)}</option>
             ))}
           </select>
         </div>
@@ -242,7 +239,7 @@ export function AuditLogPage() {
           <select
             value={selectedEntityType}
             onChange={(e) => list.setFilter('entityType', e.target.value)}
-            data-testid="audit-log-filter-entity-type"
+            data-testid="audit-log-mobile-filter-entity-type"
             style={selectStyle}
           >
             <option value="">{t('auditLog.allEntityTypes')}</option>
@@ -253,10 +250,11 @@ export function AuditLogPage() {
         </div>
 
         {/* Search Input */}
-        <div style={stacked ? {} : { flex: 1, minWidth: '200px' }}>
+        <div>
           <label style={labelStyle}>{t('common.search')}</label>
           <input
             type="text"
+            {...SEARCH_FIELD_PROPS}
             value={searchText}
             onChange={(e) => list.setSearch(e.target.value)}
             placeholder={t('auditLog.searchPlaceholder')}
@@ -409,7 +407,7 @@ export function AuditLogPage() {
 
   /** Render desktop table */
   const renderDesktopTable = () => (
-    <div data-testid="audit-log-table-wrapper" style={tableWrapperStyles}>
+    <div data-testid="audit-log-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
       <table
         data-testid="audit-log-table"
         style={{
@@ -434,7 +432,7 @@ export function AuditLogPage() {
               />
             </th>
             <th style={{ ...headerCellBaseStyle, width: '150px' }}>{t('auditLog.admin')}</th>
-            <th style={{ ...headerCellBaseStyle, width: '120px' }}>{t('auditLog.action')}</th>
+            <th style={{ ...headerCellBaseStyle, width: '180px' }}>{t('auditLog.action')}</th>
             <th style={{ ...headerCellBaseStyle, width: '140px' }}>{t('auditLog.entityType')}</th>
             <th style={{ ...headerCellBaseStyle }}>{t('auditLog.entityId')}</th>
             <th style={{ ...headerCellBaseStyle, width: '80px', textAlign: 'center' }}>{t('auditLog.details')}</th>
@@ -444,41 +442,54 @@ export function AuditLogPage() {
           {entries.map((entry) => (
             <React.Fragment key={`row-${entry.id}`}>
               <tr data-testid={`audit-log-table-row-${entry.id}`} style={getRowStyle(true)}>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-timestamp-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-timestamp-${entry.id}`}>
                   {formatDateTime(entry.created_at ?? '')}
                 </td>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-admin-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-admin-${entry.id}`}>
                   {entry.admin_user_email || (entry.action === 'login_failed' ? t('auditLog.failedLogin') : '\u2014')}
                 </td>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-action-${entry.id}`} data-action={entry.action}>
-                  <span style={{
-                    padding: '4px 8px',
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-action-${entry.id}`} data-action={entry.action}>
+                  <span
+                    title={actionLabel(entry.action ?? '')}
+                    style={{
+                    padding: '2px 8px',
                     borderRadius: 4,
                     fontSize: 12,
                     fontWeight: 500,
                     backgroundColor: theme.activeTint.primaryStrong,
                     color: theme.colors.semantic.primary,
                     display: 'inline-block',
+                    maxWidth: '100%',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    verticalAlign: 'middle',
                   }}>
                     {actionLabel(entry.action ?? '')}
                   </span>
                 </td>
-                <td style={{ padding: '12px 16px' }} data-testid={`audit-log-entity-type-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding }} data-testid={`audit-log-entity-type-${entry.id}`}>
                   {entry.entity_type || '\u2014'}
                 </td>
-                <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontSize: '12px' }} data-testid={`audit-log-entity-id-${entry.id}`}>
+                <td style={{ padding: tableSpacing.cellPadding, fontFamily: 'monospace', fontSize: '12px' }} data-testid={`audit-log-entity-id-${entry.id}`}>
                   {entry.entity_id || '\u2014'}
                 </td>
-                <td style={{ padding: '12px 16px', textAlign: 'center' }}>
+                <td style={{ padding: tableSpacing.cellPadding, textAlign: 'center' }}>
                   <button
                     data-testid={`audit-log-expand-button-${entry.id}`}
                     onClick={() => setExpandedRowId(expandedRowId === entry.id ? null : (entry.id ?? null))}
+                    className="cb-row-action"
+                    aria-expanded={expandedRowId === entry.id}
+                    aria-label={expandedRowId === entry.id ? t('auditLog.hideDetails') : t('auditLog.showDetails')}
                     style={{
+                      width: 32,
+                      height: 32,
                       background: 'transparent',
                       border: 'none',
+                      borderRadius: 8,
                       color: theme.colors.semantic.primary,
                       cursor: 'pointer',
-                      padding: theme.spacing.sm,
+                      padding: 0,
                     }}
                     title={expandedRowId === entry.id ? t('auditLog.hideDetails') : t('auditLog.showDetails')}
                   >
@@ -636,7 +647,7 @@ export function AuditLogPage() {
                 marginBottom: '12px',
               }}
             >
-              {renderFilterControls(true)}
+              {renderMobileFilterControls()}
             </div>
           )}
 
@@ -647,7 +658,7 @@ export function AuditLogPage() {
             fontSize: theme.typography.fontSize.sm,
             color: theme.colors.text.secondary,
           }}>
-            <span data-testid="audit-log-results-count">
+            <span data-testid="audit-log-mobile-count">
               {t('auditLog.countFound', { count: totalEntries })}
             </span>
           </div>
@@ -682,20 +693,58 @@ export function AuditLogPage() {
         </>
       ) : (
         <>
-          {/* Desktop: Filters Row */}
-          {renderFilterControls(false)}
-
-          {/* Results Info */}
-          <div style={{
-            padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-            borderBottom: `1px solid ${tableColors.border}`,
-            fontSize: theme.typography.fontSize.sm,
-            color: theme.colors.text.secondary,
-          }}>
-            <span data-testid="audit-log-results-count">
-              {t('auditLog.countFound', { count: totalEntries })}
-            </span>
-          </div>
+          {/* One filter bar (#1102). */}
+          <FilterBar
+            testId="audit-log-filter"
+            search={{
+              value: searchText,
+              onChange: list.setSearch,
+              placeholder: t('auditLog.searchPlaceholder'),
+              testId: 'audit-log-search-input',
+            }}
+            filters={[
+              periodFilterDef(t, periodFilter),
+              {
+                id: 'admin',
+                label: t('auditLog.admin'),
+                value: selectedAdmin || 'all',
+                defaultValue: 'all',
+                options: [
+                  { value: 'all', label: t('common.all') },
+                  ...admins.map((admin) => ({ value: admin.id, label: admin.email })),
+                ],
+                onChange: (v) => list.setFilter('adminId', v === 'all' ? '' : v),
+              },
+              {
+                id: 'action',
+                label: t('auditLog.action'),
+                value: selectedAction || 'all',
+                defaultValue: 'all',
+                options: [
+                  { value: 'all', label: t('common.all') },
+                  ...Object.values(ListAuditLogAction).map((action) => ({ value: action, label: actionLabel(action) })),
+                ],
+                onChange: (v) => list.setFilter('action', v === 'all' ? '' : v),
+              },
+              {
+                id: 'entity-type',
+                label: t('auditLog.filterEntity'),
+                value: selectedEntityType || 'all',
+                defaultValue: 'all',
+                options: [
+                  { value: 'all', label: t('common.all') },
+                  ...Object.values(ListAuditLogEntityType).map((type) => ({ value: type, label: type })),
+                ],
+                onChange: (v) => list.setFilter('entityType', v === 'all' ? '' : v),
+              },
+            ]}
+            isFiltered={activeFilterCount > 0}
+            onReset={() => {
+              list.setSearch('')
+              list.setFilters(NO_AUDIT_FILTERS)
+            }}
+            resultCount={t('auditLog.resultCount', { count: totalEntries })}
+          />
 
           {/* Error Message */}
           {error && (

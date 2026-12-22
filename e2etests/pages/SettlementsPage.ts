@@ -12,6 +12,7 @@
  */
 
 import { Page, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 import { DEV_PRIVATE_KEY } from '../fixtures/encryption'
 import { TEST_CREDENTIALS } from '../config/test-credentials'
@@ -145,17 +146,13 @@ export class SettlementsPage extends BasePage {
 
   // Status filter pills (#377): Alle / Entwurf / Exportiert / Übermittelt /
   // Zurückgebucht / Storniert.
-  private readonly statusFilterPill = (
-    status: 'all' | 'draft' | 'exported' | 'submitted' | 'reversed' | 'cancelled'
-  ) => this.page.getByTestId(`settlements-status-filter-${status}`)
+  private readonly filterBar = new FilterBarControl(this.page, 'settlements-filter')
 
   // Pagination (PaginationToolbar rendered with testId="settlements")
   private readonly paginationPageButton = (pageNumber: number) =>
     this.page.getByTestId(`settlements-page-${pageNumber}`)
   private readonly paginationInfo = () => this.page.getByTestId('settlements-info')
   private readonly pageSizeSelect = () => this.page.getByTestId('settlements-page-size-select')
-  private readonly periodPickerButton = (period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') =>
-    this.page.getByTestId(`settlements-period-picker-${period}`)
 
   constructor(page: Page) {
     super(page)
@@ -270,8 +267,13 @@ export class SettlementsPage extends BasePage {
     return (await this.paginationInfo().textContent())?.replace(/\s+/g, ' ').trim() ?? ''
   }
 
-  async expectPeriodButtonActive(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') {
-    await expect(this.periodPickerButton(period)).toHaveCSS('background-color', 'rgb(59, 130, 246)')
+  /** The period select shows this span (or `custom`). */
+  async expectPeriodSelected(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all' | 'custom') {
+    await this.filterBar.expectValue('period', period)
+  }
+
+  async selectPeriod(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') {
+    await this.filterBar.pick('period', period, (resp) => resp.url().includes('/api/admin/settlements'))
   }
 
   async expectSettlementRowVisible(settlementId: string) {
@@ -641,13 +643,11 @@ export class SettlementsPage extends BasePage {
    * parameter's presence rather than its value.
    */
   async filterByStatus(status: 'all' | 'draft' | 'exported' | 'submitted' | 'reversed' | 'cancelled') {
-    const responsePromise = this.page.waitForResponse((resp) => {
-      if (!resp.url().includes('/api/admin/settlements') || resp.status() !== 200) return false
+    await this.filterBar.pick('status', status, (resp) => {
+      if (!resp.url().includes('/api/admin/settlements')) return false
       const sent = new URL(resp.url()).searchParams.get('status')
       return status === 'all' ? sent === null : sent === status
     })
-    await this.statusFilterPill(status).click()
-    await responsePromise
   }
 
   async expectSettlementRowAbsent(settlementId: string) {

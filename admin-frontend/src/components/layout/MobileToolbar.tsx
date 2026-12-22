@@ -10,6 +10,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { theme } from '../../styles/design-system'
 import { tableColors } from '../../styles/tableTokens'
+import { SEARCH_FIELD_PROPS } from '../../utils/searchFieldProps'
 
 interface SortOption {
   value: string
@@ -138,6 +139,7 @@ export function MobileToolbar({
             </svg>
             <input
               type="text"
+              {...SEARCH_FIELD_PROPS}
               value={search.value}
               onChange={(e) => search.onChange(e.target.value)}
               placeholder={search.placeholder || t('common.searchPlaceholder')}

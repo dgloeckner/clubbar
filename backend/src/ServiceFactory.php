@@ -1958,7 +1958,10 @@ class ServiceFactory implements ContainerInterface
 
     public function getReportsService(): ReportsService
     {
-        return $this->resolve(ReportsService::class, fn() => new ReportsService($this->getReportsRepository()));
+        return $this->resolve(ReportsService::class, fn() => new ReportsService(
+            $this->getReportsRepository(),
+            $this->getMembersRepository(),
+        ));
     }
 
     public function getReportsAdminController(): ReportsAdminController

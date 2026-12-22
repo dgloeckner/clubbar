@@ -76,6 +76,7 @@ Read-only surfaces are grouped with their module unless noted.
 | Notifications — list, retry | ✅ | ✅ | — |
 | `/bank-lookup` | ✅ | ✅ | — |
 | Categories, Products — including status and pricing | ✅ | — | ✅ |
+| `/reports/overview` | ✅ | ✅ | — ᵈ |
 | `/reports/terminal-activity` | ✅ | ✅ | — ᶜ |
 | `/reports/{revenue\|consumption\|transactions}` | ✅ | ✅ | ✅ ᵃ |
 | `/api/auth/*` — own profile, password, 2FA | ✅ | ✅ | ✅ |
@@ -86,6 +87,8 @@ Read-only surfaces are grouped with their module unless noted.
 ᵇ The response is split rather than the route (#677): a `kassenwart` receives `verified` and the recommended interval, and the operator half — `setup.cli_command`, `drain_url`, the drain's PHP build and the interval pair — stays `admin`-only. See §"The scheduler status is granted to the office it blocks".
 
 ᶜ Narrowed from all three offices after the fact. The report's rows are till *sessions* and per-terminal takings, not product figures — see §"Terminal activity is the till's ledger, not a drinks report".
+
+ᵈ Statistics of the Getränkewart's own are a later, separate decision.
 
 ### Why the boundary falls where it does
 

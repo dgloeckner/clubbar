@@ -38,6 +38,7 @@ import { modalInputStyle, modalLabelStyle } from '../modals/ModalError'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { getSecurity } from '../../api/generated/security/security'
 import type { EncryptionKey } from '../../api/generated/model'
+import { NO_AUTOFILL_PROPS } from '../../utils/searchFieldProps'
 
 export interface CredentialsTabProps {
   /**
@@ -347,16 +348,14 @@ export function CredentialsTab({ callerTotpEnabled }: CredentialsTabProps) {
               id="credentials-public-key-input"
               data-testid="credentials-public-key"
               type="text"
-              autoComplete="off"
               spellCheck={false}
               // The club's public key is not a secret — it is meant to be
               // pasted around freely (that is the point of asymmetric
-              // sealing, ADR-0036). These two attributes stop password
+              // sealing, ADR-0036). These attributes stop password
               // managers from flagging it as one anyway, which otherwise
               // makes it look like a second password field next to the real
               // one below (#440).
-              data-1p-ignore="true"
-              data-lpignore="true"
+              {...NO_AUTOFILL_PROPS}
               placeholder={t('settings.credentials.publicKeyPlaceholder')}
               value={newPublicKey}
               onChange={(e) => setNewPublicKey(e.target.value.trim())}

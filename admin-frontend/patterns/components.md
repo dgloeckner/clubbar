@@ -476,10 +476,10 @@ and the full test-ID list).
 **Example**:
 ```typescript
 <DateField
-  testId="report-filter-date-from"
+  testId="audit-filter-date-from"
   variant="filter"
   clearable
-  ariaLabel={t('reports.dateFrom')}
+  ariaLabel={t('common.dateFrom')}
   value={dateFrom}
   onChange={setDateFrom}
 />
@@ -950,6 +950,24 @@ menu (issue #742).
 
 ---
 
+#### MoreSheet Component
+
+The phone's "Mehr" (#1103): the whole navigation in the sidebar's groups, then
+the profile and sign-out. Rules, placement and test ids are in
+[shell.md](./shell.md#the-phone).
+
+**File**: `src/components/layout/MoreSheet.tsx`
+
+**Props**: `open`, `onClose`, `returnFocusRef` (the "Mehr" tab), `roles`,
+`pendingRegistrations`, `isActive`, `onLogout`
+
+It renders `sidebarBlocks(roles)` — never a list of its own
+(`navSections.test.ts` fails if it names a `path:`). `useTrappedFocus`, shared
+with `SidebarDrawer`, moves focus in on open, keeps Tab inside, closes on
+Escape and returns focus on close.
+
+---
+
 ### Table Components
 
 #### PageActionButton Component
@@ -994,6 +1012,26 @@ row, and colour-per-call-site because a row action's colour tracks its row's
 state. A page action has no row, so it gets a fixed vocabulary instead.
 
 ---
+
+#### FilterBar Component
+
+The one filter bar of every desktop list page (#1102): search, a select button
+per filter, "Zurücksetzen" while something is set, the result count.
+
+**File**: `src/components/tables/FilterBar.tsx` (with `FilterSelect`);
+`periodFilter.ts` and `MobilePeriodFilter.tsx` for date ranges
+
+**Why**: four list pages had four filter bars and four controls for "one of
+several". It replaced `PillFilter`, `PeriodPicker`, `CategoryFilter` and the
+page-local toolbars around them, all of which are gone.
+
+**Props**: `testId`, `search?`, `filters` (`FilterDef[]`: `id`, `label`,
+`value`, `defaultValue`, `options`, `onChange`, optional `range` for a custom
+date range), `isFiltered`, `onReset`, `resultCount`. It owns no state — every
+value and handler is the page's `useListQuery`.
+
+Usage, the date-range filter, the phone counterpart and the test ids are in
+[Table Implementation → Search & Filter Controls](./table-implementation.md#search--filter-controls).
 
 #### PillActionButton Component
 
@@ -1068,6 +1106,22 @@ out mid-word (#137). Wrap the results, never the toolbar; gate a page-replacing
 loading state on `useListQuery`'s `hasLoaded` instead of on `loading`.
 
 ---
+
+### Report Charts — `src/components/reports/`
+
+The pieces of the reports page (UC-A50). They are drawn for that page; reuse the
+parts below before drawing another chart, and do not add a chart library
+(`technologies.md`, section 3).
+
+| Piece | What it is for |
+|-------|----------------|
+| `ReportCard` | The frame of one view: title, one line of explanation, the chart, a footer with legend and headline figure. `{testId}-footer` |
+| `useElementWidth()` | The measured width to draw an SVG at. 0 on the first render — draw nothing then |
+| `ChartTooltipProvider` / `useChartTooltip()` | One tooltip for a whole page; spread the returned handlers on a mark. Works with a pointer and with a tap |
+| `CountUp` | A figure that counts up to its value, and is simply there under `prefers-reduced-motion` |
+| `categoryLegend()` (`utils/reportViews.ts`) | A category's colour by its fixed position, never by its rank |
+
+Text never wears a series colour: a dot beside it carries the identity.
 
 ## Design System Tokens
 
@@ -1192,7 +1246,7 @@ literal's alpha to the correct field.
 per #289, they're the canonical danger tint reused wherever an error banner,
 delete button, or danger-adjacent panel needs the same translucent red
 background (and, where it has a border at all, the same border): `ProfilePage`
-error banners, `MainLayout`'s logout buttons, `ReportsPage`'s error style,
+error banners, `MainLayout`'s logout buttons,
 `TerminalsTab`'s revoke button, and others. Reuse the existing badge token instead of hand-writing a new
 `rgba(239, 68, 68, ...)` literal — that's the pattern the issue calls out
 ("the existing `theme.badges.*.bg` pattern already does this ... extend it").
@@ -1284,6 +1338,33 @@ Assertions in `tests/admin-mobile/mobile-responsive.spec.ts` pin the products
 card's version of this (metadata flush left, badge on that row, actions on a
 right-aligned row below).
 
+#### The compact card: actions as 44px icon buttons (#1103)
+
+The members list — the longest one, and the one opened most on a phone — no
+longer spends a row per card on its actions. `MemberCard`
+(`src/components/members/MemberCard.tsx`) is a single row: the status switch,
+then name + figure / member-since / gap chips in the middle column, then the
+actions as **icon buttons with a 44 × 44px touch target inside the card**. A
+card is 89px with one line of chips where it was 144px.
+
+Rules, for a list that moves onto this form:
+
+- **Every action stays visible.** No overflow menu, on a phone as on a desktop
+  (#1099). Two actions fit; a list with more than two keeps the action row.
+- **44px is the target, not the icon.** The icon is 18px; the button is
+  `width: 44px; height: 44px`, `borderRadius: 10px`, tinted from
+  `theme.badges.*.bg`. `Toggle` takes `touchTarget` for the same reason: the
+  track keeps its size and the button around it grows to 44px.
+- **An icon button carries its name.** `aria-label` names the action *and* the
+  row ("Mitglied bearbeiten: Pia Schneider") — a card list is otherwise a list
+  of identical unnamed buttons.
+- The test ids are the action row's (`member-edit-<id>`,
+  `member-anonymize-<id>`), so specs did not move.
+
+Products, categories and the journal still use the action row above.
+`tests/admin-mobile/phone-shell.spec.ts` pins the members card: every target
+at least 44px, a card at most 120px, three cards on arrival at 390 × 844.
+
 ### Faint Surface Fill
 
 A step fainter than `mobileCard.bg` (`0.04` vs `0.03` — distinct, not a typo)
@@ -1349,7 +1430,7 @@ variant still, used only for `MainLayout`'s Profile nav item's active/hover
 background — also reused (likely coincidentally, same numeric value) as
 `ListLoadingOverlay`'s spinner border. `primaryBorder` is the strongest
 variant, used as the open/hover-state `border` on dropdowns and toggles
-(`ReportsPage`, `CategoryFilter`, `LanguageSelector`, and hover handlers in
+(`CategoryFilter`, `LanguageSelector`, and hover handlers in
 `ProductsPage`/`JournalPage`). All four are different alphas by design (all
 exist in the app today) — don't conflate them when tokenizing a new call
 site; match the literal's alpha to the correct field.
@@ -1359,8 +1440,7 @@ site; match the literal's alpha to the correct field.
 `activeTint.primary` is the blue member of a family of translucent
 backgrounds at a shared `0.15` alpha — `theme.softTint` completes it for
 green/orange/red. Used by `StatCard`'s non-blue variants, credit/held/ok
-status chips (`ExcludedFromCollectionPage`), a report card background
-(`ReportsPage`), and severity-tinted panels (`MembersPage`):
+status chips (`ExcludedFromCollectionPage`), and severity-tinted panels (`MembersPage`):
 
 ```typescript
 theme.softTint = {
@@ -1453,7 +1533,7 @@ correct token instead.
 ### Dropdown/Popover Shadow
 
 A third shadow shape, used by open-state dropdowns and popovers
-(`ReportsPage.tsx`'s export menu, `CategoryFilter.tsx`, `MobileToolbar.tsx`'s
+(`FilterBar.tsx`'s lists, `MobileToolbar.tsx`'s
 filter panel, `LanguageSelector.tsx`), reimplemented identically (sometimes
 with drifted comma spacing) at every call site:
 
@@ -1465,9 +1545,9 @@ theme.shadows.dropdown = '0 10px 40px rgba(0, 0, 0, 0.4)'
 <div style={{ boxShadow: theme.shadows.dropdown }}>
 ```
 
-`BottomTabBar.tsx`'s upward shadow (`'0 -4px 20px rgba(0,0,0,0.4)'`) uses the
-same alpha but a different shape and isn't duplicated elsewhere, so it's left
-as a literal — #289 targets cross-file duplication, not every `rgba()` use.
+A sheet that rises from the bottom of a phone — the "Mehr" sheet (#1103) —
+casts its shadow upwards: `theme.shadows.sheet`. The dimmed page behind it and
+behind the sidebar drawer is `theme.overlay.scrim`.
 
 ---
 

@@ -17,7 +17,16 @@
     "notifications": "Benachrichtigungen",
     "backups": "Datensicherungen",
     "registrations": "Anmeldungen",
-    "registrationsShort": "Anmeld."
+    "registrationsShort": "Anmeld.",
+    "groups": {
+      "masterData": "Stammdaten",
+      "cash": "Kasse",
+      "system": "System"
+    },
+    "openMenu": "Menü öffnen",
+    "closeMenu": "Menü schließen",
+    "mainNavigation": "Hauptnavigation",
+    "version": "Version {{version}}"
   },
   "common": {
     "save": "Speichern",
@@ -80,7 +89,12 @@
     "requiredForSepa": "erforderlich für SEPA-Einzug",
     "forTerminal": "für Terminal",
     "forSepa": "für SEPA",
-    "moreInfo": "Mehr erfahren"
+    "moreInfo": "Mehr erfahren",
+    "resetFilters": "Zurücksetzen",
+    "clearFilterNamed": "Filter „{{name}}“ zurücksetzen",
+    "dateFrom": "Von",
+    "dateTo": "Bis",
+    "period": "Zeitraum"
   },
   "auth": {
     "email": "E-Mail",
@@ -394,7 +408,7 @@
       "invalidEmail": "Bitte eine gültige E-Mail-Adresse eingeben."
     },
     "completeness": {
-      "column": "Daten",
+      "column": "Fehlt",
       "complete": "Vollständig",
       "incomplete": "Unvollständig",
       "missing": "Fehlt: {{list}}",
@@ -414,7 +428,14 @@
       "allComplete_other": "Alle Angaben vollständig ({{count}} aktive Mitglieder)",
       "show": "Anzeigen",
       "showAll": "Alle anzeigen",
-      "gapsTitle": "Fehlende Angaben"
+      "gapsTitle": "Fehlende Angaben",
+      "lineHeadline_one": "Einem Mitglied fehlen Angaben:",
+      "lineHeadline_other": "{{count}} Mitgliedern fehlen Angaben:",
+      "lineHeadlineShort": "Es fehlt:",
+      "quickCardUid": "ohne Karte",
+      "quickSepa": "ohne SEPA",
+      "quickEmail": "ohne E-Mail",
+      "quickDateOfBirth": "ohne Geburtsdatum"
     },
     "creditLimit": "Eigenes Limit",
     "creditLimitInheritedPlaceholder": "Vereinsstandard: {{amount}}",
@@ -463,7 +484,16 @@
         "clearing_other": "{{count}} gespeicherte Werte werden gelöscht"
       }
     },
-    "exportData": "Daten exportieren"
+    "exportData": "Daten exportieren",
+    "statsLine": {
+      "active": "Aktiv",
+      "activeMembers": "Aktive Mitglieder",
+      "openItems": "Offene Posten",
+      "lastSettlement": "Letzte Abrechnung"
+    },
+    "searchPlaceholder": "Mitglied suchen",
+    "resultCount_one": "{{count}} Mitglied",
+    "resultCount_other": "{{count}} Mitglieder"
   },
   "products": {
     "title": "Produkte",
@@ -515,7 +545,10 @@
     "volumeCustom": "Andere Größe …",
     "volumeCustomLabel": "Größe in Millilitern",
     "volumeCustomPlaceholder": "z. B. 700",
-    "minAgeBadge": "ab {{age}}"
+    "minAgeBadge": "ab {{age}}",
+    "searchPlaceholder": "Produkt suchen",
+    "resultCount_one": "{{count}} Produkt",
+    "resultCount_other": "{{count}} Produkte"
   },
   "categories": {
     "title": "Kategorien",
@@ -542,7 +575,9 @@
       "action": "Aktion konnte nicht ausgeführt werden",
       "create": "Kategorie konnte nicht angelegt werden",
       "update": "Kategorie konnte nicht gespeichert werden"
-    }
+    },
+    "resultCount_one": "{{count}} Kategorie",
+    "resultCount_other": "{{count}} Kategorien"
   },
   "journal": {
     "title": "Buchungsjournal",
@@ -595,7 +630,12 @@
     "noDetails": "Keine Details",
     "errors": {
       "load": "Buchungen konnten nicht geladen werden"
-    }
+    },
+    "status": "Status",
+    "statusOpen": "Offen",
+    "searchPlaceholder": "Mitglied, Produkt oder Notiz",
+    "resultCount_one": "{{count}} Buchung",
+    "resultCount_other": "{{count}} Buchungen"
   },
   "settlements": {
     "title": "Abrechnungen",
@@ -709,7 +749,9 @@
       "superseded": "Ankündigung entfallen",
       "unknownError": "Unbekannter Fehler"
     },
-    "announcementsQueued": "{{count}} Ankündigungen eingereiht, Versand läuft"
+    "announcementsQueued": "{{count}} Ankündigungen eingereiht, Versand läuft",
+    "resultCount_one": "{{count}} Abrechnung",
+    "resultCount_other": "{{count}} Abrechnungen"
   },
   "statistics": {
     "title": "Statistik",
@@ -1173,7 +1215,7 @@
     "allAdmins": "Alle Admins",
     "allActions": "Alle Aktionen",
     "allEntityTypes": "Alle Entitätstypen",
-    "searchPlaceholder": "Suche Entitäts-ID, E-Mail, IP...",
+    "searchPlaceholder": "Protokoll durchsuchen",
     "ipAddress": "IP-Adresse",
     "failedLogin": "(Fehlgeschlagene Anmeldung)",
     "hideDetails": "Details ausblenden",
@@ -1266,7 +1308,10 @@
       "openMandatePrinted": "{{actor}} hat das offene Mandat {{reference}} gedruckt (IBAN-Zeile frei, {{iban}})",
       "openMandatePrintedFullIban": "{{actor}} hat das offene Mandat {{reference}} mit vollständiger IBAN gedruckt ({{iban}})",
       "ibanFullView": "{{actor}} hat eine vollständige IBAN eingesehen"
-    }
+    },
+    "filterEntity": "Entität",
+    "resultCount_one": "{{count}} Eintrag",
+    "resultCount_other": "{{count}} Einträge"
   },
   "profile": {
     "title": "Profil",
@@ -1290,45 +1335,86 @@
   },
   "reports": {
     "title": "Berichte",
-    "tabRevenue": "Umsatz",
-    "tabConsumption": "Konsum",
-    "tabTransactions": "Buchungen",
-    "tabTerminalActivity": "Terminal-Aktivität",
-    "dateFrom": "Von",
-    "dateTo": "Bis",
-    "groupBy": "Gruppieren nach",
-    "groupByCategory": "Kategorie",
-    "groupByProduct": "Produkt",
-    "groupByMember": "Mitglied",
-    "groupByDay": "Tag",
-    "groupByWeek": "Woche",
-    "groupByMonth": "Monat",
-    "groupByYear": "Jahr",
-    "applyFilter": "Anwenden",
-    "summaryRevenue": "Gesamtumsatz",
-    "summaryUniqueMembers": "Aktive Mitglieder",
-    "summaryCount": "Buchungen",
-    "summaryAvg": "Ø Buchung",
-    "chartTitle": "Umsatzübersicht",
-    "chartTitleConsumption": "Beliebtheit",
-    "tableTitle": "Detailansicht",
-    "colDimension": "Dimension",
-    "colRevenue": "Umsatz",
-    "colCount": "Anzahl",
-    "colPercentage": "Anteil",
-    "noData": "Keine Daten vorhanden",
+    "period": "Zeitraum",
+    "months_one": "{{count}} Monat",
+    "months_other": "{{count}} Monate",
+    "empty": "Keine Buchungen in diesem Zeitraum.",
+    "loadFailed": "Die Berichte konnten nicht geladen werden.",
     "unnamedProduct": "Unbekanntes Produkt",
-    "unnamedProductWithId": "Unbekanntes Produkt ({{id}})",
     "unnamedCategory": "Unbekannte Kategorie",
-    "unnamedDimension": "Unbekannt",
-    "sessionsTitle": "Sitzungen",
-    "colDate": "Datum",
-    "colStart": "Start",
-    "colEnd": "Ende",
-    "colTransactions": "Buchungen",
-    "hourlyDistribution": "Stündliche Verteilung",
-    "terminalSummary": "Terminal-Übersicht",
-    "colTerminalName": "Terminal"
+    "otherCategories": "Weitere Kategorien",
+    "category": "Kategorie",
+    "units": "Stück",
+    "noBookings": "keine Buchungen",
+    "unchanged": "unverändert",
+    "vsPrevious": "ggü. dem Zeitraum davor",
+    "thisPeriod": "Dieser Zeitraum",
+    "previousPeriod": "Zeitraum davor",
+    "ofTotal": "von {{total}}",
+    "hour": "{{hour}} Uhr",
+    "clock": "{{time}} Uhr",
+    "bookingCount_one": "{{formatted}} Buchung",
+    "bookingCount_other": "{{formatted}} Buchungen",
+    "dayCount_one": "{{formatted}} Nutzungstag",
+    "dayCount_other": "{{formatted}} Nutzungstage",
+    "kpi": {
+      "revenue": "Umsatz",
+      "bookings": "Buchungen",
+      "members": "Aktive Mitglieder",
+      "days": "Nutzungstage"
+    },
+    "products": {
+      "title": "Getränke-Blasen",
+      "hint": "Jede Blase ein Produkt, die Größe ist die Stückzahl, die Farbe die Kategorie",
+      "aria": "Verkaufte Stück je Produkt als Blasen",
+      "more_one": "und {{count}} weiteres Produkt",
+      "more_other": "und {{count}} weitere Produkte"
+    },
+    "peakHours": {
+      "title": "Stoßzeiten",
+      "hint": "Buchungen nach Wochentag und Uhrzeit",
+      "slot": "{{weekday}}, {{from}}–{{to}} Uhr",
+      "nightSlot": "Nacht auf {{weekday}}, {{from}}–{{to}} Uhr",
+      "busiest": "Am meisten los:",
+      "ofPeak": "vom Spitzenwert",
+      "few": "wenig",
+      "many": "viel",
+      "aria": "Buchungen nach Wochentag und Uhrzeit. Am meisten los: {{slot}}, {{count}} Buchungen"
+    },
+    "bookings": {
+      "title": "Jede Buchung ein Lichtpunkt",
+      "hint": "Von links nach rechts die Monate, von oben nach unten die Uhrzeit – ohne Namen, nur Getränk und Betrag",
+      "aria": "Jede Buchung des Zeitraums nach Datum und Uhrzeit",
+      "capped": "Gezeigt sind die neuesten {{shown}} von {{total}} Buchungen",
+      "onDays": "an"
+    },
+    "calendar": {
+      "title": "Nutzungskalender",
+      "hint": "Jedes Kästchen ein Tag – die Nutzungstage leuchten",
+      "favourite": "am häufigsten",
+      "best": "stärkster Tag:",
+      "aria_one": "Kalender mit {{count}} Nutzungstag",
+      "aria_other": "Kalender mit {{count}} Nutzungstagen"
+    },
+    "race": {
+      "title": "Umsatz-Rennen",
+      "hint": "Aufgelaufener Umsatz gegen den Zeitraum davor – liegen wir vorn?",
+      "until": "bis {{month}}",
+      "lead": "Vorsprung",
+      "ahead": "vor dem Zeitraum davor",
+      "behind": "hinter dem Zeitraum davor",
+      "aria": "Aufgelaufener Umsatz im Vergleich zum Zeitraum davor: {{lead}}"
+    },
+    "participation": {
+      "title": "Beteiligung",
+      "hint": "Ein Punkt je Mitglied – wer im Zeitraum etwas gebucht hat, leuchtet. Ohne Namen.",
+      "hintMany": "Ein Punkt steht für {{members}} Mitglieder – wer im Zeitraum etwas gebucht hat, leuchtet. Ohne Namen.",
+      "sentence": "Mitglieder haben im Zeitraum etwas gebucht",
+      "before": "im Zeitraum davor:",
+      "new": "davon neu dabei",
+      "average": "Buchungen je aktivem Mitglied",
+      "aria": "{{active}} von {{total}} Mitgliedern aktiv"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1470,7 +1556,17 @@
     "6m": "6M",
     "1y": "1J",
     "2y": "2J",
-    "all": "Alle"
+    "all": "Alle",
+    "long": {
+      "1m": "1 Monat",
+      "3m": "3 Monate",
+      "6m": "6 Monate",
+      "1y": "1 Jahr",
+      "2y": "2 Jahre",
+      "all": "Alle",
+      "custom": "Eigener Zeitraum"
+    },
+    "customShort": "Eigener"
   },
   "excluded": {
     "title": "Vom Einzug ausgeschlossen",
@@ -1558,7 +1654,11 @@
       "urlFallback": "Ohne CLI-Cron geht es auch per URL-Abruf: {{url}} — mit dem Secret aus config.php im Header X-Cron-Secret.",
       "backupTitle": "Geplante Datensicherung fehlt",
       "backupBody": "Club Bar schreibt jede Nacht ein verschlüsseltes Archiv der Datenbank und legt es außerhalb dieses Servers ab. Die Sicherung ist eingeschaltet, lief auf dieser Installation aber noch nie — es gibt also keine Sicherung. Trage den folgenden Befehl im Hosting-Panel als Cronjob ein, einmal täglich zu einer ruhigen Stunde (0 3 * * *). Es wird dadurch nichts gesperrt — und genau deshalb erinnert dich sonst nichts daran.",
-      "backupUrlFallback": "Auch hier geht es ohne CLI-Cron per URL-Abruf: {{url}} — mit demselben Secret im Header X-Cron-Secret."
+      "backupUrlFallback": "Auch hier geht es ohne CLI-Cron per URL-Abruf: {{url}} — mit demselben Secret im Header X-Cron-Secret.",
+      "drainSummary": "Mailversand nicht eingerichtet — Einzüge bis dahin gesperrt.",
+      "backupSummary": "Nächtliche Datensicherung nicht eingerichtet.",
+      "showInstructions": "Anleitung anzeigen",
+      "hideInstructions": "Anleitung ausblenden"
     }
   },
   "notifications": {
@@ -1569,7 +1669,7 @@
     "allKinds": "Alle Arten",
     "allStatuses": "Alle Status",
     "search": "Suche",
-    "searchPlaceholder": "Name oder E-Mail-Adresse",
+    "searchPlaceholder": "Empfänger suchen",
     "queuedAt": "Eingereiht",
     "recipient": "Empfänger",
     "kind": "Art",
@@ -1619,7 +1719,9 @@
     "errors": {
       "load": "Warteschlange konnte nicht geladen werden.",
       "retry": "Die Nachricht konnte nicht erneut eingereiht werden."
-    }
+    },
+    "resultCount_one": "{{count}} Nachricht",
+    "resultCount_other": "{{count}} Nachrichten"
   },
   "backups": {
     "title": "Datensicherungen",
@@ -1685,7 +1787,7 @@
   "registrations": {
     "title": "Anmeldungen",
     "subtitle": "Selbstanmeldungen, die auf Prüfung warten.",
-    "searchPlaceholder": "Name oder E-Mail suchen",
+    "searchPlaceholder": "Anmeldung suchen",
     "columns": {
       "name": "Name",
       "email": "E-Mail",
@@ -1783,6 +1885,8 @@
       "load": "Die Anmeldungen konnten nicht geladen werden.",
       "action": "Das hat nicht geklappt.",
       "document": "Das Formular konnte nicht erzeugt werden."
-    }
+    },
+    "resultCount_one": "{{count}} Anmeldung",
+    "resultCount_other": "{{count}} Anmeldungen"
   }
 }

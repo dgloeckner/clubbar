@@ -130,8 +130,8 @@ call `list.reload()` after a mutation:
 // Search box — the hook debounces and resets to page 1
 <input value={list.search} onChange={(e) => list.setSearch(e.target.value)} />
 
-// Filter pill / dropdown
-<StatusFilterPills value={list.filters.status} onChange={(v) => list.setFilter('status', v)} />
+// A filter — in practice an entry of <FilterBar filters={…}>, see below
+list.setFilter('status', 'active')
 
 // Desktop sort header — same key flips direction, a new key takes the default
 <SortableTableHeader
@@ -194,121 +194,138 @@ import {
 
 ## Search & Filter Controls
 
-### Single-Row Control Layout
+### One filter bar on every list page (#1102)
 
-Combine search, filters, and create button on one row:
+**Use `FilterBar` (`src/components/tables/FilterBar.tsx`). Do not write a
+filter row by hand.** Members, Products, Journal and the Audit log each used to
+arrange search, filters and the result count their own way, with four
+different controls for "one of several": a labelled button group, a segmented
+control, coloured dot pills and form fields with labels above. A page that
+builds its own row re-creates exactly that — and the two-row filter card it
+grows into is what pushed the members list below the fold at 1280 × 800.
+
+The bar is always the same row, 40 px high with 34 px controls:
+
+| Position | What | Rule |
+|----------|------|------|
+| Left | Search | 250 px where there is room, shrinking to 160 px before the row would wrap. The placeholder names the thing looked for ("Mitglied suchen"), not "Suchen…", and never "Name" or "E-Mail": Safari ignores `autocomplete="off"` and offers the admin's own address in any field that mentions one (`searchPlaceholders.test.ts`). A search box outside the bar spreads `SEARCH_FIELD_PROPS`, which keeps password managers off it |
+| After it | One **select button** per filter | Shows label and current value ("Status **Alle**"). While set it is highlighted and its chevron becomes a clear button *inside the pill* |
+| After the filters | "Zurücksetzen" | Rendered only while `isFiltered` — search counts |
+| Right | Result count | Already formatted, from the list's `total` ("64 Mitglieder" — the `resultCount` plural key of the page's locale section) |
 
 ```tsx
-<div
-  style={{
-    display: 'flex',
-    gap: theme.spacing.md,
-    padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-    borderBottom: `1px solid ${tableColors.rowActiveBorder}`,
-    alignItems: 'center',
-    justifyContent: 'space-between',
+<FilterBar
+  testId="products-filter"
+  search={{
+    value: list.search,
+    onChange: list.setSearch,
+    placeholder: t('products.searchPlaceholder'),
+    testId: 'products-search-input',
   }}
->
-  {/* LEFT: Count summary */}
-  <span data-testid="items-count-summary" style={{ color: theme.colors.text.secondary, fontSize: '14px', whiteSpace: 'nowrap' }}>
-    <strong style={{ color: theme.colors.text.primary }}>{totalItems}</strong> Items gefunden
-  </span>
-
-  {/* CENTER-LEFT: Search input (max-width 400px) */}
-  <input
-    type="text"
-    value={search}
-    onChange={(e) => {
-      setSearch(e.target.value)
-      setPage(1)
-    }}
-    placeholder="Search items..."
-    data-testid="items-search-input"
-    style={{
-      flex: 1,
-      padding: '8px 12px',
-      backgroundColor: '#0d1829',
-      border: '1px solid #2d3748',
-      borderRadius: 8,
-      color: '#e2e8f0',
-      fontSize: '14px',
-      maxWidth: '400px',
-      height: '40px',
-      boxSizing: 'border-box',
-      transition: 'all 0.15s',
-    }}
-    onFocus={(e) => {
-      e.currentTarget.style.borderColor = 'rgba(59,130,246,0.5)'
-    }}
-    onBlur={(e) => {
-      e.currentTarget.style.borderColor = '#2d3748'
-    }}
-  />
-
-  {/* CENTER-RIGHT: Filter + Sort dropdowns */}
-  <div style={{ display: 'flex', gap: theme.spacing.md, alignItems: 'center' }}>
-    <StatusFilter
-      value={filterStatus}
-      onChange={(status) => {
-        setFilterStatus(status)
-        setPage(1)
-      }}
-      testId="items-filter-status"
-    />
-
-    <SortDropdown
-      options={[
-        { value: 'created_at-desc', label: 'Newest first', direction: 'desc' },
-        { value: 'name-asc', label: 'Name (A-Z)', direction: 'asc' },
-      ]}
-      value={sortByValue}
-      onChange={(value) => {
-        const [key, direction] = value.split('-')
-        setSortKey(key as 'created_at' | 'name')
-        setSortDirection(direction as 'asc' | 'desc')
-        setSortByValue(value)
-        setPage(1)
-      }}
-      testId="items-sort"
-    />
-  </div>
-
-  {/* RIGHT: Create button */}
-  <button
-    data-testid="items-create-button"
-    onClick={() => {
-      setEditingItem(null)
-      setShowModal(true)
-    }}
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: theme.spacing.sm,
-      padding: `${tableSpacing.cellPaddingVertical} ${tableSpacing.cellPaddingHorizontal}`,
-      background: theme.colors.semantic.primary,
-      border: 'none',
-      borderRadius: '6px',
-      color: 'white',
-      cursor: 'pointer',
-      fontSize: '14px',
-      fontWeight: '500',
-      whiteSpace: 'nowrap',
-    }}
-  >
-    <PlusIcon size={18} />
-    <span>Erstellen</span>
-  </button>
-</div>
+  filters={[
+    {
+      id: 'status',
+      label: t('common.status'),
+      value: list.filters.status,
+      defaultValue: 'all',
+      options: [
+        { value: 'all', label: t('common.all') },
+        { value: 'active', label: t('common.active') },
+        { value: 'inactive', label: t('common.inactive') },
+      ],
+      onChange: (v) => list.setFilter('status', v as ProductFilters['status']),
+    },
+  ]}
+  isFiltered={Boolean(list.search) || list.filters.status !== 'all'}
+  onReset={() => {
+    list.setSearch('')
+    list.setFilters({ status: 'all', categoryId: null })
+  }}
+  resultCount={t('products.resultCount', { count: list.total })}
+/>
 ```
 
-**Key Points:**
-- Count on LEFT (no wrapping)
-- Search input max-width 400px with dark styling
-- Filters + Sort in CENTER
-- Create button on RIGHT
-- All on ONE row
-- Search resets to page 1
-- Filter/sort changes reset to page 1
+**The bar owns no state.** `value`, `onChange`, `isFiltered` and `onReset` are
+all the page's `useListQuery` — so the page reset, the debounce and the abort
+guard keep applying, and the phone's filter panel, a quick filter elsewhere on
+the page and the bar can never disagree.
+
+**Every option needs a value that can be a test id.** Where the list state
+uses `''` or `null` for "no filter" (a category id, an audit action), map it to
+`'all'` at the bar: `value: filters.categoryId || 'all'`, and back in
+`onChange`.
+
+**A select button is a listbox.** `aria-haspopup="listbox"`, the current value
+in its accessible name ("Status: Aktiv"), arrow keys / Home / End to move,
+Enter or Space to pick, Escape to close with focus back on the button. Nothing
+to do per page.
+
+### Date ranges: one select, fixed spans plus "Eigener Zeitraum"
+
+A list with a date (Journal, Settlements, Audit log) gets **one** filter for
+it, built by `periodFilterDef()`:
+
+```tsx
+import { periodFilterDef, type PeriodFilterState } from '../components/tables/periodFilter'
+
+const periodFilter: PeriodFilterState = {
+  period: list.filters.period,          // '1m' | '3m' | '6m' | '1y' | '2y' | 'all' | 'custom'
+  defaultPeriod: DEFAULT_PERIOD,        // the filter is "set" on any other
+  dateFrom: list.filters.dateFrom,
+  dateTo: list.filters.dateTo,
+  apply: list.setFilters,               // receives { period, dateFrom, dateTo }
+}
+
+<FilterBar filters={[periodFilterDef(t, periodFilter), /* … */]} … />
+```
+
+- The span **and** the two dates it stands for live in the list's filters; the
+  fetcher sends `dateFrom`/`dateTo` and never looks at `period`.
+- A fixed span replaces the dates (`periodFilterPatch` in `utils/periods.ts`).
+- "Eigener Zeitraum" keeps the list open and shows two
+  [Date Fields](./date-field.md) in it. It starts from the dates on screen, so
+  picking it changes no result until a date is edited; the button then reads
+  as the range ("01.12.2026 – 22.12.2026").
+- Apply the patch from the handler. Never announce a range from an effect —
+  that is what made paging impossible in #89.
+
+No segmented control, no pair of loose date inputs in a toolbar.
+
+### The phone keeps `MobileFilterRow`
+
+Below 768 px the bar is not rendered. The filters live in `MobileToolbar`'s
+collapsible panel, one `MobileFilterRow` per filter, and **must offer the same
+filters as the bar**, bound to the same `useListQuery` state. A date range is
+`MobilePeriodFilter` with the same `PeriodFilterState`. Two pages keep native
+`<select>`s in that panel for lists too long for a row of pills (the audit
+log's admin/action/entity, the notification kinds).
+
+### Test ids
+
+Given the bar's `testId` — always `<page>-filter`:
+
+| Test id | Element |
+|---------|---------|
+| `<page>-filter` | the bar |
+| `<page>-search-input` | the search box (same id on the phone) |
+| `<page>-filter-<id>` | a select button; `data-value` is its value, `data-set` whether it is set |
+| `<page>-filter-<id>-option-<value>` | an option |
+| `<page>-filter-<id>-clear` | the clear button in the pill, only while set |
+| `<page>-filter-<id>-from` / `-to` | the Date Fields of a custom range (assert on `…-value`) |
+| `<page>-filter-reset` | "Zurücksetzen", only while something is set |
+| `<page>-filter-count` | the result count |
+| `<page>-mobile-filter-<id>-<value>` | a pill in the phone's panel |
+
+Page objects drive the bar through `e2etests/pages/FilterBarControl.ts`
+(`pick`, `openCustomRange`, `expectValue`, `expectSet`), not through raw ids.
+`tests/admin/filter-bar.spec.ts` holds the bar's own guarantees: one row at
+1280 px on every list page, keyboard operation, set/clear/reset.
+
+**Key points:**
+- One row at 1280 px, on every page — add the page to the spec's list
+- Search left, select buttons, "Zurücksetzen" only while set, count right
+- The page's primary action is in `PageHeader`'s `actions`, never in the bar
+- Every setter goes through `useListQuery`, which resets the page for you
 
 ---
 
@@ -324,6 +341,44 @@ import { BadgeCell } from '../components/tables/BadgeCell'           // For cate
 import { IconCell } from '../components/tables/IconCell'             // For icons + labels
 import { ActionButtons } from '../components/tables/ActionButtons'   // For edit/delete buttons
 ```
+
+### Density, alignment and row actions (#1099)
+
+One look for every desktop list. The numbers live in `src/styles/tableTokens.ts`
+and the global table rule in `src/main.tsx`; do not restate them per page.
+
+**Density.** A single-line row is **44 px**: `main table tbody td` is 44 px
+high and `tableSpacing.cellPadding` (`5px 12px`) leaves room for a 32 px row
+action. Keep a row to one line — date and time side by side, product ·
+description joined, long names and e-mails ellipsized with the full value as
+`title` — rather than stacking values. Use `tableLayout: 'fixed'` with widths on
+the narrow columns, so free text ellipsizes instead of pushing the table past
+the window (the content column is ~840 px at the 1100 px sidebar breakpoint).
+Phone cards are a separate surface and keep their own spacing — see "The
+card's row grammar" and "The compact card" in [components.md](./components.md).
+
+**Alignment.** A header aligns the way its column does. `headerCellBaseStyle`
+is `textAlign: 'left'` (the browser's default for `<th>` is centre, which put
+plain headers centred over left-aligned data). Amount columns are right-aligned,
+header *and* cell: set `textAlign: 'right'` on the `<th>`, pass `align="right"`
+to `SortableTableHeader`, and use `PriceCell` or `textAlign: 'right'` on the
+`<td>`. Every `td` uses tabular figures (global rule), so commas line up. A zero
+member balance reads as a dash.
+
+**Sticky header.** Mark the table wrapper with `data-table-wrap=""`. From
+1100 px the wrapper stops being its own scroller and the header row sticks to
+the top of the scrolling page; below that the wrapper scrolls sideways and the
+header scrolls with the list.
+
+**Row actions.** Always visible, no overflow menu. Use `RowActionButton`
+(`src/components/tables/RowActionButton.tsx`) inside `RowActions`, or
+`ActionButtons` for the Edit/Delete pair: a 32 px icon button without a frame,
+coloured by what it does (`primary`, `danger`, `warning`, `neutral`), with a
+tooltip and an `aria-label` naming the row ("Mitglied Pia Neumann bearbeiten"),
+and a focus ring from `.cb-row-action:focus-visible`. The actions column is
+right-aligned, header and cells. Named text actions stay text at the same 32 px
+height: the journal's Storno (`className="cb-row-text-action"`) and the
+settlement exports.
 
 ### Table Structure
 
@@ -433,24 +488,48 @@ import { ActionButtons } from '../components/tables/ActionButtons'   // For edit
 
 ## Pagination
 
-### Always include pagination when loading paginated data
+### One bar, one set of sizes, remembered per list (#1100)
 
 ```tsx
-{!loading && items.length > 0 && (
+const list = useListQuery<Item, Filters, SortKey>({
+  pageSizeStorageKey: 'items',   // one key per list
+  // initialPageSize: 50,        // only where a list needs another default (the audit log)
+  initialFilters, initialSortKey: 'created_at', fetcher,
+})
+
+{list.total > 0 && (
   <PaginationToolbar
-    currentPage={page}
-    totalPages={Math.ceil(totalItems / 20)}
-    totalItems={totalItems}
-    pageSize={20}
-    onPageChange={setPage}
-    onPageSizeChange={() => {}} // Not implemented - always use 20
-    variant="default"
-    showPageSize={false}
-    showInfo={true}
+    currentPage={list.page}
+    totalPages={list.totalPages}
+    totalItems={list.total}
+    pageSize={list.pageSize}
+    onPageChange={list.setPage}
+    onPageSizeChange={list.setPageSize}
+    showPageSize
+    showInfo
     testId="items-pagination"
   />
 )}
 ```
+
+- **Default 25** rows on every list (`DEFAULT_PAGE_SIZE`); the audit log keeps 50.
+  Every list offers **10 / 25 / 50 / 100** (`PAGE_SIZE_OPTIONS`) — never a
+  no-op `onPageSizeChange`.
+- **Remembered per list** in `localStorage` (`clubbar.pageSize.<key>`) through
+  `pageSizeStorageKey`. Read defensively: missing, unreadable or unknown values
+  fall back to the default. Changing the size goes through
+  `list.setPageSize`, which resets to page 1; the post-mutation page clamp is
+  unchanged.
+- **Pinned from 769 px.** The toolbar is `position: sticky; bottom: 0` inside
+  the scrolling page (`data-pinned="true"`): range and size on the left, page
+  numbers with one arrow each on the right. No first/last double arrows — page
+  1 and the last page are always among the numbers. Render it **outside** any
+  `overflow-x: auto` table wrapper, or it sticks to the wrapper instead of the
+  page.
+- **Phone (≤768 px):** unpinned at the end of the list — "Seite 1 von 3", two
+  arrows and the size. The component decides this itself (`useShellMode`).
+- In E2E the bar is `[data-testid="<id>-toolbar"][data-pinned]`; the attribute
+  tells it from a page's filter toolbar that shares the test id.
 
 ---
 
@@ -589,8 +668,8 @@ export class ItemsPage extends BasePage {
   // Search
   private readonly searchInput = () => this.page.getByTestId('items-search-input')
 
-  // Filter
-  private readonly statusFilterTrigger = () => this.page.getByTestId('items-filter-status-trigger')
+  // The shared filter bar — see pages/FilterBarControl.ts
+  private readonly filterBar = new FilterBarControl(this.page, 'items-filter')
 
   // Create button
   private readonly createBtn = () => this.page.getByTestId('items-create-button')
@@ -608,9 +687,8 @@ export class ItemsPage extends BasePage {
     await this.waitForDebounce(500)
   }
 
-  async setFilter(status: 'All Items' | 'Active Only' | 'Inactive Only') {
-    await this.statusFilterTrigger().click()
-    await this.page.getByText(status).click()
+  async setStatusFilter(status: 'all' | 'active' | 'inactive') {
+    await this.filterBar.pick('status', status, (resp) => resp.url().includes('/api/admin/items'))
   }
 
   async expectTableVisible() {
@@ -699,11 +777,16 @@ does not; one aborts stale requests, the rest do not.
 
 **Solution:** `useListQuery`. See [State Management](#state-management).
 
-### 2. ❌ Using Native `<select>` for Filters
+### 2. ❌ A Hand-Rolled Filter Row
 
-**Problem:** `selectOption()` doesn't trigger React synthetic events
+**Problem:** a page-local toolbar — a labelled button group, a segmented
+control, a native `<select>` with a label above — is a fifth way to say "one of
+several", wraps into a second row as filters are added, and gives its page
+object ids no other page shares.
 
-**Solution:** Use custom dropdown components (StatusFilter, SortDropdown)
+**Solution:** `FilterBar`. See
+[Search & Filter Controls](#search--filter-controls). If the bar cannot express
+a filter, extend the bar, not the page.
 
 ### 3. ❌ Inconsistent Cell Styling
 

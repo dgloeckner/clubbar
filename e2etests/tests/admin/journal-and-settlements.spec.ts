@@ -157,14 +157,13 @@ test.describe('Journal & Settlements', () => {
     // ── Period picker ─────────────────────────────────────────────────
     await journalPage.navigate() // reset all filters
     await journalPage.waitForPageLoad()
-    await journalPage.expectPeriodButtonActive('3m')
+    await journalPage.expectPeriodSelected('3m')
 
     await journalPage.selectPeriod('1m')
-    await journalPage.expectPeriodButtonActive('1m')
-    await journalPage.expectPeriodButtonInactive('3m')
+    await journalPage.expectPeriodSelected('1m')
 
     await journalPage.selectPeriod('all')
-    await journalPage.expectPeriodButtonActive('all')
+    await journalPage.expectPeriodSelected('all')
     expect(await journalPage.getTransactionCount()).toBeGreaterThan(0)
 
     // ── Settlement status filter + settlement date column ─────────────
@@ -192,7 +191,8 @@ test.describe('Journal & Settlements', () => {
     // Only purchaseA4 (created after the settlement) remains open.
     await expect.poll(() => journalPage.getTransactionCount(), { timeout: 10000 }).toBe(1)
     await journalPage.expectTransactionRowVisible(purchaseA4)
-    expect(await journalPage.getSettlementDateText(0)).toBe('—')
+    // The Status column (#1099) reads "Offen"/"Open" until a settlement takes it.
+    expect(await journalPage.getSettlementDateText(0)).toMatch(/^(Offen|Open)$/)
 
     await journalPage.filterBySettlementStatus('all')
     await journalPage.waitForTableToLoad()
@@ -916,8 +916,16 @@ test.describe('Journal & Settlements', () => {
     }
 
     const journalPage = new JournalPage(page)
-    await journalPage.navigate()
+    const loadedPageSize = await journalPage.navigateAndGetLoadedPageSize()
     await journalPage.waitForPageLoad()
+
+    // ── The control states the size in effect (#1096) ─────────────────
+    // The journal loaded 20 rows while this control read "10": its default
+    // was not among the sizes offered, and a <select> with no option for its
+    // value shows the first one. Compared against the request the page made,
+    // not a literal, so the check survives a change of default.
+    await journalPage.expectPageSizeShown(loadedPageSize)
+
     await journalPage.search(`${prefix}Last`)
     await journalPage.waitForTableToLoad()
 
@@ -934,7 +942,7 @@ test.describe('Journal & Settlements', () => {
     expect(await journalPage.getPaginationInfo()).toContain('11-12')
     expect(await journalPage.getTransactionCount()).toBe(2)
     // The filter the page started with is untouched by paging.
-    await journalPage.expectPeriodButtonActive('3m')
+    await journalPage.expectPeriodSelected('3m')
 
     // ── Picking a period DOES reset to page 1 ─────────────────────────
     // The reset itself is wanted — a new filter has a different page 1. What
@@ -943,7 +951,7 @@ test.describe('Journal & Settlements', () => {
     await journalPage.waitForTableToLoad()
     await journalPage.expectActivePage(1)
     await expect.poll(() => journalPage.getTransactionCount(), { timeout: 10000 }).toBe(10)
-    await journalPage.expectPeriodButtonActive('1m')
+    await journalPage.expectPeriodSelected('1m')
   })
 
   test('settlements: paging past page 1 sticks (#89)', async ({
@@ -991,7 +999,7 @@ test.describe('Journal & Settlements', () => {
     // first one relabelled.
     expect(await settlementsPage.getPaginationInfo()).toContain('11-')
     expect(await settlementsPage.getSettlementRowCount()).toBeGreaterThan(0)
-    await settlementsPage.expectPeriodButtonActive('3m')
+    await settlementsPage.expectPeriodSelected('3m')
   })
 
   test('journal: a member with no SEPA mandate can still be stornoed from the UI', async ({

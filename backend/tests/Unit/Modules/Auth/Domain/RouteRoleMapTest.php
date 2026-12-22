@@ -221,6 +221,21 @@ class RouteRoleMapTest extends TestCase
     }
 
     /**
+     * The curated overview is the treasury's page: revenue, single bookings and
+     * how many members take part. The Getränkewart keeps the product figures of
+     * `/reports/{reportType}`; statistics of their own are a later decision.
+     */
+    public function test_the_reports_overview_is_treasury_work(): void
+    {
+        $path = '/api/admin/reports/overview';
+
+        $this->assertTrue(RouteRoleMap::hasEntry('GET', $path));
+        $this->assertTrue(RouteRoleMap::permits([AdminRole::ADMIN], 'GET', $path));
+        $this->assertTrue(RouteRoleMap::permits([AdminRole::KASSENWART], 'GET', $path));
+        $this->assertFalse(RouteRoleMap::permits([AdminRole::GETRAENKEWART], 'GET', $path));
+    }
+
+    /**
      * Own profile, own password, own 2FA. These act on the caller's own
      * account and gate no confidentiality — the caller already authenticated
      * as that account — so every role reaches them.

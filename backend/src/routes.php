@@ -404,6 +404,7 @@ return function (App $app): void {
         $group->get('/scheduler', [SchedulerController::class, 'show']);
 
         // Reports
+        $group->get('/reports/overview', [ReportsAdminController::class, 'overview']);
         $group->get('/reports/terminal-activity', [ReportsAdminController::class, 'terminalActivity']);
         $group->get('/reports/{reportType}', [ReportsAdminController::class, 'getReport']);
 

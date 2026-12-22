@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PERIOD, PERIOD_KEYS, getPeriodRange, type PeriodKey } from './periods'
+import { DEFAULT_PERIOD, PERIOD_CHOICES, PERIOD_KEYS, getPeriodRange, periodFilterPatch, type PeriodKey } from './periods'
 
 const reference = new Date(2026, 7, 8) // 2026-08-08, local
 
@@ -58,3 +58,33 @@ describe('period presets', () => {
 function toLocalParts(date: Date): [number, number, number] {
   return [date.getFullYear(), date.getMonth(), date.getDate()]
 }
+
+describe('periodFilterPatch (#1102)', () => {
+  it('a fixed span replaces the dates with its own', () => {
+    expect(periodFilterPatch('1m', { dateFrom: '2020-01-01', dateTo: '2020-02-01' }, reference)).toEqual({
+      period: '1m',
+      dateFrom: '2026-07-09',
+      dateTo: '2026-08-08',
+    })
+    expect(periodFilterPatch('all', { dateFrom: '2020-01-01', dateTo: '2020-02-01' }, reference).dateFrom).toBeUndefined()
+  })
+
+  it('"custom" keeps the dates on screen, so picking it changes no result', () => {
+    expect(periodFilterPatch('custom', { dateFrom: '2026-05-10', dateTo: '2026-08-08' }, reference)).toEqual({
+      period: 'custom',
+      dateFrom: '2026-05-10',
+      dateTo: '2026-08-08',
+    })
+    // An empty string is "no bound", the same as undefined.
+    expect(periodFilterPatch('custom', { dateFrom: '', dateTo: '' }, reference)).toEqual({
+      period: 'custom',
+      dateFrom: undefined,
+      dateTo: undefined,
+    })
+  })
+
+  it('offers the custom range last', () => {
+    expect(PERIOD_CHOICES[PERIOD_CHOICES.length - 1]).toBe('custom')
+    expect(PERIOD_CHOICES.slice(0, -1)).toEqual([...PERIOD_KEYS])
+  })
+})

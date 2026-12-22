@@ -17,7 +17,16 @@
     "notifications": "Notifications",
     "backups": "Backups",
     "registrations": "Registrations",
-    "registrationsShort": "Registr."
+    "registrationsShort": "Registr.",
+    "groups": {
+      "masterData": "Master data",
+      "cash": "Till",
+      "system": "System"
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNavigation": "Main navigation",
+    "version": "Version {{version}}"
   },
   "common": {
     "save": "Save",
@@ -80,7 +89,12 @@
     "requiredForSepa": "required for SEPA collection",
     "forTerminal": "for terminal",
     "forSepa": "for SEPA",
-    "moreInfo": "More information"
+    "moreInfo": "More information",
+    "resetFilters": "Reset",
+    "clearFilterNamed": "Clear filter \"{{name}}\"",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "period": "Period"
   },
   "auth": {
     "email": "Email",
@@ -394,7 +408,7 @@
       "invalidEmail": "Please enter a valid email address."
     },
     "completeness": {
-      "column": "Data",
+      "column": "Missing",
       "complete": "Complete",
       "incomplete": "Incomplete",
       "missing": "Missing: {{list}}",
@@ -414,7 +428,14 @@
       "allComplete_other": "All data complete ({{count}} active members)",
       "show": "Show",
       "showAll": "Show all",
-      "gapsTitle": "Missing data"
+      "gapsTitle": "Missing data",
+      "lineHeadline_one": "{{count}} member is missing data:",
+      "lineHeadline_other": "{{count}} members are missing data:",
+      "lineHeadlineShort": "Missing:",
+      "quickCardUid": "without card",
+      "quickSepa": "without SEPA",
+      "quickEmail": "without email",
+      "quickDateOfBirth": "without birth date"
     },
     "creditLimit": "Own limit",
     "creditLimitInheritedPlaceholder": "Club default: {{amount}}",
@@ -463,7 +484,16 @@
         "clearing_other": "{{count}} stored values will be deleted"
       }
     },
-    "exportData": "Export data"
+    "exportData": "Export data",
+    "statsLine": {
+      "active": "Active",
+      "activeMembers": "Active members",
+      "openItems": "Open items",
+      "lastSettlement": "Last settlement"
+    },
+    "searchPlaceholder": "Search members",
+    "resultCount_one": "{{count}} member",
+    "resultCount_other": "{{count}} members"
   },
   "products": {
     "title": "Products",
@@ -515,7 +545,10 @@
     "volumeCustom": "Other size…",
     "volumeCustomLabel": "Size in millilitres",
     "volumeCustomPlaceholder": "e.g. 700",
-    "minAgeBadge": "{{age}}+"
+    "minAgeBadge": "{{age}}+",
+    "searchPlaceholder": "Search products",
+    "resultCount_one": "{{count}} product",
+    "resultCount_other": "{{count}} products"
   },
   "categories": {
     "title": "Categories",
@@ -542,7 +575,9 @@
       "action": "Failed to perform action",
       "create": "Failed to create category",
       "update": "Failed to save category"
-    }
+    },
+    "resultCount_one": "{{count}} category",
+    "resultCount_other": "{{count}} categories"
   },
   "journal": {
     "title": "Journal",
@@ -595,7 +630,12 @@
     "noDetails": "No details",
     "errors": {
       "load": "Failed to load transactions"
-    }
+    },
+    "status": "Status",
+    "statusOpen": "Open",
+    "searchPlaceholder": "Member, product or note",
+    "resultCount_one": "{{count}} booking",
+    "resultCount_other": "{{count}} bookings"
   },
   "settlements": {
     "title": "Settlements",
@@ -709,7 +749,9 @@
       "superseded": "Announcement cancelled",
       "unknownError": "Unknown error"
     },
-    "announcementsQueued": "{{count}} announcements queued, sending"
+    "announcementsQueued": "{{count}} announcements queued, sending",
+    "resultCount_one": "{{count}} settlement",
+    "resultCount_other": "{{count}} settlements"
   },
   "statistics": {
     "title": "Statistics",
@@ -1173,7 +1215,7 @@
     "allAdmins": "All Admins",
     "allActions": "All Actions",
     "allEntityTypes": "All Entity Types",
-    "searchPlaceholder": "Search entity ID, email, IP...",
+    "searchPlaceholder": "Search the log",
     "ipAddress": "IP Address",
     "failedLogin": "(Failed Login)",
     "hideDetails": "Hide details",
@@ -1266,7 +1308,10 @@
       "openMandatePrinted": "{{actor}} printed the open mandate {{reference}} (IBAN line blank, {{iban}})",
       "openMandatePrintedFullIban": "{{actor}} printed the open mandate {{reference}} with the full IBAN ({{iban}})",
       "ibanFullView": "{{actor}} viewed a full IBAN"
-    }
+    },
+    "filterEntity": "Entity",
+    "resultCount_one": "{{count}} entry",
+    "resultCount_other": "{{count}} entries"
   },
   "profile": {
     "title": "Profile",
@@ -1290,45 +1335,86 @@
   },
   "reports": {
     "title": "Reports",
-    "tabRevenue": "Revenue",
-    "tabConsumption": "Consumption",
-    "tabTransactions": "Transactions",
-    "tabTerminalActivity": "Terminal Activity",
-    "dateFrom": "From",
-    "dateTo": "To",
-    "groupBy": "Group by",
-    "groupByCategory": "Category",
-    "groupByProduct": "Product",
-    "groupByMember": "Member",
-    "groupByDay": "Day",
-    "groupByWeek": "Week",
-    "groupByMonth": "Month",
-    "groupByYear": "Year",
-    "applyFilter": "Apply",
-    "summaryRevenue": "Total Revenue",
-    "summaryUniqueMembers": "Active Members",
-    "summaryCount": "Transactions",
-    "summaryAvg": "Avg Transaction",
-    "chartTitle": "Revenue Overview",
-    "chartTitleConsumption": "Popularity",
-    "tableTitle": "Details",
-    "colDimension": "Dimension",
-    "colRevenue": "Revenue",
-    "colCount": "Count",
-    "colPercentage": "% of Total",
-    "noData": "No data available",
+    "period": "Period",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "empty": "No purchases in this period.",
+    "loadFailed": "The reports could not be loaded.",
     "unnamedProduct": "Unknown product",
-    "unnamedProductWithId": "Unknown product ({{id}})",
     "unnamedCategory": "Unknown category",
-    "unnamedDimension": "Unknown",
-    "sessionsTitle": "Sessions",
-    "colDate": "Date",
-    "colStart": "Start",
-    "colEnd": "End",
-    "colTransactions": "Transactions",
-    "hourlyDistribution": "Hourly Distribution",
-    "terminalSummary": "Terminal Summary",
-    "colTerminalName": "Terminal"
+    "otherCategories": "Other categories",
+    "category": "Category",
+    "units": "units",
+    "noBookings": "no purchases",
+    "unchanged": "unchanged",
+    "vsPrevious": "vs. the period before",
+    "thisPeriod": "This period",
+    "previousPeriod": "Period before",
+    "ofTotal": "of {{total}}",
+    "hour": "{{hour}}:00",
+    "clock": "{{time}}",
+    "bookingCount_one": "{{formatted}} purchase",
+    "bookingCount_other": "{{formatted}} purchases",
+    "dayCount_one": "{{formatted}} day of use",
+    "dayCount_other": "{{formatted}} days of use",
+    "kpi": {
+      "revenue": "Revenue",
+      "bookings": "Purchases",
+      "members": "Active members",
+      "days": "Days of use"
+    },
+    "products": {
+      "title": "Drinks as bubbles",
+      "hint": "Each bubble is a product, its size the units sold, its colour the category",
+      "aria": "Units sold per product as bubbles",
+      "more_one": "and {{count}} more product",
+      "more_other": "and {{count}} more products"
+    },
+    "peakHours": {
+      "title": "Peak hours",
+      "hint": "Purchases by weekday and time of day",
+      "slot": "{{weekday}}, {{from}}:00–{{to}}:00",
+      "nightSlot": "Night to {{weekday}}, {{from}}:00–{{to}}:00",
+      "busiest": "Busiest:",
+      "ofPeak": "of the peak",
+      "few": "few",
+      "many": "many",
+      "aria": "Purchases by weekday and time of day. Busiest: {{slot}}, {{count}} purchases"
+    },
+    "bookings": {
+      "title": "Every purchase a point of light",
+      "hint": "The months from left to right, the time of day from top to bottom – no names, only drink and amount",
+      "aria": "Every purchase of the period by date and time of day",
+      "capped": "Showing the newest {{shown}} of {{total}} purchases",
+      "onDays": "on"
+    },
+    "calendar": {
+      "title": "Calendar of use",
+      "hint": "Each box is a day – the days of use light up",
+      "favourite": "most often",
+      "best": "strongest day:",
+      "aria_one": "Calendar with {{count}} day of use",
+      "aria_other": "Calendar with {{count}} days of use"
+    },
+    "race": {
+      "title": "Revenue race",
+      "hint": "Running revenue against the period before – are we ahead?",
+      "until": "up to {{month}}",
+      "lead": "Lead",
+      "ahead": "ahead of the period before",
+      "behind": "behind the period before",
+      "aria": "Running revenue compared with the period before: {{lead}}"
+    },
+    "participation": {
+      "title": "Participation",
+      "hint": "One dot per member – lit if they bought something in the period. No names.",
+      "hintMany": "One dot stands for {{members}} members – lit for those who bought something in the period. No names.",
+      "sentence": "members bought something in the period",
+      "before": "in the period before:",
+      "new": "of them new",
+      "average": "purchases per active member",
+      "aria": "{{active}} of {{total}} members active"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1470,7 +1556,17 @@
     "6m": "6M",
     "1y": "1Y",
     "2y": "2Y",
-    "all": "All"
+    "all": "All",
+    "long": {
+      "1m": "1 month",
+      "3m": "3 months",
+      "6m": "6 months",
+      "1y": "1 year",
+      "2y": "2 years",
+      "all": "All",
+      "custom": "Custom range"
+    },
+    "customShort": "Custom"
   },
   "excluded": {
     "title": "Excluded from collection",
@@ -1558,7 +1654,11 @@
       "urlFallback": "No CLI cron? A scheduled URL fetch works too: {{url}} — with the secret from config.php in the X-Cron-Secret header.",
       "backupTitle": "The scheduled backup is missing",
       "backupBody": "Club Bar writes an encrypted archive of the database every night and puts it somewhere off this server. Backups are switched on, but the job has never run on this installation — so there is no backup. Add the following command to your hosting panel as a cron job, once a day at a quiet hour (0 3 * * *). Nothing is blocked by this, which is exactly why nothing else will remind you.",
-      "backupUrlFallback": "No CLI cron here either? A scheduled URL fetch works: {{url}} — with the same secret in the X-Cron-Secret header."
+      "backupUrlFallback": "No CLI cron here either? A scheduled URL fetch works: {{url}} — with the same secret in the X-Cron-Secret header.",
+      "drainSummary": "Scheduled mail not set up — settlements blocked until it is.",
+      "backupSummary": "Nightly backup not set up.",
+      "showInstructions": "Show instructions",
+      "hideInstructions": "Hide instructions"
     }
   },
   "notifications": {
@@ -1569,7 +1669,7 @@
     "allKinds": "All kinds",
     "allStatuses": "All statuses",
     "search": "Search",
-    "searchPlaceholder": "Name or email address",
+    "searchPlaceholder": "Search recipients",
     "queuedAt": "Queued",
     "recipient": "Recipient",
     "kind": "Kind",
@@ -1619,7 +1719,9 @@
     "errors": {
       "load": "The queue could not be loaded.",
       "retry": "The message could not be queued again."
-    }
+    },
+    "resultCount_one": "{{count}} message",
+    "resultCount_other": "{{count}} messages"
   },
   "backups": {
     "title": "Backups",
@@ -1685,7 +1787,7 @@
   "registrations": {
     "title": "Registrations",
     "subtitle": "Self-registrations waiting to be checked.",
-    "searchPlaceholder": "Search name or email",
+    "searchPlaceholder": "Search registrations",
     "columns": {
       "name": "Name",
       "email": "Email",
@@ -1783,6 +1885,8 @@
       "load": "The registrations could not be loaded.",
       "action": "That did not work.",
       "document": "The form could not be produced."
-    }
+    },
+    "resultCount_one": "{{count}} registration",
+    "resultCount_other": "{{count}} registrations"
   }
 }
