@@ -138,7 +138,7 @@ the design changes.</sub>
 - **Settlement workflow** — Preview, finalize, export SEPA XML or CSV. A settlement records what actually happened to the money: `direct_debit`, `bank_transfer` (the member already paid) or `write_off`
 - **Corrections are Stornos** — a booking is never edited or deleted; it is negated by a storno that names it, and no money amount is ever typed in anywhere ([ADR-0028](./adr/0028-legal-constraints-on-money-handling.md))
 - **Instance branding** — club name, logo and colours, configured per installation ([ADR-0034](./adr/0034-instance-branding-configuration.md))
-- **Dashboard & reports** — live KPIs, terminal status and system alerts; revenue by period, member ranking and terminal activity, each exportable as CSV
+- **Dashboard & reports** — live KPIs, terminal status and system alerts; one curated reports page: takings, products, busy hours and how members take part
 - **Journal** — the full transaction ledger, searchable and filterable, with storno from the row
 - **Excluded from collection** — a standing view of who SEPA cannot collect from (credit balance, collection hold after a bank return, or no mandate) so the Kassenwart can contact them directly
 - **Audit trail** — Complete history of all administrative actions
@@ -235,7 +235,7 @@ For local development using Docker Compose, see **[DEV_SETUP.md](./DEV_SETUP.md)
 | Component | Technologies |
 |-----------|--------------|
 | **Terminal** | Flutter, Dart, Drift (SQLite), Provider |
-| **Admin Panel** | React, TypeScript, Vite, Emotion, Recharts |
+| **Admin Panel** | React, TypeScript, Vite, Emotion |
 | **Backend** | PHP 8.3, MariaDB, PDO |
 | **Testing** | PHPUnit, Vitest, Playwright, Flutter integration_test |
 
