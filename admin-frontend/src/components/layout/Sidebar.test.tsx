@@ -13,19 +13,19 @@ import { Sidebar } from './Sidebar'
 import type { AdminRole } from '../../api/generated/model/adminRole'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string, options?: { version?: string }) => (options?.version ? `${key} ${options.version}` : key) }),
 }))
 
 afterEach(cleanup)
 
-function renderSidebar(roles: AdminRole[], onLogout = vi.fn(), onNavigate?: () => void) {
+function renderSidebar(roles: AdminRole[], onLogout = vi.fn(), onNavigate?: () => void, version = '1.2.3') {
   render(
     <MemoryRouter>
       <Sidebar
         roles={roles}
         displayName="Admin User"
         instanceName="Club Bar"
-        version="1.2.3"
+        version={version}
         pendingRegistrations={3}
         isActive={(path) => path === '/members'}
         onLogout={onLogout}
@@ -87,6 +87,14 @@ describe('Sidebar', () => {
     expect(logout.getAttribute('aria-label')).toBe('nav.logout')
     fireEvent.click(logout)
     expect(onLogout).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the short commit of an integration build and keeps the full one', () => {
+    renderSidebar(['admin'], vi.fn(), undefined, 'dev-8bb3ea98af6c499d9321c2dbb7b3f2aa00112233')
+
+    const version = screen.getByTestId('app-version')
+    expect(version.getAttribute('title')).toBe('dev-8bb3ea98af6c499d9321c2dbb7b3f2aa00112233')
+    expect(version.textContent).toBe('nav.version dev-8bb3ea9')
   })
 
   it('tells the caller when an entry is followed', () => {

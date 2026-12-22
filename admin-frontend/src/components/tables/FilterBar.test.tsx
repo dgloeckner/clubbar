@@ -40,6 +40,20 @@ function Harness({ onReset = vi.fn() }: { onReset?: () => void }) {
 }
 
 describe('FilterBar (#1102)', () => {
+  it('keeps password managers off the search box', () => {
+    render(
+      <FilterBar
+        testId="m-filter"
+        search={{ value: '', onChange: vi.fn(), placeholder: 'Mitglied suchen', testId: 'm-search' }}
+        filters={[]}
+      />
+    )
+    const input = screen.getByTestId('m-search')
+    expect(input.getAttribute('autocomplete')).toBe('off')
+    expect(input.getAttribute('data-lpignore')).toBe('true')
+    expect(input.getAttribute('data-1p-ignore')).toBe('true')
+  })
+
   it('shows each filter with its current value in its accessible name', () => {
     render(<Harness />)
     const button = screen.getByTestId('m-filter-status')

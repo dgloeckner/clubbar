@@ -30,6 +30,7 @@ import { FilterBar } from '../components/tables/FilterBar'
 import { MobilePeriodFilter } from '../components/tables/MobilePeriodFilter'
 import { periodFilterDef, type PeriodFilterState } from '../components/tables/periodFilter'
 import type { PeriodChoice } from '../utils/periods'
+import { SEARCH_FIELD_PROPS } from '../utils/searchFieldProps'
 
 /** Return a color pair for action badges */
 function getActionBadgeStyle(action: string): { backgroundColor: string; color: string } {
@@ -253,6 +254,7 @@ export function AuditLogPage() {
           <label style={labelStyle}>{t('common.search')}</label>
           <input
             type="text"
+            {...SEARCH_FIELD_PROPS}
             value={searchText}
             onChange={(e) => list.setSearch(e.target.value)}
             placeholder={t('auditLog.searchPlaceholder')}

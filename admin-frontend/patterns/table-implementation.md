@@ -208,7 +208,7 @@ The bar is always the same row, 40 px high with 34 px controls:
 
 | Position | What | Rule |
 |----------|------|------|
-| Left | Search | 250 px where there is room, shrinking to 160 px before the row would wrap. The placeholder says what is searched ("Name oder E-Mail"), not "Suchen…" |
+| Left | Search | 250 px where there is room, shrinking to 160 px before the row would wrap. The placeholder names the thing looked for ("Mitglied suchen"), not "Suchen…", and never "Name" or "E-Mail": Safari ignores `autocomplete="off"` and offers the admin's own address in any field that mentions one (`searchPlaceholders.test.ts`). A search box outside the bar spreads `SEARCH_FIELD_PROPS`, which keeps password managers off it |
 | After it | One **select button** per filter | Shows label and current value ("Status **Alle**"). While set it is highlighted and its chevron becomes a clear button *inside the pill* |
 | After the filters | "Zurücksetzen" | Rendered only while `isFiltered` — search counts |
 | Right | Result count | Already formatted, from the list's `total` ("64 Mitglieder" — the `resultCount` plural key of the page's locale section) |

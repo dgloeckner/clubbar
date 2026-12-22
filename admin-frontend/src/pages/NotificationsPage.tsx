@@ -49,6 +49,7 @@ import {
 } from '../styles/tableTokens'
 import { getNotifications } from '../api/generated/notifications/notifications'
 import type { QueuedMail, ListNotificationsParams, ListNotificationsSort } from '../api/generated/model'
+import { SEARCH_FIELD_PROPS } from '../utils/searchFieldProps'
 
 type SortKey = 'queued_at' | 'sent_at' | 'status' | 'kind' | 'recipient'
 
@@ -191,6 +192,7 @@ export function NotificationsPage() {
           id="notifications-search-input"
           data-testid="notifications-search-input"
           type="text"
+          {...SEARCH_FIELD_PROPS}
           value={list.search}
           onChange={(e) => list.setSearch(e.target.value)}
           placeholder={t('notifications.searchPlaceholder')}

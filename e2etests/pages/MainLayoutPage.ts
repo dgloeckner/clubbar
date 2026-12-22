@@ -263,6 +263,24 @@ export class MainLayoutPage extends BasePage {
     await expect(this.drawer()).toBeHidden()
   }
 
+  /**
+   * The club's name, the admin's name and the version are all readable: none is
+   * cut (its box holds everything it contains), and the menu has nothing to
+   * scroll to sideways.
+   */
+  async expectSidebarShowsWhole(clubName: string, adminName: string) {
+    const sidebar = this.page.getByTestId('sidebar')
+    await expect(sidebar.getByTestId('header-brand-name')).toHaveText(clubName)
+    await expect(sidebar.getByTestId('header-user-name')).toHaveText(adminName)
+    for (const testId of ['header-brand-name', 'header-user-name', 'app-version']) {
+      const cut = await sidebar
+        .getByTestId(testId)
+        .evaluate((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight + 1)
+      expect(cut, `${testId} is cut off`).toBe(false)
+    }
+    expect(await sidebar.evaluate((el) => el.scrollWidth - el.clientWidth), 'sideways overflow').toBeLessThanOrEqual(0)
+  }
+
   async expectBurgerFocused() {
     await expect(this.burger()).toBeFocused()
   }

@@ -13,12 +13,14 @@
  * elements are the header's old ones, so page objects keep their locators.
  */
 
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { theme } from '../../styles/design-system'
 import type { AdminRole } from '../../api/generated/model/adminRole'
 import { renderSectionIcon, sidebarBlocks } from './navSections'
 import { LogoutIcon } from '../icons'
+import { shortBuildVersion } from '../../utils/buildVersion'
 
 export interface SidebarProps {
   roles: AdminRole[] | undefined
@@ -36,6 +38,31 @@ export interface SidebarProps {
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || 'A'
+}
+
+/** Wraps — inside a word if it must — and only then cuts, after `lines` lines. */
+function wrapUpTo(lines: number): CSSProperties {
+  return {
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: lines,
+    overflow: 'hidden',
+  }
+}
+
+/** An address breaks before its `@` rather than wherever the line happens to end. */
+function breakableAtSign(name: string): ReactNode {
+  const at = name.indexOf('@')
+  if (at < 1) return name
+  return (
+    <>
+      {name.slice(0, at)}
+      <wbr />
+      {name.slice(at)}
+    </>
+  )
 }
 
 export function Sidebar({
@@ -67,30 +94,34 @@ export function Sidebar({
         background: theme.colors.bg.secondary,
         borderRight: `1px solid ${theme.colors.border.light}`,
         overflowY: 'auto',
+        // `overflow-y: auto` alone makes the other axis `auto` too, so one
+        // unbreakable word (a build's 40-character commit) let the whole menu
+        // scroll sideways, labels and all.
+        overflowX: 'hidden',
       }}
     >
       <Link
         to="/"
         data-testid="header-logo-link"
+        title={instanceName}
         onClick={onNavigate}
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
-          padding: '4px 8px 14px',
+          padding: '4px 6px 14px',
           textDecoration: 'none',
           color: theme.colors.text.primary,
         }}
       >
-        <img src="/logo.svg" alt="Club Bar Logo" data-testid="header-logo" style={{ width: 30, height: 30, flexShrink: 0 }} />
+        <img src="/logo.svg" alt="Club Bar Logo" data-testid="header-logo" style={{ width: 48, height: 48, flexShrink: 0 }} />
         <span
           data-testid="header-brand-name"
           style={{
             fontSize: '15px',
             fontWeight: theme.typography.fontWeight.semibold,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
+            lineHeight: 1.25,
+            ...wrapUpTo(3),
           }}
         >
           {instanceName}
@@ -154,25 +185,19 @@ export function Sidebar({
         ))}
       </nav>
 
-      <div
-        style={{
-          marginTop: 'auto',
-          borderTop: `1px solid ${theme.colors.border.light}`,
-          padding: '12px 4px 2px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-        }}
-      >
+      {/*
+        Two rows: the name gets the sidebar's whole width, because an account
+        without a display name shows its e-mail address here. Sign-out shares
+        the second row with the version.
+      */}
+      <div style={{ marginTop: 'auto', borderTop: `1px solid ${theme.colors.border.light}`, padding: '10px 4px 0' }}>
         <Link
           to="/profile"
           data-testid="header-user-badge"
           aria-current={isActive('/profile') ? 'page' : undefined}
-          title={t('nav.profile')}
+          title={`${t('nav.profile')}: ${name}`}
           onClick={onNavigate}
           style={{
-            flex: 1,
-            minWidth: 0,
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
@@ -202,38 +227,46 @@ export function Sidebar({
           >
             {initials(name)}
           </span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+          <span data-testid="header-user-name" style={{ lineHeight: 1.3, ...wrapUpTo(3) }}>
+            {breakableAtSign(name)}
+          </span>
         </Link>
-        <button
-          type="button"
-          data-testid="header-logout-button"
-          onClick={onLogout}
-          aria-label={t('nav.logout')}
-          title={t('nav.logout')}
-          style={{
-            width: 32,
-            height: 32,
-            flexShrink: 0,
-            display: 'grid',
-            placeItems: 'center',
-            background: 'transparent',
-            border: 'none',
-            borderRadius: theme.borderRadius.md,
-            color: theme.colors.text.secondary,
-            cursor: 'pointer',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = theme.activeTint.neutralHover
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'transparent'
-          }}
-        >
-          <LogoutIcon size={18} />
-        </button>
-      </div>
-      <div data-testid="app-version" style={{ padding: '6px 8px 0', fontSize: '11px', color: theme.colors.text.muted }}>
-        {t('nav.version', { version })}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+          <span
+            data-testid="app-version"
+            title={version}
+            style={{ paddingLeft: '4px', fontSize: '11px', color: theme.colors.text.muted, ...wrapUpTo(2) }}
+          >
+            {t('nav.version', { version: shortBuildVersion(version) })}
+          </span>
+          <button
+            type="button"
+            data-testid="header-logout-button"
+            onClick={onLogout}
+            aria-label={t('nav.logout')}
+            title={t('nav.logout')}
+            style={{
+              width: 32,
+              height: 32,
+              flexShrink: 0,
+              display: 'grid',
+              placeItems: 'center',
+              background: 'transparent',
+              border: 'none',
+              borderRadius: theme.borderRadius.md,
+              color: theme.colors.text.secondary,
+              cursor: 'pointer',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = theme.activeTint.neutralHover
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'transparent'
+            }}
+          >
+            <LogoutIcon size={18} />
+          </button>
+        </div>
       </div>
     </div>
   )

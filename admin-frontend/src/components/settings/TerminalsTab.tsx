@@ -127,7 +127,7 @@ function TokenExpiry({ terminal }: { terminal: Terminal }) {
     <span
       data-testid={testId}
       data-token-expiry-state={state}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: theme.spacing.sm }}
+      style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm }}
     >
       <TerminalLifecycleBadge lifecycle={state} testId={`settings-terminal-token-expiry-badge-${terminal.id}`} />
       {formatDateTime(terminal.token_expires_at!)}
@@ -412,16 +412,6 @@ export function TerminalsTab({
                     fontWeight: theme.typography.fontWeight.semibold,
                   }}
                 >
-                  {t('settings.deviceId')}
-                </th>
-                <th
-                  style={{
-                    padding: theme.spacing.md,
-                    textAlign: 'left',
-                    borderBottom: `1px solid ${theme.colors.border.light}`,
-                    fontWeight: theme.typography.fontWeight.semibold,
-                  }}
-                >
                   {t('settings.lastSync')}
                 </th>
                 <th
@@ -477,44 +467,36 @@ export function TerminalsTab({
                     transition: `opacity ${theme.transitions.default}`,
                   }}
                 >
-                  {/* Terminal Toggle + Name */}
-                  <td
-                    style={{
-                      padding: theme.spacing.md,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: theme.spacing.md,
-                    }}
-                  >
-                    <Tooltip content={t('settings.deactivateToggleHint')} position="right">
-                      <Toggle
-                        isEnabled={terminal.is_active}
-                        onChange={(enabled) => {
-                          if (enabled) {
-                            onReactivateTerminal(terminal.id)
-                          } else {
-                            onDeactivateTerminal(terminal.id)
-                          }
-                        }}
-                        testId={`settings-terminal-toggle-${terminal.id}`}
-                      />
-                    </Tooltip>
-                    <span data-testid={`settings-terminal-name-${terminal.id}`}>{terminal.name}</span>
-                    <AnomalyMarker terminal={terminal} onSelect={setAnomalyTerminal} />
-                  </td>
-
-                  {/* Device ID */}
-                  <td style={{ padding: theme.spacing.md }} data-testid={`settings-terminal-device-id-${terminal.id}`}>
-                    <code
-                      style={{
-                        padding: `2px ${theme.spacing.sm}`,
-                        background: theme.colors.bg.tertiary,
-                        borderRadius: theme.borderRadius.sm,
-                        fontSize: theme.typography.fontSize.xs,
-                      }}
-                    >
-                      {terminal.device_id}
-                    </code>
+                  {/* Terminal: toggle, name, and the device id under it — a
+                      column of its own for the id pushed the actions out of
+                      view on a tablet. */}
+                  <td style={{ padding: theme.spacing.md }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: theme.spacing.md }}>
+                      <Tooltip content={t('settings.deactivateToggleHint')} position="right">
+                        <Toggle
+                          isEnabled={terminal.is_active}
+                          onChange={(enabled) => {
+                            if (enabled) {
+                              onReactivateTerminal(terminal.id)
+                            } else {
+                              onDeactivateTerminal(terminal.id)
+                            }
+                          }}
+                          testId={`settings-terminal-toggle-${terminal.id}`}
+                        />
+                      </Tooltip>
+                      <div style={{ minWidth: '120px', overflowWrap: 'break-word' }}>
+                        <div data-testid={`settings-terminal-name-${terminal.id}`}>{terminal.name}</div>
+                        <code
+                          data-testid={`settings-terminal-device-id-${terminal.id}`}
+                          title={t('settings.deviceId')}
+                          style={{ fontSize: theme.typography.fontSize.xs, color: theme.colors.text.secondary }}
+                        >
+                          {terminal.device_id}
+                        </code>
+                      </div>
+                      <AnomalyMarker terminal={terminal} onSelect={setAnomalyTerminal} />
+                    </div>
                   </td>
 
                   {/* Last Sync */}
