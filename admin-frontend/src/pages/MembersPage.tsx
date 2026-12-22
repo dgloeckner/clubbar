@@ -24,6 +24,7 @@ import type { Member, MemberListItem, ListMembersParams, ListMembersStatus, List
 // TableSearchToolbar is available but not currently used
 // import { TableSearchToolbar } from '../components/tables/TableSearchToolbar'
 import { MobileFilterRow } from '../components/tables/MobileFilterRow'
+import { FilterBar } from '../components/tables/FilterBar'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
@@ -1332,391 +1333,77 @@ export function MembersPage() {
         </>
       ) : (
         <>
-      {/* Unified filter toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '16px',
-          flexWrap: 'wrap',
-          padding: '14px 18px',
-          background: theme.mobileCard.bg,
-          borderRadius: '10px',
-          border: `1px solid ${theme.mobileCard.border}`,
-          marginBottom: '20px',
+      {/* One filter bar (#1102): search, a select button per filter, the
+          result count. The Datenqualität panel drives dateOfBirth/dataStatus,
+          which have no button here but count as "set" for the reset. */}
+      <FilterBar
+        testId="members-filter"
+        search={{
+          value: search,
+          onChange: list.setSearch,
+          placeholder: t('common.searchPlaceholder'),
+          testId: 'members-search-input',
         }}
-      >
-        {/* Search */}
-        <div style={{ position: 'relative', flex: '0 1 260px', minWidth: '180px' }}>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', opacity: 0.35 }}
-          >
-            <circle cx="7" cy="7" r="5.5" stroke="white" strokeWidth="1.5" />
-            <path d="M11 11l3.5 3.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              list.setSearch(e.target.value)
-            }}
-            placeholder={t('common.searchPlaceholder')}
-            data-testid="members-search-input"
-            style={{
-              width: '100%',
-              padding: '8px 12px 8px 32px',
-              borderRadius: '7px',
-              border: `1px solid ${theme.colors.border.subtle}`,
-              background: theme.colors.bg.surfaceSubtle,
-              color: tableColors.cellText,
-              fontSize: '13px',
-              outline: 'none',
-            }}
-          />
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* Status filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            Status
-          </span>
-          <button
-            data-testid="members-filter-status-all"
-            aria-pressed={filterIsActive === 'all'}
-            onClick={() => {
-              list.setFilter('status', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterIsActive === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterIsActive === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.status.all')}
-          </button>
-          <button
-            data-testid="members-filter-status-active"
-            aria-pressed={filterIsActive === 'active'}
-            onClick={() => {
-              list.setFilter('status', 'active')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterIsActive === 'active' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterIsActive === 'active' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.status.active')}
-          </button>
-          <button
-            data-testid="members-filter-status-inactive"
-            aria-pressed={filterIsActive === 'inactive'}
-            onClick={() => {
-              list.setFilter('status', 'inactive')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterIsActive === 'inactive' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterIsActive === 'inactive' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.status.inactive')}
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* Card filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            {t('members.filters.card.label')}
-          </span>
-          <button
-            data-testid="filter-card-all"
-            onClick={() => {
-              list.setFilter('cardUid', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterCardUid === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterCardUid === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.card.all')}
-          </button>
-          <button
-            data-testid="filter-card-with"
-            onClick={() => {
-              list.setFilter('cardUid', 'with')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterCardUid === 'with' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterCardUid === 'with' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.card.withCard')}
-          </button>
-          <button
-            data-testid="filter-card-without"
-            onClick={() => {
-              list.setFilter('cardUid', 'without')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterCardUid === 'without' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterCardUid === 'without' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.card.withoutCard')}
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* SEPA filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            SEPA
-          </span>
-          <button
-            data-testid="filter-sepa-all"
-            onClick={() => {
-              list.setFilter('sepaStatus', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterSepaStatus === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterSepaStatus === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.sepa.all')}
-          </button>
-          <button
-            data-testid="filter-sepa-valid"
-            onClick={() => {
-              list.setFilter('sepaStatus', 'valid')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterSepaStatus === 'valid' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterSepaStatus === 'valid' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.sepa.valid')}
-          </button>
-          <button
-            data-testid="filter-sepa-missing"
-            onClick={() => {
-              list.setFilter('sepaStatus', 'invalid')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterSepaStatus === 'invalid' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterSepaStatus === 'invalid' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.sepa.missing')}
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* Email filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            {t('members.filters.email.label')}
-          </span>
-          <button
-            data-testid="filter-email-all"
-            aria-pressed={filterEmail === 'all'}
-            onClick={() => {
-              list.setFilter('email', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterEmail === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterEmail === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.email.all')}
-          </button>
-          <button
-            data-testid="filter-email-with"
-            aria-pressed={filterEmail === 'with'}
-            onClick={() => {
-              list.setFilter('email', 'with')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterEmail === 'with' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterEmail === 'with' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.email.withEmail')}
-          </button>
-          <button
-            data-testid="filter-email-without"
-            aria-pressed={filterEmail === 'without'}
-            onClick={() => {
-              list.setFilter('email', 'without')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterEmail === 'without' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterEmail === 'without' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.email.withoutEmail')}
-          </button>
-        </div>
-
-        {/* Clear filters */}
-        {((filterIsActive !== 'all') || (filterCardUid !== 'all') || (filterSepaStatus !== 'all') || (filterEmail !== 'all') || (filterDateOfBirth !== 'all') || (filterDataStatus !== 'all') || search) && (
-          <>
-            <div style={{ flex: 1 }} />
-            <button
-              onClick={() => {
-                list.setSearch('')
-                list.setFilters(NO_MEMBER_FILTERS)
-              }}
-              data-testid="members-clear-filters"
-              style={{
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: `1px solid ${theme.colors.border.subtle}`,
-                background: 'transparent',
-                color: 'rgba(255,255,255,0.45)',
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-              }}
-            >
-              <span style={{ fontSize: '14px', lineHeight: 1 }}>×</span> {t('members.filters.resetFilters')}
-            </button>
-          </>
+        filters={[
+          {
+            id: 'status',
+            label: t('members.filterStatus'),
+            value: filterIsActive,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.status.all') },
+              { value: 'active', label: t('members.filters.status.active') },
+              { value: 'inactive', label: t('members.filters.status.inactive') },
+            ],
+            onChange: (v) => list.setFilter('status', v as MemberFilters['status']),
+          },
+          {
+            id: 'card',
+            label: t('members.filterCard'),
+            value: filterCardUid,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.card.all') },
+              { value: 'with', label: t('members.filters.card.withCard') },
+              { value: 'without', label: t('members.filters.card.withoutCard') },
+            ],
+            onChange: (v) => list.setFilter('cardUid', v as MemberFilters['cardUid']),
+          },
+          {
+            id: 'sepa',
+            label: 'SEPA',
+            value: filterSepaStatus,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.sepa.all') },
+              { value: 'valid', label: t('members.filters.sepa.valid') },
+              { value: 'invalid', label: t('members.filters.sepa.missing') },
+            ],
+            onChange: (v) => list.setFilter('sepaStatus', v as MemberFilters['sepaStatus']),
+          },
+          {
+            id: 'email',
+            label: t('members.filterEmail'),
+            value: filterEmail,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.email.all') },
+              { value: 'with', label: t('members.filters.email.withEmail') },
+              { value: 'without', label: t('members.filters.email.withoutEmail') },
+            ],
+            onChange: (v) => list.setFilter('email', v as MemberFilters['email']),
+          },
+        ]}
+        isFiltered={Boolean(
+          filterIsActive !== 'all' || filterCardUid !== 'all' || filterSepaStatus !== 'all' ||
+          filterEmail !== 'all' || filterDateOfBirth !== 'all' || filterDataStatus !== 'all' || search
         )}
-      </div>
+        onReset={() => {
+          list.setSearch('')
+          list.setFilters(NO_MEMBER_FILTERS)
+        }}
+        resultCount={loading ? undefined : t('members.countFound', { count: totalMembers })}
+      />
 
         {/* Table */}
         {loading ? (

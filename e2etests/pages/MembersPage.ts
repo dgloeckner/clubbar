@@ -122,7 +122,7 @@ export class MembersPage extends BasePage {
   private readonly deleteButtons = () => this.page.locator('[data-testid^="members-table-action-delete-"]')
 
   // Filter controls
-  private readonly clearFiltersBtn = () => this.page.getByTestId('members-clear-filters')
+  private readonly clearFiltersBtn = () => this.page.getByTestId('members-filter-reset')
 
   // The form's status strip and its required-fields summary (#629, #830)
   private readonly statusStrip = () => this.page.getByTestId('members-form-status')
@@ -1280,28 +1280,26 @@ export class MembersPage extends BasePage {
    * SORTING AND FILTERING CONTROLS
    */
 
-  async setSepaFilter(filterOption: 'all' | 'valid' | 'missing') {
-    const btn = this.page.getByTestId(`filter-sepa-${filterOption}`)
+  /**
+   * Pick a value in one of the filter bar's select buttons (#1102). Skips the
+   * click (and the API wait) when the filter already shows that value.
+   */
+  private async pickFilter(filterId: string, value: string) {
+    const btn = this.page.getByTestId(`members-filter-${filterId}`)
     await expect(btn).toBeVisible()
+    if ((await btn.getAttribute('data-value')) === value) return
     await btn.click()
-    await this.page.waitForResponse((resp) => resp.url().includes('/api/admin/members') && resp.status() === 200)
+    const response = this.page.waitForResponse((resp) => resp.url().includes('/api/admin/members') && resp.status() === 200)
+    await this.page.getByTestId(`members-filter-${filterId}-option-${value}`).click()
+    await response
+  }
+
+  async setSepaFilter(filterOption: 'all' | 'valid' | 'missing') {
+    await this.pickFilter('sepa', filterOption === 'missing' ? 'invalid' : filterOption)
   }
 
   async setStatusFilter(filterOption: 'all' | 'active' | 'inactive') {
-    // Click the corresponding filter button directly
-    const btn = this.page.getByTestId(`members-filter-status-${filterOption}`)
-    await expect(btn).toBeVisible()
-
-    // Check if already selected (aria-pressed="true") — skip click and API wait if so
-    const pressedAttr = await btn.getAttribute('aria-pressed')
-    if (pressedAttr === 'true') {
-      return // Already selected, no state change, no API call
-    }
-
-    await btn.click()
-
-    // Wait for API response
-    await this.page.waitForResponse((resp) => resp.url().includes('/api/admin/members') && resp.status() === 200)
+    await this.pickFilter('status', filterOption)
   }
 
   async setSortBy(sortValue: string) {
@@ -1320,17 +1318,7 @@ export class MembersPage extends BasePage {
   }
 
   async getStatusFilterValue(): Promise<'all' | 'active' | 'inactive'> {
-    // Check which button has aria-pressed="true"
-    const activeBtn = this.page.getByTestId('members-filter-status-active')
-    const inactiveBtn = this.page.getByTestId('members-filter-status-inactive')
-
-    const activePressedAttr = await activeBtn.getAttribute('aria-pressed')
-    if (activePressedAttr === 'true') return 'active'
-
-    const inactivePressedAttr = await inactiveBtn.getAttribute('aria-pressed')
-    if (inactivePressedAttr === 'true') return 'inactive'
-
-    return 'all'
+    return (await this.page.getByTestId('members-filter-status').getAttribute('data-value')) as 'all' | 'active' | 'inactive'
   }
 
   /**
@@ -1476,12 +1464,7 @@ export class MembersPage extends BasePage {
    */
 
   async setCardFilter(option: 'all' | 'with' | 'without') {
-    const btn = this.page.getByTestId(`filter-card-${option}`)
-    await expect(btn).toBeVisible()
-    await btn.click()
-    await this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/members') && resp.status() === 200
-    )
+    await this.pickFilter('card', option)
   }
 
   /**

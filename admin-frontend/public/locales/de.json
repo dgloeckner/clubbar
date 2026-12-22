@@ -89,7 +89,9 @@
     "requiredForSepa": "erforderlich für SEPA-Einzug",
     "forTerminal": "für Terminal",
     "forSepa": "für SEPA",
-    "moreInfo": "Mehr erfahren"
+    "moreInfo": "Mehr erfahren",
+    "resetFilters": "Zurücksetzen",
+    "clearFilterNamed": "Filter „{{name}}“ zurücksetzen"
   },
   "auth": {
     "email": "E-Mail",
