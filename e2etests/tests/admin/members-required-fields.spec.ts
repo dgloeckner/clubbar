@@ -198,6 +198,8 @@ test.describe('Roster: spotting members with missing data (#629)', () => {
 
     // ── The button behind the count opens the list it counted ───────────
     await authenticatedMembersPage.showDataQualityGap('sepa')
+    // The quick filter (#1101) shows as set while its filters are in effect.
+    await expect(page.getByTestId('members-data-quality-show-sepa')).toHaveAttribute('aria-pressed', 'true')
     const listed = await authenticatedMembersPage.getMemberRowCount()
     expect(listed).toBeGreaterThan(0)
 
@@ -206,7 +208,7 @@ test.describe('Roster: spotting members with missing data (#629)', () => {
     await authenticatedMembersPage.expectMemberGapVisible(incomplete.id, 'sepa')
   })
 
-  test('a complete member reads "complete" on the roster; each gap shows as its own chip', async ({
+  test('a complete member has an empty "Fehlt" cell; each gap shows as its own chip', async ({
     authenticatedMembersPage,
     page,
   }) => {

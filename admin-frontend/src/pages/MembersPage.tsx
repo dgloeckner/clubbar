@@ -5,7 +5,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatCard } from '../components/common/StatCard'
 import { PageActionButton } from '../components/common/PageActionButton'
 import { PageHeader } from '../components/layout/PageHeader'
 import { theme } from '../styles/design-system'
@@ -15,7 +14,7 @@ import { MembersTabs } from '../components/members/MembersTabs'
 import { useExcludedFromCollection } from '../hooks/useExcludedFromCollection'
 import { useFormatters } from '../hooks/useFormatters'
 import { useApiError } from '../hooks/useApiError'
-import { UsersIcon, BankIcon, CalendarIcon, EditIcon, PlusIcon, DownloadIcon, ExternalLinkIcon } from '../components/icons'
+import { EditIcon, PlusIcon, DownloadIcon, ExternalLinkIcon } from '../components/icons'
 import { downloadBlob } from '../api/client'
 import { getMembers as getMembersFactory } from '../api/generated/members/members'
 import { getDashboard } from '../api/generated/dashboard/dashboard'
@@ -61,6 +60,8 @@ import { ClearedValueNotice } from '../components/members/ClearedValueNotice'
 import { MemberDataQualityPanel } from '../components/members/MemberDataQualityPanel'
 import { PrintOpenMandatesDialog, type MandatePrintOutcome } from '../components/members/PrintOpenMandatesDialog'
 import { MemberGapChips } from '../components/members/MemberGapChips'
+import { MemberStatsLine } from '../components/members/MemberStatsLine'
+import { MEMBER_GAPS, type MemberGap } from '../utils/memberCompleteness'
 import {
   MemberStatusStrip,
   MemberStatusSummaryLine,
@@ -206,6 +207,17 @@ const NO_MEMBER_FILTERS: MemberFilters = {
   email: 'all',
   dateOfBirth: 'all',
   dataStatus: 'all',
+}
+
+/** The quick filter (#1101) whose filters exactly match `filters`, if any. */
+function quickFilterOf(filters: MemberFilters): MemberGap | 'all' | null {
+  const same = (other: MemberFilters) =>
+    (Object.keys(NO_MEMBER_FILTERS) as (keyof MemberFilters)[]).every((key) => filters[key] === other[key])
+  if (same({ ...NO_MEMBER_FILTERS, status: 'active', dataStatus: 'incomplete' })) return 'all'
+  const match = MEMBER_GAPS.find((gap) =>
+    same({ ...NO_MEMBER_FILTERS, status: 'active', ...gap.filters } as MemberFilters)
+  )
+  return match ? match.gap : null
 }
 
 export function MembersPage() {
@@ -925,13 +937,9 @@ export function MembersPage() {
     }
   }
 
-  // Grid columns based on breakpoint
-  const gridColumns =
-    breakpoint === 'desktop' || breakpoint === 'tablet'
-      ? 'repeat(3, 1fr)'
-      : breakpoint === 'mobile'
-        ? 'repeat(2, 1fr)'
-        : '1fr'
+  // Which quick filter of the data-quality line the list is set to (#1101):
+  // the filters a quick filter applies, and nothing else.
+  const activeQuickFilter = quickFilterOf(list.filters)
 
   return (
     <div data-testid="members-page">
@@ -998,7 +1006,19 @@ export function MembersPage() {
         }
       />
 
-      <MembersTabs excludedCount={excludedLoading ? undefined : excludedCount} />
+      <MembersTabs
+        excludedCount={excludedLoading ? undefined : excludedCount}
+        aside={
+          // The last settlement is an *instant*, so it is formatted whole: a
+          // `.split('T')[0]` kept the UTC calendar day, which is not the
+          // reader's day for anything settled late in the evening.
+          <MemberStatsLine
+            active={activeMembersCount === null || activeMembersCount === undefined ? '—' : String(activeMembersCount)}
+            openItems={totalBalance === null ? '—' : formatters.formatPrice(totalBalance)}
+            lastSettlement={lastSettlementDate ? formatters.formatDate(lastSettlementDate) : '—'}
+          />
+        }
+      />
 
       {/* Said on the page, after the dialog has closed: the download itself
           succeeded, and this is the one thing about it the PDF cannot say for
@@ -1023,39 +1043,6 @@ export function MembersPage() {
         </div>
       )}
 
-      {/* Stats Grid */}
-      <div
-        data-testid="members-stats-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: gridColumns,
-          gap: theme.spacing.xl,
-          marginBottom: theme.spacing['2xl'],
-        }}
-      >
-        <StatCard
-          icon={<UsersIcon />}
-          label={t('members.stats.activeMembers')}
-          value={activeMembersCount ?? '—'}
-          color="green"
-        />
-        <StatCard
-          icon={<BankIcon />}
-          label={t('members.stats.openItems')}
-          value={totalBalance === null ? '—' : formatters.formatPrice(totalBalance)}
-          color="blue"
-        />
-        {/* The last settlement is an *instant*, so it is formatted whole: the
-            `.split('T')[0]` this replaces kept the UTC calendar day, which is
-            not the reader's day for anything settled late in the evening. */}
-        <StatCard
-          icon={<CalendarIcon />}
-          label={t('members.stats.lastSettlementDate')}
-          value={lastSettlementDate ? formatters.formatDate(lastSettlementDate) : '—'}
-          color="blue"
-        />
-      </div>
-
       {/*
         Datenqualität (#629). Between the figures and the filter row, because
         it is the bridge between them: the cards say how many members there
@@ -1064,6 +1051,7 @@ export function MembersPage() {
       */}
       <MemberDataQualityPanel
         completeness={completeness}
+        activeGap={activeQuickFilter}
         isMobile={isMobile}
         onShowGap={(gapFilters) => {
           // `status: 'active'` on every one of these: the counts are over

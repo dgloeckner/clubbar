@@ -906,8 +906,11 @@ export class MembersPage extends BasePage {
     await expect(this.page.getByTestId(`members-table-cell-data-gap-${gap}-${memberId}`)).not.toBeVisible()
   }
 
+  /** A complete member's "Fehlt" cell is empty (#1101): no gap chip at all. */
   async expectMemberDataComplete(memberId: string) {
-    await expect(this.page.getByTestId(`members-table-cell-data-complete-${memberId}`)).toBeVisible()
+    const cell = this.page.getByTestId(`members-table-cell-data-${memberId}`)
+    await expect(cell).toBeVisible()
+    await expect(cell.locator('[data-testid^="members-table-cell-data-gap-"]')).toHaveCount(0)
   }
 
   // ── Form field markers and the status strip (#629, #830) ───────────────
@@ -1083,8 +1086,12 @@ export class MembersPage extends BasePage {
     await expect(this.dataQualityPanel()).toBeVisible()
   }
 
-  /** `incomplete` while any active member has a gap, else `complete`. */
+  /**
+   * `incomplete` while any active member has a gap; `complete` when the line is
+   * absent, which is how the roster says nothing is missing (#1101).
+   */
   async getDataQualityState(): Promise<string | null> {
+    if ((await this.dataQualityPanel().count()) === 0) return 'complete'
     return this.dataQualityPanel().getAttribute('data-state')
   }
 

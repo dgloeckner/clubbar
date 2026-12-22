@@ -403,7 +403,7 @@
       "invalidEmail": "Please enter a valid email address."
     },
     "completeness": {
-      "column": "Data",
+      "column": "Missing",
       "complete": "Complete",
       "incomplete": "Incomplete",
       "missing": "Missing: {{list}}",
@@ -423,7 +423,13 @@
       "allComplete_other": "All data complete ({{count}} active members)",
       "show": "Show",
       "showAll": "Show all",
-      "gapsTitle": "Missing data"
+      "gapsTitle": "Missing data",
+      "lineHeadline_one": "{{count}} member is missing data:",
+      "lineHeadline_other": "{{count}} members are missing data:",
+      "quickCardUid": "without card",
+      "quickSepa": "without SEPA",
+      "quickEmail": "without email",
+      "quickDateOfBirth": "without birth date"
     },
     "creditLimit": "Own limit",
     "creditLimitInheritedPlaceholder": "Club default: {{amount}}",
@@ -472,7 +478,12 @@
         "clearing_other": "{{count}} stored values will be deleted"
       }
     },
-    "exportData": "Export data"
+    "exportData": "Export data",
+    "statsLine": {
+      "active": "Active",
+      "openItems": "Open items",
+      "lastSettlement": "Last settlement"
+    }
   },
   "products": {
     "title": "Products",

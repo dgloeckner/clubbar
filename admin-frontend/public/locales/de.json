@@ -403,7 +403,7 @@
       "invalidEmail": "Bitte eine gültige E-Mail-Adresse eingeben."
     },
     "completeness": {
-      "column": "Daten",
+      "column": "Fehlt",
       "complete": "Vollständig",
       "incomplete": "Unvollständig",
       "missing": "Fehlt: {{list}}",
@@ -423,7 +423,13 @@
       "allComplete_other": "Alle Angaben vollständig ({{count}} aktive Mitglieder)",
       "show": "Anzeigen",
       "showAll": "Alle anzeigen",
-      "gapsTitle": "Fehlende Angaben"
+      "gapsTitle": "Fehlende Angaben",
+      "lineHeadline_one": "Einem Mitglied fehlen Angaben:",
+      "lineHeadline_other": "{{count}} Mitgliedern fehlen Angaben:",
+      "quickCardUid": "ohne Karte",
+      "quickSepa": "ohne SEPA",
+      "quickEmail": "ohne E-Mail",
+      "quickDateOfBirth": "ohne Geburtsdatum"
     },
     "creditLimit": "Eigenes Limit",
     "creditLimitInheritedPlaceholder": "Vereinsstandard: {{amount}}",
@@ -472,7 +478,12 @@
         "clearing_other": "{{count}} gespeicherte Werte werden gelöscht"
       }
     },
-    "exportData": "Daten exportieren"
+    "exportData": "Daten exportieren",
+    "statsLine": {
+      "active": "Aktiv",
+      "openItems": "Offene Posten",
+      "lastSettlement": "Letzte Abrechnung"
+    }
   },
   "products": {
     "title": "Produkte",
