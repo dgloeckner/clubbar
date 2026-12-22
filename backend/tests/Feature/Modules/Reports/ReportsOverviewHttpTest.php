@@ -46,7 +46,7 @@ class ReportsOverviewHttpTest extends HttpTestCase
         $this->assertSame(
             [
                 'period', 'previous_period', 'summary', 'previous_summary', 'timeline', 'previous_timeline',
-                'products', 'categories', 'peak_hours', 'days', 'bookings', 'members',
+                'products', 'categories', 'peak_hours', 'days', 'bookings', 'members', 'comparison',
             ],
             array_keys($body),
         );

@@ -14,6 +14,9 @@ export function Participation({ overview }: { overview: ReportsOverview }) {
   const { dots, lit, membersPerDot } = participationDots(members.active, members.total)
   const columns = dots <= 60 ? 10 : dots <= 150 ? 15 : 20
   const change = members.active - members.previous_active
+  // Before the records begin nobody bought, so everyone would read as new and
+  // as a gain: say there is nothing to compare with instead.
+  const compared = overview.comparison.available
 
   return (
     <ReportCard
@@ -26,13 +29,22 @@ export function Participation({ overview }: { overview: ReportsOverview }) {
       }
       footer={
         <>
-          <span>
-            {t('reports.participation.before')} <b>{labels.count(members.previous_active)}</b> (
-            {change === 0 ? t('reports.unchanged') : `${change > 0 ? '+' : '−'}${labels.count(Math.abs(change))}`})
-          </span>
-          <span>
-            <b data-testid="report-participation-new">{labels.count(members.new)}</b> {t('reports.participation.new')}
-          </span>
+          {compared ? (
+            <>
+              <span>
+                {t('reports.participation.before')} <b>{labels.count(members.previous_active)}</b> (
+                {change === 0 ? t('reports.unchanged') : `${change > 0 ? '+' : '−'}${labels.count(Math.abs(change))}`})
+              </span>
+              <span>
+                <b data-testid="report-participation-new">{labels.count(members.new)}</b>{' '}
+                {t('reports.participation.new')}
+              </span>
+            </>
+          ) : (
+            <span data-testid="report-participation-no-comparison">
+              {t('reports.noComparison')} – {labels.noComparison(overview.comparison.records_since)}
+            </span>
+          )}
           {members.active > 0 && (
             <span className="end">
               Ø <b>{labels.decimal(summary.transaction_count / members.active)}</b> {t('reports.participation.average')}

@@ -121,6 +121,8 @@ class ReportsService
         $filters = $period->filters();
         $bucket = $period->bucket();
 
+        $recordsSince = $this->repository->firstRecordDay();
+
         $summary = $this->repository->periodTotals($filters);
         $previousSummary = $this->repository->periodTotals($previous->filters());
         $buyers = $summary['unique_member_count'];
@@ -147,6 +149,14 @@ class ReportsService
                 'total' => max($buyers, $this->membersRepository->countActive()),
                 'previous_active' => $previousSummary['unique_member_count'],
                 'new' => $this->repository->countNewBuyers($filters, $previous->filters()),
+            ],
+            comparison: [
+                // Only a period the records cover from its first day can be
+                // compared with: before they begin, a zero is not a quiet
+                // stretch but one nobody recorded, and every delta against it
+                // would be a gain the club never made.
+                'available' => $recordsSince !== null && $recordsSince <= $previous->dateFrom,
+                'records_since' => $recordsSince,
             ],
         );
     }

@@ -501,6 +501,23 @@ class ReportsRepository
     }
 
     /**
+     * The club-calendar day of the earliest transaction of any kind, or null
+     * when there is none.
+     *
+     * It is where the records begin, so it is what a comparison has to ask
+     * before it trusts a zero: a period before it was not a quiet one, it is
+     * one nobody recorded (UC-A50). Every type counts, because a deposit or a
+     * payout shows the till was in use just as well as a sale does.
+     */
+    public function firstRecordDay(): ?string
+    {
+        $first = $this->db->query('SELECT MIN(t.occurred_at) FROM transactions t')->fetchColumn();
+        $instant = is_string($first) ? ClubTimeZone::moment($first) : null;
+
+        return $instant !== null ? ClubTimeZone::dayOf($instant) : null;
+    }
+
+    /**
      * A stored `names` JSON as language → name, or null when there is none.
      *
      * @return ?array<string, string>

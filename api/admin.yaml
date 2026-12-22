@@ -10471,6 +10471,7 @@ components:
         - days
         - bookings
         - members
+        - comparison
       properties:
         period:
           $ref: '#/components/schemas/ReportsPeriod'
@@ -10613,6 +10614,28 @@ components:
             new:
               type: integer
               description: Members who bought in the period and not in the previous one
+        comparison:
+          type: object
+          description: |
+            Whether the figures for the previous period can be compared with.
+            Before the records begin a zero is not a quiet stretch but one
+            nobody recorded, so a change against it — or a member counted as
+            new against it — would be invented. A client shows no change, no
+            previous line and no newcomers where `available` is false.
+          required: [available, records_since]
+          properties:
+            available:
+              type: boolean
+              description: |
+                True when the records cover the previous period from its first
+                day, that is `records_since` is on or before
+                `previous_period.date_from`
+            records_since:
+              type: string
+              format: date
+              nullable: true
+              description: The club-calendar day of the earliest transaction of any kind; null when there is none
+              example: '2026-03-14'
 
     ReportsTimeline:
       type: object

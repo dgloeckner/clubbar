@@ -1348,6 +1348,10 @@
     "noBookings": "no purchases",
     "unchanged": "unchanged",
     "vsPrevious": "vs. the period before",
+    "noComparison": "no comparison",
+    "recordsSince": "records only since {{date}}",
+    "noRecordsBefore": "no records for the period before",
+    "unrecorded": "not recorded",
     "thisPeriod": "This period",
     "previousPeriod": "Period before",
     "ofTotal": "of {{total}}",
@@ -1400,10 +1404,12 @@
       "title": "Revenue race",
       "hint": "Running revenue against the period before – are we ahead?",
       "until": "up to {{month}}",
+      "hintAlone": "Running revenue in the period – the comparison follows once a whole period before has been recorded",
       "lead": "Lead",
       "ahead": "ahead of the period before",
       "behind": "behind the period before",
-      "aria": "Running revenue compared with the period before: {{lead}}"
+      "aria": "Running revenue compared with the period before: {{lead}}",
+      "ariaAlone": "Running revenue in the period: {{total}}, without comparison"
     },
     "participation": {
       "title": "Participation",

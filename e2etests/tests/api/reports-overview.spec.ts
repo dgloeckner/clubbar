@@ -60,6 +60,7 @@ type Overview = {
     }[]
   }
   members: { active: number; total: number; previous_active: number; new: number }
+  comparison: { available: boolean; records_since: string | null }
 }
 
 const TOTALS: (keyof Totals)[] = ['revenue_cents', 'transaction_count', 'unique_member_count', 'active_day_count']
@@ -88,6 +89,7 @@ test.describe('Reports overview API', () => {
       'days',
       'bookings',
       'members',
+      'comparison',
     ])
     expect(body.period).toEqual({ date_from: '2026-11-01', date_to: '2026-11-30', days: 30 })
     // The same number of days, ending the day before the period starts.
@@ -121,6 +123,10 @@ test.describe('Reports overview API', () => {
     expect(body.members.previous_active).toBe(body.previous_summary.unique_member_count)
     expect(body.members.total).toBeGreaterThanOrEqual(body.members.active)
     expect(body.members.new).toBeLessThanOrEqual(body.members.active)
+
+    // A comparison is offered exactly when the records cover the period before from its first day.
+    const { available, records_since } = body.comparison
+    expect(available).toBe(records_since !== null && records_since <= body.previous_period.date_from)
 
     expect(body.products.top.length).toBeLessThanOrEqual(20)
     expect(body.products.total).toBeGreaterThanOrEqual(body.products.top.length)
@@ -168,6 +174,36 @@ test.describe('Reports overview API', () => {
     for (const secret of [sale.memberId, sale.memberLastName, sale.transactionId]) {
       expect(text).not.toContain(secret)
     }
+  })
+
+  test('a period is compared only with a stretch the records cover from its first day', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+  }) => {
+    // A sale, so the records exist whatever else the database holds.
+    await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
+    const today = await serverToday(authenticatedRequest)
+    const read = async (query: string): Promise<Overview> => {
+      const response = await authenticatedRequest.get(`${API_BASE}/admin/reports/overview?${query}`)
+      expect(response.status(), query).toBe(200)
+      return response.json()
+    }
+
+    const { records_since: since } = (await read(`date_from=${today}&date_to=${today}`)).comparison
+    expect(since).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(since! <= today).toBe(true)
+
+    // The day the records begin: the day before it was never recorded, so a zero there is no comparison.
+    const first = await read(`date_from=${since}&date_to=${since}`)
+    expect(first.comparison).toEqual({ available: false, records_since: since })
+
+    // The day after it: the day before is the records' first, and covered whole.
+    const next = new Date(`${since}T00:00:00Z`)
+    next.setUTCDate(next.getUTCDate() + 1)
+    const day = next.toISOString().slice(0, 10)
+    const second = await read(`date_from=${day}&date_to=${day}`)
+    expect(second.previous_period.date_from).toBe(since)
+    expect(second.comparison).toEqual({ available: true, records_since: since })
   })
 
   test('the length of the period chooses the granularity', async ({ authenticatedRequest }) => {

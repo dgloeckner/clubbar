@@ -32,6 +32,10 @@ final readonly class ReportOverviewDto
      * @param list<array{date: string, time: string, names: ?array<string, string>, volume_ml: ?int, category_id: ?string, amount_cents: int}> $bookings
      *        the newest purchases, capped; `$bookingCount` is how many there were
      * @param array{active: int, total: int, previous_active: int, new: int} $members
+     * @param array{available: bool, records_since: ?string} $comparison
+     *        whether the records cover the previous period from its first day,
+     *        and the club-calendar day they begin on; every figure against the
+     *        period before is meaningless where they do not
      */
     public function __construct(
         public ReportPeriod $period,
@@ -49,6 +53,7 @@ final readonly class ReportOverviewDto
         public array $bookings,
         public int $bookingCount,
         public array $members,
+        public array $comparison,
     ) {}
 
     /**
@@ -81,6 +86,7 @@ final readonly class ReportOverviewDto
                 'items' => $this->bookings,
             ],
             'members' => $this->members,
+            'comparison' => $this->comparison,
         ];
     }
 }

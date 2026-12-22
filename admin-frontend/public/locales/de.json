@@ -1348,6 +1348,10 @@
     "noBookings": "keine Buchungen",
     "unchanged": "unverändert",
     "vsPrevious": "ggü. dem Zeitraum davor",
+    "noComparison": "kein Vergleich",
+    "recordsSince": "Aufzeichnungen erst seit {{date}}",
+    "noRecordsBefore": "keine Aufzeichnungen für den Zeitraum davor",
+    "unrecorded": "nicht aufgezeichnet",
     "thisPeriod": "Dieser Zeitraum",
     "previousPeriod": "Zeitraum davor",
     "ofTotal": "von {{total}}",
@@ -1400,10 +1404,12 @@
       "title": "Umsatz-Rennen",
       "hint": "Aufgelaufener Umsatz gegen den Zeitraum davor – liegen wir vorn?",
       "until": "bis {{month}}",
+      "hintAlone": "Aufgelaufener Umsatz im Zeitraum – der Vergleich folgt, sobald ein ganzer Zeitraum davor aufgezeichnet ist",
       "lead": "Vorsprung",
       "ahead": "vor dem Zeitraum davor",
       "behind": "hinter dem Zeitraum davor",
-      "aria": "Aufgelaufener Umsatz im Vergleich zum Zeitraum davor: {{lead}}"
+      "aria": "Aufgelaufener Umsatz im Vergleich zum Zeitraum davor: {{lead}}",
+      "ariaAlone": "Aufgelaufener Umsatz im Zeitraum: {{total}}, ohne Vergleich"
     },
     "participation": {
       "title": "Beteiligung",
