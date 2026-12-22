@@ -27,8 +27,7 @@ import { getLocalizedName, hasAnyName } from '../utils/i18n-helpers'
 import { EditIcon, TrashIcon, PlusIcon } from '../components/icons'
 import { IconSelect } from '../components/forms/IconSelect'
 import { LanguageTabsInput } from '../components/forms/LanguageTabsInput'
-import { PillFilter } from '../components/forms/PillFilter'
-import { activeStatusOptions } from '../components/forms/filterOptions'
+import { FilterBar } from '../components/tables/FilterBar'
 import { getCategoryIcon } from '../components/icons/IconRegistry'
 import { IconCell } from '../components/tables/IconCell'
 import { RowActionButton, RowActions } from '../components/tables/RowActionButton'
@@ -476,33 +475,27 @@ export function CategoriesPage() {
         </>
       ) : (
         <>
-          {/* Desktop: Search/Filter toolbar */}
-          <div
-            style={{
-              display: 'flex',
-              gap: theme.spacing.md,
-              padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-              borderBottom: `1px solid ${tableColors.rowActiveBorder}`,
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            {/* LEFT: Count summary */}
-            <span data-testid="categories-count-summary" style={{ color: theme.colors.text.secondary, fontSize: '14px', whiteSpace: 'nowrap' }}>
-              {t('categories.countFound', { count: totalItems })}
-            </span>
-
-            {/* RIGHT: Filter + Create button */}
-            <div style={{ display: 'flex', gap: theme.spacing.md, alignItems: 'center' }}>
-              <PillFilter
-                value={filterStatus}
-                onChange={(status) => list.setFilter('status', status)}
-                options={activeStatusOptions(t)}
-                variant="solid"
-                testId="categories-filter-status"
-              />
-            </div>
-          </div>
+          {/* One filter bar (#1102). Categories have no search. */}
+          <FilterBar
+            testId="categories-filter"
+            filters={[
+              {
+                id: 'status',
+                label: t('common.status'),
+                value: filterStatus,
+                defaultValue: 'all',
+                options: [
+                  { value: 'all', label: t('common.all') },
+                  { value: 'active', label: t('common.active') },
+                  { value: 'inactive', label: t('common.inactive') },
+                ],
+                onChange: (v) => list.setFilter('status', v as CategoryFilters['status']),
+              },
+            ]}
+            isFiltered={filterStatus !== 'all'}
+            onReset={() => list.setFilter('status', 'all')}
+            resultCount={t('categories.resultCount', { count: totalItems })}
+          />
 
           {/* Loading State */}
           {loading ? (
