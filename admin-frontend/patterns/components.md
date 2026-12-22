@@ -995,6 +995,26 @@ state. A page action has no row, so it gets a fixed vocabulary instead.
 
 ---
 
+#### FilterBar Component
+
+The one filter bar of every desktop list page (#1102): search, a select button
+per filter, "Zurücksetzen" while something is set, the result count.
+
+**File**: `src/components/tables/FilterBar.tsx` (with `FilterSelect`);
+`periodFilter.ts` and `MobilePeriodFilter.tsx` for date ranges
+
+**Why**: four list pages had four filter bars and four controls for "one of
+several". It replaced `PillFilter`, `PeriodPicker`, `CategoryFilter` and the
+page-local toolbars around them, all of which are gone.
+
+**Props**: `testId`, `search?`, `filters` (`FilterDef[]`: `id`, `label`,
+`value`, `defaultValue`, `options`, `onChange`, optional `range` for a custom
+date range), `isFiltered`, `onReset`, `resultCount`. It owns no state — every
+value and handler is the page's `useListQuery`.
+
+Usage, the date-range filter, the phone counterpart and the test ids are in
+[Table Implementation → Search & Filter Controls](./table-implementation.md#search--filter-controls).
+
 #### PillActionButton Component
 
 A small, solid-colour action button for row-level actions (export, undo). It
@@ -1453,7 +1473,7 @@ correct token instead.
 ### Dropdown/Popover Shadow
 
 A third shadow shape, used by open-state dropdowns and popovers
-(`ReportsPage.tsx`'s export menu, `CategoryFilter.tsx`, `MobileToolbar.tsx`'s
+(`ReportsPage.tsx`'s export menu, `FilterBar.tsx`'s lists, `MobileToolbar.tsx`'s
 filter panel, `LanguageSelector.tsx`), reimplemented identically (sometimes
 with drifted comma spacing) at every call site:
 

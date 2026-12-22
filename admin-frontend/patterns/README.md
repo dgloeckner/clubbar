@@ -47,6 +47,7 @@ setError(apiErrorMessage(err, t('members.errors.cannotAnonymize')))
 **Purpose**: Build a list page — query state, controls, table, pagination
 
 - ✅ `useListQuery` for page/sort/filters/search, debounce, abort and page clamping
+- ✅ One `FilterBar` for search, filters and the result count — hand-rolled filter rows are the thing not to write (#1102)
 - ✅ Shared control components (`MobileFilterRow`, `PaginationToolbar`, `SortableTableHeader`)
 - ✅ Loading, empty and error states
 - ✅ Common pitfalls, including the hand-rolled list state this replaced (#121)
