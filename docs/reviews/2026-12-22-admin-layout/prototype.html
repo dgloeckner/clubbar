@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin layout: target mockups</title>
+<!--
+  Target mockups for the admin layout rework (docs/reviews/2026-12-22-admin-layout).
+  Sketches in the admin panel's own tokens (admin-frontend/src/styles/design-system.ts),
+  not an implementation. Each <section> is one artboard at a fixed size; the PNGs
+  next to this file are screenshots of those artboards.
+-->
+<style>
+body { margin: 0; padding: 32px; background: #060d18; color: #94a3b8; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; gap: 40px; align-items: flex-start; }
+section > h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #cbd5e1; }
+.artboard { border: 1px solid #334155; overflow: hidden; position: relative; }
+/* ───────── Mockups, in the app's own tokens (design-system.ts) ───────── */
+.cb { --bg: #0a1628; --bg2: #0f1d32; --card: #1a2744; --line: #334155; --hair: rgba(71,85,105,.28); --tx: #f1f5f9; --tx2: #94a3b8; --tx3: #64748b; --blue: #3b82f6; --green: #22c55e; --amber: #f97316; --red: #ef4444;
+  background: var(--bg); color: var(--tx); font: 400 14px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; text-align: left; }
+.cb * { box-sizing: border-box; }
+.cb svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.cb svg.s { width: 14px; height: 14px; }
+.cb .row { display: flex; align-items: center; }
+.cb .grow { flex: 1; min-width: 0; }
+.cb .num { font: 500 13px/1 ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; color: var(--tx); }
+
+/* sidebar shell */
+.cb.shell { display: grid; grid-template-columns: 212px 1fr; width: 1280px; height: 800px; }
+.cb .side { background: var(--bg2); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px 10px; gap: 4px; }
+.cb .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; font-weight: 600; font-size: 15px; }
+.cb .logo { width: 30px; height: 30px; border-radius: 8px; background: #0d1829; border: 1px solid var(--line); display: grid; place-items: center; font-size: 16px; }
+.cb .grp { font: 600 10.5px/1 inherit; letter-spacing: .09em; text-transform: uppercase; color: var(--tx3); padding: 14px 10px 6px; }
+.cb .nav { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; color: var(--tx2); font-size: 13.5px; font-weight: 500; }
+.cb .nav.on { background: rgba(59,130,246,.18); color: #7fb0ff; }
+.cb .count { margin-left: auto; background: var(--amber); color: #1a1206; font: 700 11px/1 inherit; padding: 3px 6px; border-radius: 999px; }
+.cb .who { margin-top: auto; border-top: 1px solid var(--line); padding: 12px 8px 2px; display: flex; align-items: center; gap: 10px; color: var(--tx2); font-size: 13px; }
+.cb .ava { width: 28px; height: 28px; border-radius: 50%; background: rgba(59,130,246,.2); color: #7fb0ff; display: grid; place-items: center; font: 600 11px/1 inherit; }
+
+.cb .main { display: flex; flex-direction: column; min-width: 0; height: 800px; }
+.cb .content { flex: 1; min-height: 0; overflow: hidden; padding: 16px 24px 0; display: flex; flex-direction: column; gap: 12px; }
+.cb .notice { height: 36px; border: 1px solid rgba(249,115,22,.45); background: rgba(249,115,22,.09); color: #fdba74; border-radius: 8px; padding: 0 12px; gap: 10px; font-size: 13px; flex: none; }
+.cb .link { color: #7fb0ff; text-decoration: underline; text-underline-offset: 2px; }
+.cb .title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.cb .chipcount { background: rgba(148,163,184,.16); color: var(--tx2); font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace; padding: 4px 8px; border-radius: 999px; }
+.cb .btn { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--tx); font: 500 13px/1 inherit; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.cb .btn.pri { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+.cb .btn.ghost { border-color: transparent; color: var(--tx2); padding: 0 8px; }
+.cb .tabs { border-bottom: 1px solid var(--hair); gap: 22px; height: 38px; flex: none; }
+.cb .tab { height: 38px; display: flex; align-items: center; gap: 8px; color: var(--tx2); font-size: 13.5px; font-weight: 500; border-bottom: 2px solid transparent; }
+.cb .tab.on { color: var(--tx); border-color: var(--blue); }
+.cb .kpi { color: var(--tx2); font-size: 13px; gap: 18px; }
+.cb .kpi b { color: var(--tx); font: 600 13.5px/1 ui-monospace, "SF Mono", Menlo, monospace; margin-left: 6px; }
+.cb .gaps { height: 36px; border-radius: 8px; background: rgba(249,115,22,.08); border: 1px solid rgba(249,115,22,.3); padding: 0 12px; gap: 10px; font-size: 13px; color: #fdba74; flex: none; }
+.cb .qf { height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(249,115,22,.5); color: #fdba74; font: 500 12.5px/1 inherit; display: inline-flex; align-items: center; gap: 6px; }
+.cb .qf b { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+
+/* filter bar */
+.cb .fbar { height: 40px; gap: 8px; flex: none; }
+.cb .search { height: 34px; width: 250px; border: 1px solid var(--line); background: #0d1829; border-radius: 8px; padding: 0 10px; gap: 8px; color: var(--tx3); font-size: 13px; }
+.cb .f { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--tx2); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cb .f b { color: var(--tx); font-weight: 500; }
+.cb .f.set { border-color: rgba(59,130,246,.6); background: rgba(59,130,246,.14); color: #a9c8ff; }
+.cb .f.set b { color: #fff; }
+.cb .res { color: var(--tx2); font-size: 13px; white-space: nowrap; }
+
+/* table */
+.cb .tbl { border: 1px solid var(--hair); border-radius: 10px 10px 0 0; border-bottom: 0; overflow: hidden; flex: 1; min-height: 0; }
+.cb .tr { display: grid; align-items: center; height: 44px; padding: 0 14px; gap: 14px; border-bottom: 1px solid var(--hair); font-size: 13.5px; background: rgba(30,58,138,.14); }
+.cb .tr.h { height: 36px; background: rgba(15,29,50,.9); color: #b6c2d4; font: 600 11px/1 inherit; letter-spacing: .06em; text-transform: uppercase; }
+.cb .tr > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb .tr .r { text-align: right; justify-self: end; }
+.cb .tr .dim { color: var(--tx3); }
+.cb .tr .sec { color: var(--tx2); }
+.cb .members .tr { grid-template-columns: 52px 1.25fr 1.5fr 150px 90px 128px 64px; }
+.cb .tog { width: 30px; height: 17px; border-radius: 999px; background: var(--green); position: relative; flex: none; }
+.cb .tog::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
+.cb .miss { display: inline-flex; gap: 5px; overflow: visible; }
+.cb .miss span { font: 500 11.5px/1 inherit; color: #fdba74; background: rgba(249,115,22,.13); border: 1px solid rgba(249,115,22,.35); padding: 4px 7px; border-radius: 999px; }
+.cb .acts { display: inline-flex; gap: 4px; justify-self: end; color: var(--tx2); overflow: visible; }
+.cb .ib { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; }
+.cb .sort { color: #7fb0ff; }
+
+/* pagination bar */
+.cb .pbar { height: 48px; border-top: 1px solid var(--line); background: var(--bg2); padding: 0 24px; gap: 14px; font-size: 13px; color: var(--tx2); flex: none; }
+.cb .pbar b { color: var(--tx); font-weight: 600; }
+.cb .pg { display: inline-flex; gap: 4px; }
+.cb .pg span { min-width: 30px; height: 30px; padding: 0 6px; border-radius: 6px; display: grid; place-items: center; color: var(--tx2); font: 500 13px/1 inherit; }
+.cb .pg .on { background: var(--blue); color: #fff; }
+.cb .pg .off { color: var(--tx3); opacity: .5; }
+.cb .sel { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--tx); }
+
+/* top bar variant */
+.cb.topbar { width: 1280px; height: 56px; background: var(--bg2); border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 20px; gap: 6px; }
+.cb.topbar .brand { padding: 0 14px 0 0; }
+.cb.topbar .nav { height: 36px; padding: 0 10px; gap: 7px; font-size: 13px; }
+.cb .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
+
+/* filter bar gallery */
+.cb.bars { width: 1080px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.cb.bars .lbl { font: 600 10.5px/1 inherit; letter-spacing: .09em; text-transform: uppercase; color: var(--tx3); width: 118px; flex: none; }
+.cb.pagonly { width: 1080px; }
+.cb.pagonly .pbar { border-top: 0; }
+
+/* phone */
+.cb.phone { width: 390px; height: 844px; display: flex; flex-direction: column; }
+.cb.phone .top { height: 50px; background: var(--bg2); border-bottom: 1px solid var(--line); padding: 0 12px; gap: 10px; flex: none; font-weight: 600; }
+.cb.phone .body { flex: 1; min-height: 0; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.cb.phone .title { font-size: 22px; }
+.cb.phone .sq { width: 38px; height: 38px; border-radius: 9px; border: 1px solid var(--line); display: grid; place-items: center; color: var(--tx); }
+.cb.phone .sq.pri { background: var(--blue); border-color: var(--blue); color: #fff; }
+.cb.phone .tiles { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px; flex: none; }
+.cb.phone .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; color: var(--tx2); font-size: 12px; }
+.cb.phone .tile b { display: block; margin-top: 4px; color: var(--tx); font: 600 17px/1 ui-monospace, "SF Mono", Menlo, monospace; }
+.cb.phone .mcard { background: rgba(26,39,68,.7); border: 1px solid var(--hair); border-radius: 10px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.cb.phone .mcard .n { font-weight: 600; font-size: 15px; }
+.cb.phone .tabbar { height: 58px; background: var(--bg2); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); flex: none; }
+.cb.phone .tabbar div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 9.5px; color: var(--tx2); }
+.cb.phone .tabbar .on { color: #7fb0ff; }
+.cb.phone .search { width: auto; flex: 1; height: 38px; }
+
+
+/* additions for the decided state */
+.cb .logo img { width: 100%; height: 100%; display: block; border-radius: 7px; }
+.cb .logo { overflow: hidden; }
+.cb .who { padding: 10px 4px 0 8px; }
+.cb .who a { color: inherit; text-decoration: none; }
+.cb .ver { color: var(--tx3); font-size: 11px; padding: 6px 8px 0; }
+.cb .ib { width: 32px; height: 32px; color: var(--tx2); }
+.cb .ib.warn { color: #f9a15a; }
+.cb .ib.blue { color: #7fb0ff; }
+.cb .members .tr { grid-template-columns: 52px 1.25fr 1.5fr 150px 90px 128px 72px; }
+.cb .notice.block { height: auto; align-items: flex-start; flex-direction: column; padding: 10px 12px; gap: 8px; color: var(--tx); }
+.cb .notice.block .head { color: #fdba74; gap: 10px; width: 100%; }
+.cb .notice.stop { border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.09); color: #fca5a5; }
+.cb .cmd { font: 12.5px/1 ui-monospace, "SF Mono", Menlo, monospace; background: #0d1829; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; color: #cbd5e1; align-self: stretch; }
+.cb.notices { width: 1080px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+/* burger stage */
+.cb.narrow { width: 1024px; height: 768px; display: flex; flex-direction: column; position: relative; }
+.cb.narrow .bar { height: 48px; background: var(--bg2); border-bottom: 1px solid var(--line); padding: 0 14px; gap: 12px; font-weight: 600; flex: none; }
+.cb.narrow .main { height: 720px; }
+.cb.narrow .scrim { position: absolute; inset: 0; background: rgba(3,8,16,.62); }
+.cb.narrow .side { position: absolute; left: 0; top: 0; bottom: 0; width: 248px; box-shadow: 12px 0 32px rgba(0,0,0,.5); }
+/* phone */
+.cb.phone .mcard { flex-direction: row; align-items: center; gap: 10px; }
+.cb.phone .mcard .col { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.cb.phone .mcard .miss span { white-space: nowrap; }
+.cb.phone .tap { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: rgba(148,163,184,.08); flex: none; }
+.cb.phone .sheet { position: absolute; left: 0; right: 0; bottom: 58px; background: var(--bg2); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 8px 10px 10px; box-shadow: 0 -16px 40px rgba(0,0,0,.55); }
+.cb.phone .sheet .nav { height: 42px; font-size: 15px; }
+.cb.phone .sheet .grp { padding-top: 12px; }
+.cb.phone .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 2px auto 6px; }
+.cb.phone .scrim { position: absolute; left: 0; right: 0; top: 0; bottom: 58px; background: rgba(3,8,16,.62); }
+.cb.phone { position: relative; }
+.cb.phone .rule { height: 1px; background: var(--line); margin: 8px 4px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22 6 12 13 2 6"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><circle cx="5" cy="5" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="19" cy="5" r="1"/><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="19" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="19" r="1"/></symbol>
+
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+  <symbol id="i-anon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9.5" y1="9.5" x2="14.5" y2="14.5"/><line x1="14.5" y1="9.5" x2="9.5" y2="14.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></symbol>
+</svg>
+
+<section><h2>Desktop from about 1100 px: fixed sidebar, members list (1280 × 800)</h2>
+  <div class="artboard" id="desktop"><div class="cb shell"><aside class="side" data-sidebar></aside><div class="main" data-members></div></div></div>
+</section>
+
+<section><h2>769 to 1100 px: burger opens the same sidebar as a drawer (1024 × 768)</h2>
+  <div class="artboard" id="drawer"><div class="cb narrow">
+    <div class="row bar"><svg class="i"><use href="#i-menu"/></svg><span class="logo"><img src="../../../admin-frontend/public/logo.svg" alt=""></span>Club Bar</div>
+    <div class="main" data-members></div>
+    <div class="scrim"></div>
+    <aside class="side" data-sidebar></aside>
+  </div></div>
+</section>
+
+<section><h2>One filter bar for every list page</h2>
+  <div class="artboard" id="filters"><div class="cb bars">
+    <div class="row fbar"><span class="lbl">Mitglieder</span><span class="row search"><svg class="i s"><use href="#i-search"/></svg>Name, E-Mail oder Karte</span><span class="f">Status <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">Karte <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">SEPA <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">E-Mail <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="grow"></span><span class="res">64 Mitglieder</span></div>
+    <div class="row fbar"><span class="lbl">Produkte</span><span class="row search"><svg class="i s"><use href="#i-search"/></svg>Produktname</span><span class="f">Status <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">Kategorie <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="grow"></span><span class="res">38 Produkte</span></div>
+    <div class="row fbar"><span class="lbl">Buchungsjournal</span><span class="row search"><svg class="i s"><use href="#i-search"/></svg>Mitglied oder Produkt</span><span class="f">Zeitraum <b>3 Monate</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f set">Status <b>Offen</b><svg class="i s"><use href="#i-x"/></svg></span><span class="btn ghost">Zurücksetzen</span><span class="grow"></span><span class="res">187 von 230 Buchungen</span></div>
+    <div class="row fbar"><span class="lbl">Audit-Log</span><span class="row search"><svg class="i s"><use href="#i-search"/></svg>Entitäts-ID, E-Mail, IP</span><span class="f">Zeitraum <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">Admin <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">Aktion <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="f">Entität <b>Alle</b><svg class="i s"><use href="#i-down"/></svg></span><span class="grow"></span><span class="res">236 Einträge</span></div>
+  </div></div>
+</section>
+
+<section><h2>Pagination bar, pinned to the bottom of the list</h2>
+  <div class="artboard" id="pagination"><div class="cb pagonly"><div class="row pbar"><span><b>1–25</b> von <b>230</b></span><span class="sel">25 pro Seite <svg class="i s"><use href="#i-down"/></svg></span><span class="grow"></span><span>Seite <b>1</b> von <b>10</b></span>
+    <span class="pg"><span class="off"><svg class="i s"><use href="#i-left"/></svg></span><span class="on">1</span><span>2</span><span>3</span><span>…</span><span>10</span><span><svg class="i s"><use href="#i-right"/></svg></span></span></div></div></div>
+</section>
+
+<section><h2>Scheduler notices: one line each, instructions on demand</h2>
+  <div class="artboard" id="notices"><div class="cb notices">
+    <div class="row notice stop"><svg class="i s"><use href="#i-warn"/></svg><span class="grow">Der Mail-Versand ist noch nicht eingerichtet. Abrechnungen lassen sich bis dahin nicht abschließen.</span><span class="link">Anleitung anzeigen</span></div>
+    <div class="row notice block">
+      <div class="row head"><svg class="i s"><use href="#i-warn"/></svg><span class="grow">Die nächtliche Datensicherung ist noch nicht eingerichtet.</span><span class="link">Anleitung ausblenden</span></div>
+      <span>Trage den folgenden Befehl im Hosting-Panel als Cronjob ein, einmal täglich zu einer ruhigen Stunde (0 3 * * *). Es wird dadurch nichts gesperrt.</span>
+      <span class="cmd">php /backend/bin/backup.php</span>
+    </div>
+  </div></div>
+</section>
+
+<section><h2>Phone: members list (390 × 844)</h2>
+  <div class="artboard" id="mobile"><div class="cb phone" data-phone></div></div>
+</section>
+
+<section><h2>Phone: "Mehr" opens the grouped navigation as a bottom sheet (390 × 844)</h2>
+  <div class="artboard" id="more"><div class="cb phone" data-phone="more"></div></div>
+</section>
+
+<script>
+var icon = function (id, small) { return '<svg class="i' + (small ? ' s' : '') + '"><use href="#i-' + id + '"/></svg>'; };
+var LOGO = '<span class="logo"><img src="../../../admin-frontend/public/logo.svg" alt=""></span>';
+
+// The one navigation table: Dashboard on its own, then three groups.
+var NAV = [
+  [null, [['home', 'Dashboard']]],
+  ['Stammdaten', [['users', 'Mitglieder', 'on'], ['userplus', 'Anmeldungen', '', 3], ['box', 'Produkte']]],
+  ['Kasse', [['book', 'Buchungsjournal'], ['file', 'Abrechnungen'], ['chart', 'Berichte']]],
+  ['System', [['gear', 'Einstellungen'], ['mail', 'Benachrichtigungen'], ['db', 'Datensicherungen'], ['list', 'Audit-Log']]]
+];
+function navHtml() {
+  return NAV.map(function (g) {
+    return (g[0] ? '<div class="grp">' + g[0] + '</div>' : '') + g[1].map(function (n) {
+      return '<div class="nav ' + (n[2] || '') + '">' + icon(n[0]) + n[1] + (n[3] ? '<span class="count">' + n[3] + '</span>' : '') + '</div>';
+    }).join('');
+  }).join('');
+}
+document.querySelectorAll('[data-sidebar]').forEach(function (el) {
+  el.innerHTML = '<div class="brand">' + LOGO + 'Club Bar</div>' + navHtml() +
+    '<div class="who"><span class="ava">AU</span><span class="grow">Admin User</span><span class="ib" title="Abmelden">' + icon('logout') + '</span></div>' +
+    '<div class="ver">Version dev</div>';
+});
+
+var MEMBERS = [
+  ['Wilhelm Schröder', 'wilhelm.schroeder.60@example.org', ['Karte'], 0],
+  ['Pia Schneider', 'pia.schneider.63@example.org', ['Karte', 'SEPA'], 0],
+  ['Lea Fischer', 'lea.fischer.62@example.org', [], 0],
+  ['Pia Neumann', 'pia.neumann.61@example.org', [], 0],
+  ['Olivia Bauer', 'olivia.bauer.49@example.org', ['SEPA'], 0],
+  ['Olivia Braun', 'olivia.braun.56@example.org', ['SEPA'], 0],
+  ['Emma Schröder', 'emma.schroeder.57@example.org', ['Karte'], 0],
+  ['Lea Meyer', 'lea.meyer.58@example.org', [], 0],
+  ['Nora Zimmermann', 'nora.zimmermann.51@example.org', ['Karte'], 0],
+  ['Maximilian-Alexander Müller', 'maximilian-alexander.mueller.42@example.org', ['Karte', 'SEPA'], 0],
+  ['Lukas Meyer', 'lukas.meyer.39@example.org', ['Karte'], '15,90 €'],
+  ['Greta Krüger', 'greta.krueger.43@example.org', [], 0]
+];
+document.querySelectorAll('[data-members]').forEach(function (el) {
+  var rows = MEMBERS.map(function (r) {
+    return '<div class="tr"><span><span class="tog" style="display:block"></span></span><span>' + r[0] + '</span><span class="sec">' + r[1] + '</span>' +
+      '<span class="miss">' + r[2].map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</span>' +
+      '<span class="r num' + (r[3] ? '' : ' dim') + '">' + (r[3] || '–') + '</span><span class="sec">22.12.2026</span>' +
+      '<span class="acts"><span class="ib blue" title="Bearbeiten">' + icon('edit', 1) + '</span><span class="ib warn" title="Anonymisieren">' + icon('anon', 1) + '</span></span></div>';
+  }).join('');
+  el.innerHTML = '<div class="content">' +
+    '<div class="row notice">' + icon('warn', 1) + '<span class="grow">Die nächtliche Datensicherung ist noch nicht eingerichtet.</span><span class="link">Anleitung anzeigen</span></div>' +
+    '<div class="row" style="gap:10px;flex:none"><span class="title">Mitglieder</span><span class="chipcount">64</span><span class="grow"></span>' +
+      '<span class="btn">' + icon('ext', 1) + 'SEPA-Vorlage</span><span class="btn">' + icon('dl', 1) + 'Offene Mandate drucken</span><span class="btn pri">' + icon('plus', 1) + 'Hinzufügen</span></div>' +
+    '<div class="row tabs"><span class="tab on">Alle Mitglieder</span><span class="tab">Vom Einzug ausgeschlossen <span class="chipcount">6</span></span><span class="grow"></span>' +
+      '<span class="row kpi"><span>Aktiv<b>64</b></span><span>Offene Posten<b>1.106,20 €</b></span><span>Letzte Abrechnung<b>–</b></span></span></div>' +
+    '<div class="row gaps">' + icon('warn', 1) + '<span>28 Mitgliedern fehlen Angaben:</span><span class="qf"><b>22</b>ohne Karte</span><span class="qf"><b>10</b>ohne SEPA</span></div>' +
+    '<div class="row fbar"><span class="row search">' + icon('search', 1) + 'Name, E-Mail oder Karte</span>' +
+      ['Status', 'Karte', 'SEPA', 'E-Mail'].map(function (f) { return '<span class="f">' + f + ' <b>Alle</b>' + icon('down', 1) + '</span>'; }).join('') +
+      '<span class="grow"></span><span class="res">64 Mitglieder</span></div>' +
+    '<div class="tbl members"><div class="tr h"><span>Aktiv</span><span>Name</span><span>E-Mail</span><span>Fehlt</span><span class="r">Deckel</span><span class="sort">Mitglied seit ↓</span><span></span></div>' + rows + '</div>' +
+    '</div>' +
+    '<div class="row pbar"><span><b>1–25</b> von <b>64</b></span><span class="sel">25 pro Seite ' + icon('down', 1) + '</span><span class="grow"></span>' +
+    '<span class="pg"><span class="off">' + icon('left', 1) + '</span><span class="on">1</span><span>2</span><span>3</span><span>' + icon('right', 1) + '</span></span></div>';
+});
+
+document.querySelectorAll('[data-phone]').forEach(function (el) {
+  var more = el.dataset.phone === 'more';
+  var cards = MEMBERS.slice(0, 6).map(function (r) {
+    var gaps = r[2].length ? '<div class="miss">' + r[2].map(function (m) { return '<span>' + m + ' fehlt</span>'; }).join('') + '</div>' : '';
+    return '<div class="mcard"><span class="tog"></span><div class="col">' +
+      '<div class="row" style="gap:8px"><span class="n grow">' + r[0] + '</span><span class="num"' + (r[3] ? '' : ' style="color:var(--tx3)"') + '>' + (r[3] || '–') + '</span></div>' +
+      '<span style="color:var(--tx3);font-size:12px">Mitglied seit 22.12.2026</span>' + gaps + '</div>' +
+      '<span class="tap ib blue">' + icon('edit') + '</span><span class="tap ib warn">' + icon('anon') + '</span></div>';
+  }).join('');
+  var tabs = [['home', 'Dashboard'], ['users', 'Mitglieder', !more], ['userplus', 'Anmeld.'], ['box', 'Produkte'], ['book', 'Journal'], ['grid', 'Mehr', more]];
+  el.innerHTML = '<div class="row top">' + LOGO + '<span class="grow">Club Bar</span></div>' +
+    '<div class="body">' +
+      '<div class="row notice">' + icon('warn', 1) + '<span class="grow">Datensicherung nicht eingerichtet</span><span class="link">Anleitung</span></div>' +
+      '<div class="row" style="gap:8px;flex:none"><span class="title">Mitglieder</span><span class="chipcount">64</span><span class="grow"></span><span class="sq">' + icon('ext') + '</span><span class="sq">' + icon('dl') + '</span><span class="sq pri">' + icon('plus') + '</span></div>' +
+      '<div class="row tabs"><span class="tab on">Alle</span><span class="tab">Ausgeschlossen <span class="chipcount">6</span></span></div>' +
+      '<div class="tiles"><div class="tile">Aktive Mitglieder<b>64</b></div><div class="tile">Offene Posten<b>1.106,20 €</b></div></div>' +
+      '<div class="row gaps" style="height:auto;padding:8px 10px;flex-wrap:wrap;gap:6px 8px"><span>Es fehlt:</span><span class="qf"><b>22</b>Karte</span><span class="qf"><b>10</b>SEPA</span></div>' +
+      '<div class="row" style="gap:8px;flex:none"><span class="row search">' + icon('search', 1) + 'Suchen</span><span class="sq">' + icon('filter') + '</span></div>' +
+      cards +
+    '</div>' +
+    (more ? '<div class="scrim"></div><div class="sheet"><div class="grab"></div>' + navHtml() + '<div class="rule"></div><div class="nav">' + icon('user') + 'Profil</div><div class="nav">' + icon('logout') + 'Abmelden</div></div>' : '') +
+    '<div class="tabbar">' + tabs.map(function (t) { return '<div class="' + (t[2] ? 'on' : '') + '">' + icon(t[0]) + t[1] + '</div>'; }).join('') + '</div>';
+});
+</script>
+</body>
+</html>
