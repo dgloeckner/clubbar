@@ -978,9 +978,10 @@ export function SettingsPage() {
     setError(null)
   }
 
-  // Tab styles (prototype styling: button group container). Seven tabs don't
-  // fit a phone-width screen, so the row scrolls horizontally instead of
-  // being silently clipped by MainLayout's `overflowX: hidden`.
+  // Tab styles (prototype styling: button group container). Eight tabs
+  // fit neither a phone nor a tablet. On a phone the row scrolls — swiping it
+  // is expected there; from 769px it wraps, because a row that scrolls with no
+  // scrollbar just reads as cut off, and a mouse cannot swipe it.
   const tabContainerStyle: React.CSSProperties = {
     display: 'flex',
     background: theme.colors.bg.card,
@@ -989,14 +990,15 @@ export function SettingsPage() {
     gap: '4px',
     border: '1px solid rgba(71,85,105,0.3)',
     maxWidth: '100%',
-    overflowX: 'auto',
+    flexWrap: isMobile ? 'nowrap' : 'wrap',
+    overflowX: isMobile ? 'auto' : undefined,
     WebkitOverflowScrolling: 'touch',
     scrollbarWidth: 'none',
     msOverflowStyle: 'none',
   }
 
   const tabStyle = (isActive: boolean) => ({
-    // On mobile the row scrolls instead of squeezing seven tabs to fit, so
+    // On mobile the row scrolls instead of squeezing the tabs to fit, so
     // each tab keeps its natural width rather than sharing the row via flex:1.
     flexShrink: isMobile ? 0 : undefined,
     padding: isMobile ? `${theme.spacing.sm} ${theme.spacing.md}` : `${theme.spacing.md} ${theme.spacing.lg}`,

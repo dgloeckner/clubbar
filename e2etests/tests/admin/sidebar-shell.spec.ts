@@ -85,4 +85,44 @@ test.describe('Sidebar shell', () => {
     await page.getByTestId('sidebar-scrim').click({ position: { x: 900, y: 400 } })
     await layout.expectDrawerClosed()
   })
+
+  test('long names are shown whole and the menu never scrolls sideways', async ({ page }) => {
+    // Both names come from the server: a club's name with its environment, and
+    // an admin who never set a display name and so carries an address.
+    const clubName = 'FRGS Ruderbar (INT)'
+    const adminName = 'firstname.lastname@example.com'
+    await page.route('**/instance-config', (route) => route.fulfill({ json: { instance_name: clubName } }))
+    await page.route('**/auth/profile', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      await route.fulfill({ response, json: { ...body, admin: { ...body.admin, display_name: adminName } } })
+    })
+    const layout = new MainLayoutPage(page)
+
+    await page.goto('/dashboard')
+    for (const width of [1280, 1024]) {
+      await page.setViewportSize({ width, height: 800 })
+      if (width === 1024) await layout.openDrawer()
+      await layout.expectSidebarShowsWhole(clubName, adminName)
+    }
+  })
+
+  test('the settings tabs are all in view on a tablet and a small laptop', async ({ page }) => {
+    for (const width of [769, 820, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 1000 })
+      await page.goto('/settings')
+      const tabs = page.locator('[data-testid^="settings-tab-"]')
+      await expect(tabs).toHaveCount(8)
+      for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 })
+    }
+  })
+
+  test('the settings tables show their row actions on a tablet', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1000 })
+    await page.goto('/settings')
+    await expect(page.locator('[data-testid^="settings-admin-reset-2fa-button-"]').first()).toBeInViewport({ ratio: 1 })
+
+    await page.getByTestId('settings-tab-terminals').click()
+    await expect(page.locator('[data-testid^="settings-terminal-revoke-button-"]').first()).toBeInViewport({ ratio: 1 })
+  })
 })

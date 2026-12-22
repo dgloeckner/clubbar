@@ -179,7 +179,7 @@ export function MainLayout({ children }: MainLayoutProps) {
               src="/logo.svg"
               alt="Club Bar Logo"
               data-testid="header-logo"
-              style={{ width: 30, height: 30, flexShrink: 0 }}
+              style={{ width: 40, height: 40, flexShrink: 0 }}
             />
             <span
               data-testid="header-brand-name"

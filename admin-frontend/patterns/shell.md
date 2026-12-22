@@ -23,8 +23,12 @@ accordingly).
 ## Rules
 
 1. **No header bar, no footer bar from 769 px.** The brand is the sidebar's
-   head; the admin's name (→ `/profile`), an always-visible neutral sign-out
-   icon button and the version are its foot.
+   head; its foot is the admin's name (→ `/profile`) on a row of its own, then
+   the version and an always-visible neutral sign-out icon button.
+   **Names wrap, they are not cut**: a club name carries its environment at the
+   end ("… (INT)") and an account without a display name shows its address. The
+   version goes through `shortBuildVersion()` (`dev-<7 characters>`, the full
+   commit in the tooltip), and the sidebar never scrolls sideways.
 2. **Only the sidebar is pinned.** The content column (`<main>`) scrolls; its
    1400 px cap and gutter live on the inner `page-content` wrapper. Anything
    that used to sit between header and content — the scheduler notice — is
@@ -80,6 +84,7 @@ its own content and shows four 89 px cards under a one-line notice — see
 | Group heading | `sidebar-group-<master-data\|cash\|system>` — deliberately not `nav-…`, which the E2E suite enumerates as sections |
 | Brand | `header-logo-link`, `header-logo`, `header-brand-name` (old header ids, kept) |
 | Name → profile / sign-out | `header-user-badge` / `header-logout-button` (kept) |
+| The name itself | `header-user-name` |
 | Version | `app-version` |
 | Burger / drawer / scrim | `shell-burger` / `sidebar-drawer` / `sidebar-scrim` |
 

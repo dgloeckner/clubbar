@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { DateField } from '../forms/DateField'
 import { useFormatters } from '../../hooks/useFormatters'
 import { theme } from '../../styles/design-system'
+import { SEARCH_FIELD_PROPS } from '../../utils/searchFieldProps'
 
 export interface FilterOption<V extends string = string> {
   value: V
@@ -105,6 +106,7 @@ export function FilterBar({ testId, search, filters, resultCount, onReset, isFil
           </svg>
           <input
             type="search"
+            {...SEARCH_FIELD_PROPS}
             value={search.value}
             onChange={(e) => search.onChange(e.target.value)}
             placeholder={search.placeholder}

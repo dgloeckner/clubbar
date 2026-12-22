@@ -491,7 +491,7 @@
       "openItems": "Offene Posten",
       "lastSettlement": "Letzte Abrechnung"
     },
-    "searchPlaceholder": "Name oder E-Mail",
+    "searchPlaceholder": "Mitglied suchen",
     "resultCount_one": "{{count}} Mitglied",
     "resultCount_other": "{{count}} Mitglieder"
   },
@@ -546,7 +546,7 @@
     "volumeCustomLabel": "Größe in Millilitern",
     "volumeCustomPlaceholder": "z. B. 700",
     "minAgeBadge": "ab {{age}}",
-    "searchPlaceholder": "Produktname",
+    "searchPlaceholder": "Produkt suchen",
     "resultCount_one": "{{count}} Produkt",
     "resultCount_other": "{{count}} Produkte"
   },
@@ -1215,7 +1215,7 @@
     "allAdmins": "Alle Admins",
     "allActions": "Alle Aktionen",
     "allEntityTypes": "Alle Entitätstypen",
-    "searchPlaceholder": "Suche Entitäts-ID, E-Mail, IP...",
+    "searchPlaceholder": "Protokoll durchsuchen",
     "ipAddress": "IP-Adresse",
     "failedLogin": "(Fehlgeschlagene Anmeldung)",
     "hideDetails": "Details ausblenden",
@@ -1628,7 +1628,7 @@
     "allKinds": "Alle Arten",
     "allStatuses": "Alle Status",
     "search": "Suche",
-    "searchPlaceholder": "Name oder E-Mail-Adresse",
+    "searchPlaceholder": "Empfänger suchen",
     "queuedAt": "Eingereiht",
     "recipient": "Empfänger",
     "kind": "Art",
@@ -1746,7 +1746,7 @@
   "registrations": {
     "title": "Anmeldungen",
     "subtitle": "Selbstanmeldungen, die auf Prüfung warten.",
-    "searchPlaceholder": "Name oder E-Mail suchen",
+    "searchPlaceholder": "Anmeldung suchen",
     "columns": {
       "name": "Name",
       "email": "E-Mail",

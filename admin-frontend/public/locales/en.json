@@ -491,7 +491,7 @@
       "openItems": "Open items",
       "lastSettlement": "Last settlement"
     },
-    "searchPlaceholder": "Name or email",
+    "searchPlaceholder": "Search members",
     "resultCount_one": "{{count}} member",
     "resultCount_other": "{{count}} members"
   },
@@ -546,7 +546,7 @@
     "volumeCustomLabel": "Size in millilitres",
     "volumeCustomPlaceholder": "e.g. 700",
     "minAgeBadge": "{{age}}+",
-    "searchPlaceholder": "Product name",
+    "searchPlaceholder": "Search products",
     "resultCount_one": "{{count}} product",
     "resultCount_other": "{{count}} products"
   },
@@ -1215,7 +1215,7 @@
     "allAdmins": "All Admins",
     "allActions": "All Actions",
     "allEntityTypes": "All Entity Types",
-    "searchPlaceholder": "Search entity ID, email, IP...",
+    "searchPlaceholder": "Search the log",
     "ipAddress": "IP Address",
     "failedLogin": "(Failed Login)",
     "hideDetails": "Hide details",
@@ -1628,7 +1628,7 @@
     "allKinds": "All kinds",
     "allStatuses": "All statuses",
     "search": "Search",
-    "searchPlaceholder": "Name or email address",
+    "searchPlaceholder": "Search recipients",
     "queuedAt": "Queued",
     "recipient": "Recipient",
     "kind": "Kind",
@@ -1746,7 +1746,7 @@
   "registrations": {
     "title": "Registrations",
     "subtitle": "Self-registrations waiting to be checked.",
-    "searchPlaceholder": "Search name or email",
+    "searchPlaceholder": "Search registrations",
     "columns": {
       "name": "Name",
       "email": "Email",
