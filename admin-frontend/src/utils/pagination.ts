@@ -49,3 +49,21 @@ export async function loadAllPages<T>(
 
   return collected
 }
+
+/**
+ * The sizes a page-size control offers: the ones the page asked for, plus the
+ * one the list is running at when that is not among them (#1096).
+ *
+ * A `<select>` given a value it has no option for shows its first option. A
+ * list at 20 rows behind the choices 10/25/50/100 therefore read "10", and the
+ * control stated a size that was not in effect. Adding the current size is the
+ * one answer that holds whatever a page passes: the control can be wrong about
+ * what a club would like to choose from, never about what is on screen.
+ */
+export function pageSizeChoices(offered: readonly number[], current: number): number[] {
+  if (!Number.isFinite(current) || current <= 0 || offered.includes(current)) {
+    return [...offered]
+  }
+
+  return [...offered, current].sort((a, b) => a - b)
+}

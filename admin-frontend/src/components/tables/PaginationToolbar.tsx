@@ -20,6 +20,7 @@
 import { useTranslation } from 'react-i18next'
 import { theme } from '../../styles/design-system'
 import { tableColors } from '../../styles/tableTokens'
+import { pageSizeChoices } from '../../utils/pagination'
 
 interface PaginationToolbarProps {
   currentPage: number
@@ -213,7 +214,7 @@ export function PaginationToolbar({
                 backgroundSize: '12px',
               }}
             >
-              {pageSizeOptions.map((size) => (
+              {pageSizeChoices(pageSizeOptions, pageSize).map((size) => (
                 <option key={size} value={size}>
                   {size}
                 </option>

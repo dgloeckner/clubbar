@@ -1280,7 +1280,7 @@ export function MembersPage() {
                   </div>
                   {member.card_uid && (
                     <div style={{ fontSize: '12px', color: theme.colors.text.secondary, marginBottom: '6px' }}>
-                      Card: {member.card_uid}
+                      {t('members.filters.card.label')}: {member.card_uid}
                     </div>
                   )}
                   {/* Row 3: member since */}

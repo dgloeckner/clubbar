@@ -170,6 +170,9 @@ export function DesktopNav({ items, iconOnly, isActive }: DesktopNavProps) {
           to={item.path}
           data-testid={item.testId}
           title={iconOnly ? item.label : undefined}
+          // A `title` is a tooltip, and a name only as a last-resort
+          // fallback. An icon-only link states its name itself (#1096).
+          aria-label={iconOnly ? item.label : undefined}
           style={itemStyle(isActive(item.path))}
           onMouseEnter={(e) => {
             if (!isActive(item.path)) {
