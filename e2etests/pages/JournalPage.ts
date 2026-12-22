@@ -14,13 +14,14 @@
  */
 
 import { Page, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 
 export class JournalPage extends BasePage {
   // Toolbar elements
   private readonly searchInput = () => this.page.getByTestId('journal-search-input')
-  private readonly periodPickerButton = (period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') =>
-    this.page.getByTestId(`journal-period-picker-${period}`)
+  /** The shared filter bar (#1102); see FilterBarControl for its test ids. */
+  private readonly filterBar = new FilterBarControl(this.page, 'journal-filter')
   // Table elements
   private readonly table = () => this.page.getByTestId('journal-table')
   private readonly tableRows = () => this.page.locator('[data-testid^="journal-table-row-"]')
@@ -43,8 +44,6 @@ export class JournalPage extends BasePage {
 
   // The settlement *status filter* is a view control and stays. Creating a
   // settlement left this screen entirely in ADR-0030.
-  private readonly settlementStatusFilter = (status: 'all' | 'open' | 'settled') =>
-    this.page.getByTestId(`journal-settlement-status-filter-${status}`)
 
   // Storno is a ROW ACTION, not a form: the transaction is the subject of the
   // operation, not a parameter of it (#169). There is no member picker and no
@@ -94,23 +93,64 @@ export class JournalPage extends BasePage {
     await this.retryButton().click()
   }
 
+  async expectEmptyStateVisible() {
+    await expect(this.emptyState()).toBeVisible()
+  }
+
+  /** The period select shows this span (or `custom`). */
+  async expectPeriodSelected(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all' | 'custom') {
+    await this.filterBar.expectValue('period', period)
+  }
+
+  /** A filter other than its default is highlighted and clearable in place. */
+  async expectFilterSet(filterId: 'period' | 'status', set: boolean) {
+    await this.filterBar.expectSet(filterId, set)
+    await expect(this.filterBar.clearButton(filterId)).toHaveCount(set ? 1 : 0)
+  }
+
+  async expectResetVisible(visible: boolean) {
+    await expect(this.filterBar.resetButton()).toHaveCount(visible ? 1 : 0)
+  }
+
+  /** "Zurücksetzen": back to the default span, every status, no search. */
+  async resetFilters() {
+    const responsePromise = this.page.waitForResponse(
+      (resp) => resp.url().includes('/api/admin/transactions') && resp.status() === 200
+    )
+    await this.filterBar.resetButton().click()
+    await responsePromise
+  }
+
+  /** Clear one filter with the button inside its pill. */
+  async clearFilter(filterId: 'period' | 'status') {
+    const responsePromise = this.page.waitForResponse(
+      (resp) => resp.url().includes('/api/admin/transactions') && resp.status() === 200
+    )
+    await this.filterBar.clearButton(filterId).click()
+    await responsePromise
+  }
+
   /**
-   * Period button state assertions (Pattern 006: POM abstraction)
+   * "Eigener Zeitraum": pick it and type both dates (ISO). Waits for the list
+   * request that carries exactly this range.
    */
-
-  async expectPeriodButtonActive(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') {
-    const button = this.periodPickerButton(period)
-    await expect(button).toHaveCSS('background-color', 'rgb(59, 130, 246)') // Blue for active
+  async setCustomPeriod(from: string, to: string) {
+    await this.filterBar.openCustomRange('period')
+    const responsePromise = this.page.waitForResponse((resp) => {
+      if (!resp.url().includes('/api/admin/transactions') || resp.status() !== 200) return false
+      const params = new URL(resp.url()).searchParams
+      return params.get('date_from') === from && params.get('date_to') === to
+    })
+    await this.filterBar.rangeField('period', 'from').fill(from)
+    await this.filterBar.rangeField('period', 'to').fill(to)
+    await responsePromise
+    await this.page.keyboard.press('Escape')
   }
 
-  async expectPeriodButtonInactive(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') {
-    const button = this.periodPickerButton(period)
-    const bgColor = await button.evaluate((el) => window.getComputedStyle(el).backgroundColor)
-    expect(
-      bgColor === 'rgba(0, 0, 0, 0)' || bgColor === 'transparent',
-      `Period button ${period} should not have blue background`
-    ).toBeTruthy()
+  async getResultCountText(): Promise<string> {
+    return (await this.filterBar.count().textContent()) ?? ''
   }
+
 
   /**
    * DATA RETRIEVAL (no visibility checks, just read data)
@@ -219,11 +259,7 @@ export class JournalPage extends BasePage {
   }
 
   async selectPeriod(period: '1m' | '3m' | '6m' | '1y' | '2y' | 'all') {
-    const responsePromise = this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/transactions') && resp.status() === 200
-    )
-    await this.periodPickerButton(period).click()
-    await responsePromise
+    await this.filterBar.pick('period', period, (resp) => resp.url().includes('/api/admin/transactions'))
   }
 
   /**
@@ -363,11 +399,7 @@ export class JournalPage extends BasePage {
    * paginated transaction list under a date filter cannot honestly show.
    */
   async filterBySettlementStatus(status: 'all' | 'open' | 'settled') {
-    const responsePromise = this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/transactions') && resp.status() === 200
-    )
-    await this.settlementStatusFilter(status).click()
-    await responsePromise
+    await this.filterBar.pick('status', status, (resp) => resp.url().includes('/api/admin/transactions'))
   }
 
   /** The Journal's way through to the run screen. */

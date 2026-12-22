@@ -19,16 +19,18 @@
 
 import axios from 'axios'
 import type React from 'react'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { PeriodPicker } from '../components/forms/PeriodPicker'
 import { useFormatters } from '../hooks/useFormatters'
 import { getClubTimeZone } from '../utils/clubTimeZone'
 import { parseApiDate } from '../utils/dates'
 import { useBreakpoint } from '../hooks/useBreakpoint'
 import { MobileToolbar } from '../components/layout/MobileToolbar'
-import { PillFilter, type PillFilterOption } from '../components/forms/PillFilter'
+import { FilterBar } from '../components/tables/FilterBar'
+import { MobileFilterRow } from '../components/tables/MobileFilterRow'
+import { MobilePeriodFilter } from '../components/tables/MobilePeriodFilter'
+import { periodFilterDef, type PeriodFilterState } from '../components/tables/periodFilter'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { PageActionButton } from '../components/common/PageActionButton'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -38,7 +40,7 @@ import { getTransactionTypeColor, getTransactionAmountColor } from '../utils/tra
 import { getCurrentLanguage } from '../i18n/config'
 import { getIntlLocale, getLocalizedName } from '../utils/i18n-helpers'
 import { formatVolume } from '../styles/design-system'
-import { DEFAULT_PERIOD, getPeriodRange, type PeriodKey } from '../utils/periods'
+import { DEFAULT_PERIOD, getPeriodRange, type PeriodChoice } from '../utils/periods'
 import { StornoConfirmDialog } from '../components/modals/StornoConfirmDialog'
 import { UndoIcon } from '../components/icons'
 import type { GlobalTransaction } from '../api/generated/model'
@@ -124,7 +126,7 @@ const retryButtonStyle: React.CSSProperties = {
 }
 
 interface JournalFilters {
-  period: PeriodKey
+  period: PeriodChoice
   dateFrom: string | undefined
   dateTo: string | undefined
   settlementStatus: 'all' | 'open' | 'settled'
@@ -140,7 +142,7 @@ export function JournalPage() {
   // Pagination, filters, search and sorting share the list-query state, which
   // owns the debounce, the abort guard and the page resets (#121). The initial
   // range is derived from the default preset here rather than announced by the
-  // PeriodPicker from an effect — that effect re-fired on every render and reset
+  // period control from an effect — that effect re-fired on every render and reset
   // the page, so paging was impossible (#89).
   const list = useListQuery<ResolvedTransaction, JournalFilters, JournalSortKey>({
     pageSizeStorageKey: 'journal',
@@ -191,10 +193,10 @@ export function JournalPage() {
   // Mobile state
   const [showMobileFilters, setShowMobileFilters] = useState(false)
 
-  const settlementStatusOptions: ReadonlyArray<PillFilterOption<JournalFilters['settlementStatus']>> = [
-    { value: 'all', label: t('common.all'), color: theme.colors.semantic.neutral },
-    { value: 'open', label: t('journal.open'), color: theme.colors.semantic.emerald },
-    { value: 'settled', label: t('journal.settled'), color: theme.colors.semantic.purple },
+  const settlementStatusOptions: Array<{ value: JournalFilters['settlementStatus']; label: string }> = [
+    { value: 'all', label: t('common.all') },
+    { value: 'open', label: t('journal.open') },
+    { value: 'settled', label: t('journal.settled') },
   ]
 
   const mobileSortOptions = [
@@ -213,17 +215,22 @@ export function JournalPage() {
     settlementStatus !== 'all' ? 1 : 0,
   ].reduce((a, b) => a + b, 0)
 
-  // Handle filter changes. Memoized so the PeriodPicker sees a stable handler
-  // across renders (#89) — it is only called from a click now, but a filter
-  // handler whose identity churns on every render is what let the old effect
-  // fire on every render in the first place.
-  const setFilters = list.setFilters
-  const handlePeriodChange = useCallback(
-    (from: string | undefined, to: string | undefined, periodKey: PeriodKey) => {
-      setFilters({ period: periodKey, dateFrom: from, dateTo: to })
-    },
-    [setFilters]
-  )
+  // The date range is one filter with three fields (#1102): the span, and the
+  // two dates it stands for — or, for "Eigener Zeitraum", the dates typed.
+  // Applied from a click or a keystroke, never from an effect (#89).
+  const periodFilter: PeriodFilterState = {
+    period,
+    defaultPeriod: DEFAULT_PERIOD,
+    dateFrom: list.filters.dateFrom,
+    dateTo: list.filters.dateTo,
+    apply: list.setFilters,
+  }
+
+  const isFiltered = Boolean(search) || period !== DEFAULT_PERIOD || settlementStatus !== 'all'
+  const resetFilters = () => {
+    list.setSearch('')
+    list.setFilters({ period: DEFAULT_PERIOD, ...getPeriodRange(DEFAULT_PERIOD), settlementStatus: 'all' })
+  }
 
   const handleSearch = list.setSearch
 
@@ -335,27 +342,14 @@ export function JournalPage() {
               showFilters={showMobileFilters}
               filterContent={
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div>
-                    <div style={{ fontSize: '12px', color: theme.colors.text.label, fontWeight: 500, textTransform: 'uppercase', marginBottom: '6px' }}>
-                      {t('journal.period')}
-                    </div>
-                    <PeriodPicker
-                      value={period}
-                      onPeriodChange={handlePeriodChange}
-                      testId="journal-period-picker"
-                    />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '12px', color: theme.colors.text.label, fontWeight: 500, textTransform: 'uppercase', marginBottom: '6px' }}>
-                      {t('journal.settlementStatus')}
-                    </div>
-                    <PillFilter
-                      value={settlementStatus}
-                      onChange={handleSettlementStatusChange}
-                      options={settlementStatusOptions}
-                      testId="journal-settlement-status-filter"
-                    />
-                  </div>
+                  <MobilePeriodFilter state={periodFilter} testId="journal-mobile-filter-period" />
+                  <MobileFilterRow
+                    label={t('common.status')}
+                    options={settlementStatusOptions}
+                    value={settlementStatus}
+                    onChange={(v) => handleSettlementStatusChange(v as JournalFilters['settlementStatus'])}
+                    testId="journal-mobile-filter-status"
+                  />
                 </div>
               }
             />
@@ -535,77 +529,31 @@ export function JournalPage() {
           </>
         ) : (
           <>
-        {/* Toolbar */}
-        <div
-          data-testid="journal-toolbar"
-          style={{
-            padding: tableSpacing.cellPadding,
-            borderBottom: `1px solid ${tableColors.rowActiveBorder}`,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: tableSpacing.actionButtonGap,
-            alignItems: 'center',
-            justifyContent: 'space-between',
+        {/* One filter bar (#1102). The status filter keeps its API name,
+            `settlement_status`; on screen it is "Status", like the column. */}
+        <FilterBar
+          testId="journal-filter"
+          search={{
+            value: search,
+            onChange: handleSearch,
+            placeholder: t('journal.searchPlaceholder'),
+            testId: 'journal-search-input',
           }}
-        >
-          {/* Left: Count summary */}
-          <div
-            data-testid="journal-count-summary"
-            style={{
-              fontSize: 14,
-              color: tableColors.cellSecondaryText,
-            }}
-          >
-            {t('journal.countFound', { count: totalItems })}
-          </div>
-
-          {/* Center-left: Search input */}
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              handleSearch(e.target.value)
-            }}
-            placeholder={t('common.searchPlaceholder')}
-            data-testid="journal-search-input"
-            style={{
-              flex: 1,
-              padding: '8px 12px',
-              backgroundColor: theme.colors.bg.input,
-              border: `1px solid ${theme.colors.border.input}`,
-              borderRadius: 8,
-              color: tableColors.cellText,
-              fontSize: '14px',
-              fontFamily: 'inherit',
-              maxWidth: '400px',
-              height: '40px',
-              boxSizing: 'border-box',
-              verticalAlign: 'middle',
-              transition: 'all 0.15s',
-            }}
-            onFocus={(e) => {
-              e.currentTarget.style.borderColor = theme.activeTint.primaryBorder
-            }}
-            onBlur={(e) => {
-              e.currentTarget.style.borderColor = theme.colors.border.input
-            }}
-          />
-
-          {/* Center-right: Period picker (segmented control) */}
-          <PeriodPicker
-            value={period}
-            onPeriodChange={handlePeriodChange}
-            testId="journal-period-picker"
-          />
-
-          {/* Settlement status filter (colored toggle pills) */}
-          <PillFilter
-            value={settlementStatus}
-            onChange={handleSettlementStatusChange}
-            options={settlementStatusOptions}
-            testId="journal-settlement-status-filter"
-          />
-        </div>
+          filters={[
+            periodFilterDef(t, periodFilter),
+            {
+              id: 'status',
+              label: t('common.status'),
+              value: settlementStatus,
+              defaultValue: 'all',
+              options: settlementStatusOptions,
+              onChange: (v) => handleSettlementStatusChange(v as JournalFilters['settlementStatus']),
+            },
+          ]}
+          isFiltered={isFiltered}
+          onReset={resetFilters}
+          resultCount={t('journal.resultCount', { count: totalItems })}
+        />
 
         {/* Loading state */}
         {loading ? (

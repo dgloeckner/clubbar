@@ -157,14 +157,13 @@ test.describe('Journal & Settlements', () => {
     // ── Period picker ─────────────────────────────────────────────────
     await journalPage.navigate() // reset all filters
     await journalPage.waitForPageLoad()
-    await journalPage.expectPeriodButtonActive('3m')
+    await journalPage.expectPeriodSelected('3m')
 
     await journalPage.selectPeriod('1m')
-    await journalPage.expectPeriodButtonActive('1m')
-    await journalPage.expectPeriodButtonInactive('3m')
+    await journalPage.expectPeriodSelected('1m')
 
     await journalPage.selectPeriod('all')
-    await journalPage.expectPeriodButtonActive('all')
+    await journalPage.expectPeriodSelected('all')
     expect(await journalPage.getTransactionCount()).toBeGreaterThan(0)
 
     // ── Settlement status filter + settlement date column ─────────────
@@ -943,7 +942,7 @@ test.describe('Journal & Settlements', () => {
     expect(await journalPage.getPaginationInfo()).toContain('11-12')
     expect(await journalPage.getTransactionCount()).toBe(2)
     // The filter the page started with is untouched by paging.
-    await journalPage.expectPeriodButtonActive('3m')
+    await journalPage.expectPeriodSelected('3m')
 
     // ── Picking a period DOES reset to page 1 ─────────────────────────
     // The reset itself is wanted — a new filter has a different page 1. What
@@ -952,7 +951,7 @@ test.describe('Journal & Settlements', () => {
     await journalPage.waitForTableToLoad()
     await journalPage.expectActivePage(1)
     await expect.poll(() => journalPage.getTransactionCount(), { timeout: 10000 }).toBe(10)
-    await journalPage.expectPeriodButtonActive('1m')
+    await journalPage.expectPeriodSelected('1m')
   })
 
   test('settlements: paging past page 1 sticks (#89)', async ({
@@ -1000,7 +999,7 @@ test.describe('Journal & Settlements', () => {
     // first one relabelled.
     expect(await settlementsPage.getPaginationInfo()).toContain('11-')
     expect(await settlementsPage.getSettlementRowCount()).toBeGreaterThan(0)
-    await settlementsPage.expectPeriodButtonActive('3m')
+    await settlementsPage.expectPeriodSelected('3m')
   })
 
   test('journal: a member with no SEPA mandate can still be stornoed from the UI', async ({

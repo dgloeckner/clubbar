@@ -20,7 +20,7 @@
  * Settlement details view was removed - no additional value beyond list view.
  */
 
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import axios from 'axios'
@@ -37,8 +37,10 @@ import { StepUpConfirmDialog, type StepUpCredentials } from '../components/modal
 import { PrivateKeyInput } from '../components/modals/PrivateKeyInput'
 import { getProfile } from '../auth/session'
 import { useFormatters } from '../hooks/useFormatters'
-import { PeriodPicker } from '../components/forms/PeriodPicker'
-import { PillFilter, type PillFilterOption } from '../components/forms/PillFilter'
+import { FilterBar } from '../components/tables/FilterBar'
+import { MobileFilterRow } from '../components/tables/MobileFilterRow'
+import { MobilePeriodFilter } from '../components/tables/MobilePeriodFilter'
+import { periodFilterDef, type PeriodFilterState } from '../components/tables/periodFilter'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { PillActionButton } from '../components/common/PillActionButton'
 import { PageActionButton } from '../components/common/PageActionButton'
@@ -47,9 +49,9 @@ import { BankIcon, PlusIcon } from '../components/icons'
 import { useListQuery } from '../hooks/useListQuery'
 import { useApiError } from '../hooks/useApiError'
 import { downloadBlob, downloadFile } from '../api/client'
-import { DEFAULT_PERIOD, getPeriodRange, type PeriodKey } from '../utils/periods'
+import { DEFAULT_PERIOD, getPeriodRange, type PeriodChoice } from '../utils/periods'
 import { formatTransactionPeriod } from '../utils/settlementPeriod'
-import { awaitsBankConfirmation, canExportSepa, settlementStatusColor } from '../utils/settlementStatus'
+import { awaitsBankConfirmation, canExportSepa } from '../utils/settlementStatus'
 import { SettlementStatusBadge } from '../components/common/SettlementStatusBadge'
 import {
   tableWrapperStyles,
@@ -129,7 +131,7 @@ type SettlementSortKey = 'created_at' | 'created_by'
 type SettlementStatusFilterValue = 'all' | 'draft' | 'exported' | 'submitted' | 'reversed' | 'cancelled'
 
 interface SettlementFilters {
-  period: PeriodKey
+  period: PeriodChoice
   dateFrom: string | undefined
   dateTo: string | undefined
   status: SettlementStatusFilterValue
@@ -153,7 +155,7 @@ export function SettlementsPage() {
   const breakpoint = useBreakpoint()
   // Pagination, filters and sorting share the list-query state (#121). The
   // initial range is derived from the default preset here rather than announced
-  // by the PeriodPicker from an effect — that effect re-fired on every render
+  // by the period control from an effect — that effect re-fired on every render
   // and reset the page, so paging was impossible (#89).
   const list = useListQuery<SettlementListItemExtended, SettlementFilters, SettlementSortKey>({
     pageSizeStorageKey: 'settlements',
@@ -254,13 +256,13 @@ export function SettlementsPage() {
     statusFilter !== 'all' ? 1 : 0,
   ].reduce((a, b) => a + b, 0)
 
-  const statusOptions: ReadonlyArray<PillFilterOption<SettlementStatusFilterValue>> = [
-    { value: 'all', label: t('common.all'), color: theme.colors.semantic.neutral },
-    { value: 'draft', label: t('settlements.statusLabels.draft'), color: settlementStatusColor('draft') },
-    { value: 'exported', label: t('settlements.statusLabels.exported'), color: settlementStatusColor('exported') },
-    { value: 'submitted', label: t('settlements.statusLabels.submitted'), color: settlementStatusColor('submitted') },
-    { value: 'reversed', label: t('settlements.reversed'), color: settlementStatusColor('partly_reversed') },
-    { value: 'cancelled', label: t('settlements.statusLabels.cancelled'), color: settlementStatusColor('cancelled') },
+  const statusOptions: Array<{ value: SettlementStatusFilterValue; label: string }> = [
+    { value: 'all', label: t('common.all') },
+    { value: 'draft', label: t('settlements.statusLabels.draft') },
+    { value: 'exported', label: t('settlements.statusLabels.exported') },
+    { value: 'submitted', label: t('settlements.statusLabels.submitted') },
+    { value: 'reversed', label: t('settlements.reversed') },
+    { value: 'cancelled', label: t('settlements.statusLabels.cancelled') },
   ]
 
   const mobileSortOptions = [
@@ -270,15 +272,20 @@ export function SettlementsPage() {
 
   const mobileSortValue = list.sortValue
 
-  // Handle period change from PeriodPicker. Memoized so the picker sees a
-  // stable handler identity across renders (#89).
-  const setFilters = list.setFilters
-  const handlePeriodChange = useCallback(
-    (from: string | undefined, to: string | undefined, periodKey: PeriodKey) => {
-      setFilters({ period: periodKey, dateFrom: from, dateTo: to })
-    },
-    [setFilters]
-  )
+  // The date range is one filter with three fields (#1102): the span, and the
+  // two dates it stands for — or, for "Eigener Zeitraum", the dates typed.
+  // Applied from a click or a keystroke, never from an effect (#89).
+  const periodFilter: PeriodFilterState = {
+    period,
+    defaultPeriod: DEFAULT_PERIOD,
+    dateFrom: list.filters.dateFrom,
+    dateTo: list.filters.dateTo,
+    apply: list.setFilters,
+  }
+
+  const isFiltered = period !== DEFAULT_PERIOD || statusFilter !== 'all'
+  const resetFilters = () =>
+    list.setFilters({ period: DEFAULT_PERIOD, ...getPeriodRange(DEFAULT_PERIOD), status: 'all' })
 
   // Whether the signed-in admin has 2FA enrolled, which decides whether the
   // export dialog asks for a TOTP code alongside the password. Fetched once.
@@ -705,16 +712,13 @@ export function SettlementsPage() {
               showFilters={showMobileFilters}
               filterContent={
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <PeriodPicker
-                    value={period}
-                    onPeriodChange={handlePeriodChange}
-                    testId="settlements-period-picker"
-                  />
-                  <PillFilter
-                    value={statusFilter}
-                    onChange={(newStatus) => list.setFilter('status', newStatus)}
+                  <MobilePeriodFilter state={periodFilter} testId="settlements-mobile-filter-period" />
+                  <MobileFilterRow
+                    label={t('common.status')}
                     options={statusOptions}
-                    testId="settlements-status-filter"
+                    value={statusFilter}
+                    onChange={(v) => list.setFilter('status', v as SettlementStatusFilterValue)}
+                    testId="settlements-mobile-filter-status"
                   />
                 </div>
               }
@@ -954,46 +958,24 @@ export function SettlementsPage() {
           </>
         ) : (
           <>
-          {/* Desktop Toolbar */}
-          <div
-            data-testid="settlements-toolbar"
-            style={{
-              padding: tableSpacing.cellPadding,
-              borderBottom: `1px solid ${tableColors.rowActiveBorder}`,
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: tableSpacing.actionButtonGap,
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            {/* Left: Count summary */}
-            <div
-              data-testid="settlements-count-summary"
-              style={{
-                fontSize: 14,
-                color: tableColors.cellSecondaryText,
-              }}
-            >
-              {t('settlements.countFound', { count: totalItems })}
-            </div>
-
-            {/* Right: Period picker + Status filter */}
-            <div style={{ display: 'flex', gap: tableSpacing.actionButtonGap, alignItems: 'center' }}>
-              <PeriodPicker
-                value={period}
-                onPeriodChange={handlePeriodChange}
-                testId="settlements-period-picker"
-              />
-
-              <PillFilter
-                value={statusFilter}
-                onChange={(newStatus) => list.setFilter('status', newStatus)}
-                options={statusOptions}
-                testId="settlements-status-filter"
-              />
-            </div>
-          </div>
+          {/* One filter bar (#1102). Settlements have no search. */}
+          <FilterBar
+            testId="settlements-filter"
+            filters={[
+              periodFilterDef(t, periodFilter),
+              {
+                id: 'status',
+                label: t('common.status'),
+                value: statusFilter,
+                defaultValue: 'all',
+                options: statusOptions,
+                onChange: (v) => list.setFilter('status', v as SettlementStatusFilterValue),
+              },
+            ]}
+            isFiltered={isFiltered}
+            onReset={resetFilters}
+            resultCount={t('settlements.resultCount', { count: totalItems })}
+          />
 
           {/* Loading state */}
           {loading ? (
