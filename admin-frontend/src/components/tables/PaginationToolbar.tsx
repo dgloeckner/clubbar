@@ -1,7 +1,13 @@
 /**
  * Pagination Toolbar Component
- * Combines pagination controls and page size selector
- * Based on prototypes/Pagination.jsx "KOMBINIERTE TOOLBAR"
+ * Combines pagination controls and page size selector.
+ *
+ * Since #1100 the bar is pinned to the bottom edge of the list area from 769px
+ * up (`position: sticky` inside the scrolling page): range and page size on the
+ * left, page numbers with one arrow each on the right. There are no first/last
+ * double arrows — page 1 and the last page are always among the numbers. On a
+ * phone it stays at the end of the list, unpinned: "Seite 1 von 3", two arrows
+ * and the page size.
  *
  * Props:
  * - currentPage: Current page number (1-indexed)
@@ -20,6 +26,8 @@
 import { useTranslation } from 'react-i18next'
 import { theme } from '../../styles/design-system'
 import { tableColors } from '../../styles/tableTokens'
+import { PAGE_SIZE_OPTIONS, pageSizeChoices } from '../../utils/pagination'
+import { useShellMode } from '../layout/shellMode'
 
 interface PaginationToolbarProps {
   currentPage: number
@@ -52,30 +60,12 @@ function ChevronRightIcon() {
   )
 }
 
-function ChevronsLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="11 17 6 12 11 7" />
-      <polyline points="18 17 13 12 18 7" />
-    </svg>
-  )
-}
-
-function ChevronsRightIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="13 17 18 12 13 7" />
-      <polyline points="6 17 11 12 6 7" />
-    </svg>
-  )
-}
-
 export function PaginationToolbar({
   currentPage,
   totalPages,
   totalItems,
   pageSize,
-  pageSizeOptions = [10, 25, 50, 100],
+  pageSizeOptions = [...PAGE_SIZE_OPTIONS],
   onPageChange,
   onPageSizeChange,
   variant = 'default',
@@ -84,12 +74,15 @@ export function PaginationToolbar({
   testId = 'pagination',
 }: PaginationToolbarProps) {
   const { t } = useTranslation()
+  const phone = useShellMode() === 'phone'
+  // A phone gets the short form whatever the page asked for.
+  const layout = phone ? 'minimal' : variant
   const startItem = (currentPage - 1) * pageSize + 1
   const endItem = Math.min(currentPage * pageSize, totalItems)
 
   const getPageNumbers = () => {
     const pages: (number | string)[] = []
-    const maxVisible = variant === 'compact' ? 3 : 5
+    const maxVisible = layout === 'compact' ? 3 : 5
     let start = Math.max(1, currentPage - Math.floor(maxVisible / 2))
     const end = Math.min(totalPages, start + maxVisible - 1)
     if (end - start + 1 < maxVisible) start = Math.max(1, end - maxVisible + 1)
@@ -110,9 +103,9 @@ export function PaginationToolbar({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 36,
-    height: 36,
-    padding: '0 12px',
+    minWidth: 32,
+    height: 32,
+    padding: '0 10px',
     border: `1px solid ${theme.colors.border.input}`,
     borderRadius: 8,
     fontSize: 14,
@@ -156,9 +149,10 @@ export function PaginationToolbar({
       onClick={onClick}
       disabled={disabled}
       title={title}
+      aria-label={title}
       style={{
         ...btnBase,
-        minWidth: 36,
+        minWidth: 32,
         padding: 0,
         color: disabled ? theme.colors.text.muted : tableColors.cellText,
         opacity: disabled ? 0.5 : 1,
@@ -172,18 +166,32 @@ export function PaginationToolbar({
   return (
     <div
       data-testid={`${testId}-toolbar`}
+      data-pinned={phone ? undefined : 'true'}
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: 16,
-        padding: '16px 0',
+        ...(phone
+          ? { padding: '16px 0' }
+          : {
+              // Pinned to the bottom of the scrolling page (#1100): the bar is
+              // where the eye ends a screenful, not 1500px further down.
+              position: 'sticky' as const,
+              bottom: 0,
+              zIndex: 3,
+              minHeight: 48,
+              padding: '8px 0',
+              marginTop: 8,
+              background: theme.colors.bg.primary,
+              borderTop: `1px solid ${theme.colors.border.light}`,
+            }),
       }}
     >
       {/* Left: Info & Page size */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        {showInfo && (
+        {showInfo && !phone && (
           <span data-testid={`${testId}-info`} style={{ color: tableColors.headerText, fontSize: 14 }}>
             {t('common.showing')} <strong style={{ color: tableColors.cellText }}>{startItem}-{endItem}</strong> {t('common.of')}{' '}
             <strong style={{ color: tableColors.cellText }}>{totalItems}</strong>
@@ -213,7 +221,7 @@ export function PaginationToolbar({
                 backgroundSize: '12px',
               }}
             >
-              {pageSizeOptions.map((size) => (
+              {pageSizeChoices(pageSizeOptions, pageSize).map((size) => (
                 <option key={size} value={size}>
                   {size}
                 </option>
@@ -228,16 +236,6 @@ export function PaginationToolbar({
           even after the outer row has already dropped this cluster to its
           own line. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-        {variant !== 'minimal' && (
-          <NavButton
-            onClick={() => onPageChange(1)}
-            disabled={currentPage === 1}
-            title={t('pagination.firstPage')}
-            testIdSuffix="first"
-          >
-            <ChevronsLeftIcon />
-          </NavButton>
-        )}
         <NavButton
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
@@ -247,7 +245,7 @@ export function PaginationToolbar({
           <ChevronLeftIcon />
         </NavButton>
 
-        {variant !== 'minimal' &&
+        {layout !== 'minimal' &&
           getPageNumbers().map((page, idx) =>
             page === '...' ? (
               <span
@@ -262,7 +260,7 @@ export function PaginationToolbar({
             )
           )}
 
-        {variant === 'minimal' && (
+        {layout === 'minimal' && (
           <span data-testid={`${testId}-page-info`} style={{ padding: '0 12px', color: tableColors.cellText, fontSize: 14 }}>
             {t('common.page')} <strong>{currentPage}</strong> {t('common.of')} <strong>{totalPages}</strong>
           </span>
@@ -270,22 +268,12 @@ export function PaginationToolbar({
 
         <NavButton
           onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
+          disabled={currentPage >= totalPages}
           title={t('pagination.nextPage')}
           testIdSuffix="next"
         >
           <ChevronRightIcon />
         </NavButton>
-        {variant !== 'minimal' && (
-          <NavButton
-            onClick={() => onPageChange(totalPages)}
-            disabled={currentPage === totalPages}
-            title={t('pagination.lastPage')}
-            testIdSuffix="last"
-          >
-            <ChevronsRightIcon />
-          </NavButton>
-        )}
       </div>
     </div>
   )

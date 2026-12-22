@@ -76,6 +76,12 @@ test.describe('Role-aware navigation', () => {
     const nav = await layout.getVisibleNavTestIds()
 
     expect(nav).toEqual(['nav-products', 'nav-reports'])
+    // A sidebar heading with nothing permitted under it is not rendered (#1097):
+    // no "System" over an empty space.
+    expect(await layout.getVisibleNavGroupTestIds()).toEqual([
+      'sidebar-group-master-data',
+      'sidebar-group-cash',
+    ])
     await layout.expectNoInsufficientRoleScreen()
   })
 
@@ -137,6 +143,11 @@ test.describe('Role-aware navigation', () => {
       'nav-reports',
       'nav-settings',
       'nav-notifications',
+    ])
+    expect(await layout.getVisibleNavGroupTestIds()).toEqual([
+      'sidebar-group-master-data',
+      'sidebar-group-cash',
+      'sidebar-group-system',
     ])
 
     await page.goto('/audit-log')
@@ -337,6 +348,11 @@ test.describe('Role-aware navigation', () => {
       // The backups page (#693) — `admin`-only, like the audit log below it.
       'nav-backups',
       'nav-audit-log',
+    ])
+    expect(await layout.getVisibleNavGroupTestIds()).toEqual([
+      'sidebar-group-master-data',
+      'sidebar-group-cash',
+      'sidebar-group-system',
     ])
   })
 })

@@ -22,6 +22,7 @@
  */
 
 import { Page, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 import { ADULT_DATE_OF_BIRTH } from '../utils/transactions'
 
@@ -122,7 +123,7 @@ export class MembersPage extends BasePage {
   private readonly deleteButtons = () => this.page.locator('[data-testid^="members-table-action-delete-"]')
 
   // Filter controls
-  private readonly clearFiltersBtn = () => this.page.getByTestId('members-clear-filters')
+  private readonly clearFiltersBtn = () => this.page.getByTestId('members-filter-reset')
 
   // The form's status strip and its required-fields summary (#629, #830)
   private readonly statusStrip = () => this.page.getByTestId('members-form-status')
@@ -906,8 +907,11 @@ export class MembersPage extends BasePage {
     await expect(this.page.getByTestId(`members-table-cell-data-gap-${gap}-${memberId}`)).not.toBeVisible()
   }
 
+  /** A complete member's "Fehlt" cell is empty (#1101): no gap chip at all. */
   async expectMemberDataComplete(memberId: string) {
-    await expect(this.page.getByTestId(`members-table-cell-data-complete-${memberId}`)).toBeVisible()
+    const cell = this.page.getByTestId(`members-table-cell-data-${memberId}`)
+    await expect(cell).toBeVisible()
+    await expect(cell.locator('[data-testid^="members-table-cell-data-gap-"]')).toHaveCount(0)
   }
 
   // ── Form field markers and the status strip (#629, #830) ───────────────
@@ -1083,8 +1087,12 @@ export class MembersPage extends BasePage {
     await expect(this.dataQualityPanel()).toBeVisible()
   }
 
-  /** `incomplete` while any active member has a gap, else `complete`. */
+  /**
+   * `incomplete` while any active member has a gap; `complete` when the line is
+   * absent, which is how the roster says nothing is missing (#1101).
+   */
   async getDataQualityState(): Promise<string | null> {
+    if ((await this.dataQualityPanel().count()) === 0) return 'complete'
     return this.dataQualityPanel().getAttribute('data-state')
   }
 
@@ -1273,28 +1281,127 @@ export class MembersPage extends BasePage {
    * SORTING AND FILTERING CONTROLS
    */
 
+  /**
+   * What the list shows on arrival, in pixels (#1102): how many rows are fully
+   * visible above the pinned pagination bar, how far below the top of the
+   * page's own content the first row starts, and how tall the notice above the
+   * page is — the one part of that budget the members page does not own.
+   */
+  async measureListOnArrival(): Promise<{ fullRows: number; firstRowOffset: number; noticeHeight: number }> {
+    await expect(this.page.locator('[data-testid^="members-table-row-"]').first()).toBeVisible()
+    return this.page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-testid^="members-table-row-"]')]
+      const bar = document.querySelector('[data-testid="members-pagination-toolbar"][data-pinned]')
+      const limit = bar ? bar.getBoundingClientRect().top : window.innerHeight
+      const pageTop = document.querySelector('[data-testid="members-page"]')!.getBoundingClientRect().top
+      const notice = document.querySelector('[data-testid="scheduler-banner"]')
+      return {
+        fullRows: rows.filter((row) => {
+          const box = row.getBoundingClientRect()
+          return box.top >= 0 && box.bottom <= limit
+        }).length,
+        firstRowOffset: rows[0].getBoundingClientRect().top - pageTop,
+        noticeHeight: notice ? notice.getBoundingClientRect().height : 0,
+      }
+    })
+  }
+
+  /**
+   * What a phone shows on arrival (#1103): how many member cards are fully
+   * visible between the header and the tab bar, how far below the top of the
+   * page's own content the first card starts, the tallest of the first three
+   * cards, the notice's height, and the smallest touch target inside a card.
+   */
+  async measureCardsOnArrival(): Promise<{
+    fullCards: number
+    firstCardOffset: number
+    tallestCard: number
+    noticeHeight: number
+    smallestTarget: number
+  }> {
+    await expect(this.page.locator('[data-testid^="member-card-"]').first()).toBeVisible()
+    return this.page.evaluate(() => {
+      const cards = [...document.querySelectorAll('[data-testid="members-mobile-cards"] > [data-testid^="member-card-"]')]
+      const limit = document.querySelector('[data-testid="bottom-tab-bar"]')!.getBoundingClientRect().top
+      const pageTop = document.querySelector('[data-testid="members-page"]')!.getBoundingClientRect().top
+      const notice = document.querySelector('[data-testid="scheduler-banner"]')
+      const targets = cards.flatMap((card) => [...card.querySelectorAll('button, a')])
+      return {
+        fullCards: cards.filter((card) => {
+          const box = card.getBoundingClientRect()
+          return box.top >= 0 && box.bottom <= limit
+        }).length,
+        firstCardOffset: cards[0].getBoundingClientRect().top - pageTop,
+        tallestCard: Math.max(...cards.slice(0, 3).map((card) => card.getBoundingClientRect().height)),
+        noticeHeight: notice ? notice.getBoundingClientRect().height : 0,
+        smallestTarget: Math.min(
+          ...targets.flatMap((target) => {
+            const box = target.getBoundingClientRect()
+            return [box.width, box.height]
+          })
+        ),
+      }
+    })
+  }
+
+  /** The phone's two stat tiles, by test id, left to right. */
+  async getStatTileTestIds(): Promise<string[]> {
+    await expect(this.page.getByTestId('members-stats-grid')).toBeVisible()
+    return this.page
+      .locator('[data-testid="members-stats-grid"] > [data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** Whether the two tiles sit side by side (same top edge). */
+  async statTilesShareARow(): Promise<boolean> {
+    const tops = await this.page
+      .locator('[data-testid="members-stats-grid"] > [data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
+    return tops.length === 2 && tops[0] === tops[1]
+  }
+
+  /** The phone's list has rendered: cards, or the empty state. */
+  async expectPhoneListVisible() {
+    await expect(
+      this.page.locator('[data-testid="members-mobile-cards"], [data-testid="members-empty-state"]').first()
+    ).toBeVisible({ timeout: 15000 })
+  }
+
+  async expectCardVisible(memberId: string) {
+    await expect(this.page.getByTestId(`member-card-${memberId}`)).toBeVisible()
+  }
+
+  /** Open a member's edit form from its phone card. */
+  async openEditFromCard(memberId: string) {
+    await this.page.getByTestId(`member-edit-${memberId}`).click()
+    await expect(this.formModal()).toBeVisible()
+  }
+
+  /** Start anonymising a member from its phone card. */
+  async openAnonymizeFromCard(memberId: string) {
+    await this.page.getByTestId(`member-anonymize-${memberId}`).click()
+  }
+
+  /** Whether the phone's pagination is pinned to the screen (it must not be). */
+  async isPaginationPinned(): Promise<boolean> {
+    const bar = this.page.getByTestId('members-pagination-toolbar')
+    await bar.scrollIntoViewIfNeeded()
+    return bar.evaluate((el) => getComputedStyle(el).position === 'sticky' || getComputedStyle(el).position === 'fixed')
+  }
+
+  /** The shared filter bar (#1102); see FilterBarControl for its test ids. */
+  private readonly filterBar = new FilterBarControl(this.page, 'members-filter')
+
+  private async pickFilter(filterId: string, value: string) {
+    await this.filterBar.pick(filterId, value, (resp) => resp.url().includes('/api/admin/members'))
+  }
+
   async setSepaFilter(filterOption: 'all' | 'valid' | 'missing') {
-    const btn = this.page.getByTestId(`filter-sepa-${filterOption}`)
-    await expect(btn).toBeVisible()
-    await btn.click()
-    await this.page.waitForResponse((resp) => resp.url().includes('/api/admin/members') && resp.status() === 200)
+    await this.pickFilter('sepa', filterOption === 'missing' ? 'invalid' : filterOption)
   }
 
   async setStatusFilter(filterOption: 'all' | 'active' | 'inactive') {
-    // Click the corresponding filter button directly
-    const btn = this.page.getByTestId(`members-filter-status-${filterOption}`)
-    await expect(btn).toBeVisible()
-
-    // Check if already selected (aria-pressed="true") — skip click and API wait if so
-    const pressedAttr = await btn.getAttribute('aria-pressed')
-    if (pressedAttr === 'true') {
-      return // Already selected, no state change, no API call
-    }
-
-    await btn.click()
-
-    // Wait for API response
-    await this.page.waitForResponse((resp) => resp.url().includes('/api/admin/members') && resp.status() === 200)
+    await this.pickFilter('status', filterOption)
   }
 
   async setSortBy(sortValue: string) {
@@ -1313,17 +1420,7 @@ export class MembersPage extends BasePage {
   }
 
   async getStatusFilterValue(): Promise<'all' | 'active' | 'inactive'> {
-    // Check which button has aria-pressed="true"
-    const activeBtn = this.page.getByTestId('members-filter-status-active')
-    const inactiveBtn = this.page.getByTestId('members-filter-status-inactive')
-
-    const activePressedAttr = await activeBtn.getAttribute('aria-pressed')
-    if (activePressedAttr === 'true') return 'active'
-
-    const inactivePressedAttr = await inactiveBtn.getAttribute('aria-pressed')
-    if (inactivePressedAttr === 'true') return 'inactive'
-
-    return 'all'
+    return (await this.page.getByTestId('members-filter-status').getAttribute('data-value')) as 'all' | 'active' | 'inactive'
   }
 
   /**
@@ -1469,12 +1566,7 @@ export class MembersPage extends BasePage {
    */
 
   async setCardFilter(option: 'all' | 'with' | 'without') {
-    const btn = this.page.getByTestId(`filter-card-${option}`)
-    await expect(btn).toBeVisible()
-    await btn.click()
-    await this.page.waitForResponse(
-      (resp) => resp.url().includes('/api/admin/members') && resp.status() === 200
-    )
+    await this.pickFilter('card', option)
   }
 
   /**

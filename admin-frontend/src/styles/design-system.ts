@@ -181,6 +181,8 @@ export const theme = {
     // Dropdown/popover shadow — reimplemented identically (with drifted
     // comma spacing) at every open-state dropdown call site (#289).
     dropdown: '0 10px 40px rgba(0, 0, 0, 0.4)',
+    // A sheet rising from the bottom of a phone (#1103): the shadow falls upwards.
+    sheet: '0 -4px 20px rgba(0, 0, 0, 0.4)',
   },
 
   transitions: {
@@ -256,6 +258,10 @@ export const theme = {
   // migrated off raw rgba() literals (#289).
   overlay: {
     backdrop: withAlpha('#000000', 0.5),
+    // The dimmed page behind the sidebar drawer (#1097) and the phone's
+    // "Mehr" sheet (#1103): the page stays readable enough to know where
+    // a tap outside lands.
+    scrim: withAlpha('#030810', 0.62),
   },
 
   // Mobile card container: the subtle white tint used as background + border
@@ -297,10 +303,10 @@ export const theme = {
     // ListLoadingOverlay's spinner border. Reimplemented identically at
     // every call site (#289).
     profileActive: withAlpha('#3b82f6', 0.25),
-    // The header nav's hover background: the secondary text colour at a tenth,
+    // The sidebar entries' hover background: the secondary text colour at a tenth,
     // so hovering an inactive entry reads as neutral rather than as a second
     // kind of "active" beside the blue tints above. Was the last raw `rgba()`
-    // literal in the layout (#289, moved to DesktopNav in #742).
+    // literal in the layout (#289; the sidebar since #1097).
     neutralHover: withAlpha('#94a3b8', 0.1),
   },
 

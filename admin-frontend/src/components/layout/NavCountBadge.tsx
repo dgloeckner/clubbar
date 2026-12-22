@@ -4,7 +4,7 @@ import { theme } from '../../styles/design-system'
  * A count worn by a nav icon (#782).
  *
  * It wraps the icon rather than sitting beside the label, and that is the whole
- * reason it works here: `DesktopNav` decides what fits by measuring an
+ * reason it works here: the old header nav decided what fits by measuring an
  * off-screen copy of each entry, so anything rendered *outside* the entry's own
  * nodes would change the real width without changing the measured one — and the
  * last section in the row would fall off the end for a reason nothing explains

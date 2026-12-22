@@ -13,13 +13,15 @@
  * the status filter to `active`: a number and a list that disagree would teach
  * an admin to distrust both.
  *
- * When nothing is missing it collapses to one green line. A panel that is only
- * ever a warning gets ignored; one that can say "all clear" is worth reading.
+ * Since #1101 it is **one line**: how many members lack something, then one
+ * quick filter per gap ("22 ohne Karte"). The consequence of each gap moved to
+ * the quick filter's tooltip. When nothing is missing the line is absent — the
+ * "Fehlt" column is empty for everyone, which says the same thing.
  */
 
 import { useTranslation } from 'react-i18next'
 import { theme } from '../../styles/design-system'
-import { MEMBER_GAPS, type MemberGapFilters } from '../../utils/memberCompleteness'
+import { MEMBER_GAPS, type MemberGap, type MemberGapFilters } from '../../utils/memberCompleteness'
 import type { MemberDataCompleteness } from '../../api/generated/model'
 
 export interface MemberDataQualityPanelProps {
@@ -28,6 +30,8 @@ export interface MemberDataQualityPanelProps {
   onShowGap: (filters: MemberGapFilters) => void
   /** Applies `data_status=incomplete`: every member with any gap at all. */
   onShowAllIncomplete: () => void
+  /** Which quick filter the list is currently set to, if any (shown pressed). */
+  activeGap?: MemberGap | 'all' | null
   isMobile: boolean
 }
 
@@ -35,37 +39,16 @@ export function MemberDataQualityPanel({
   completeness,
   onShowGap,
   onShowAllIncomplete,
+  activeGap = null,
   isMobile,
 }: MemberDataQualityPanelProps) {
   const { t } = useTranslation()
 
-  // Nothing to say yet. Deliberately not a skeleton: the panel is a summary,
-  // and a placeholder that reserves space for a warning that may never come
-  // is its own kind of noise.
+  // Nothing to say yet, or nothing to say at all.
   if (!completeness) return null
-
   const incomplete = completeness.incomplete ?? 0
   const total = completeness.total ?? 0
-
-  if (incomplete === 0) {
-    return (
-      <div
-        data-testid="members-data-quality"
-        data-state="complete"
-        style={{
-          ...panelStyle,
-          background: theme.badges.success.bg,
-          border: `1px solid ${theme.badges.success.border}`,
-          color: theme.badges.success.text,
-        }}
-      >
-        <span aria-hidden="true">✓</span>
-        <span data-testid="members-data-quality-headline">
-          {t('members.completeness.allComplete', { count: total })}
-        </span>
-      </div>
-    )
-  }
+  if (incomplete === 0) return null
 
   const rows = MEMBER_GAPS.map((definition) => ({
     ...definition,
@@ -77,90 +60,81 @@ export function MemberDataQualityPanel({
       data-testid="members-data-quality"
       data-state="incomplete"
       style={{
-        ...panelStyle,
-        flexDirection: 'column',
-        alignItems: 'stretch',
-        gap: theme.spacing.md,
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: isMobile ? '6px 8px' : '6px 10px',
+        minHeight: 36,
+        padding: '5px 12px',
+        marginBottom: theme.spacing.sm,
+        borderRadius: theme.borderRadius.md,
         background: theme.badges.warning.bg,
         border: `1px solid ${theme.badges.warning.border}`,
+        color: theme.badges.warning.text,
+        fontSize: '13px',
       }}
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.md }}>
-        <span aria-hidden="true" style={{ color: theme.badges.warning.text }}>⚠</span>
-        <strong data-testid="members-data-quality-headline" style={{ color: theme.badges.warning.text }}>
-          {t('members.completeness.headline', { count: incomplete, total })}
-        </strong>
-        <button
-          type="button"
-          data-testid="members-data-quality-show-all"
-          onClick={onShowAllIncomplete}
-          style={linkButtonStyle}
-        >
-          {t('members.completeness.showAll')}
-        </button>
-      </div>
-
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: theme.spacing.sm }}>
-        {rows.map((row) => (
-          <li
+      <span aria-hidden="true">⚠</span>
+      <span data-testid="members-data-quality-headline" title={t('members.completeness.headline', { count: incomplete, total })}>
+        {/* A phone has room for "Es fehlt:" and the chips on one line (#1103);
+            the full sentence is the title. */}
+        {isMobile ? t('members.completeness.lineHeadlineShort') : t('members.completeness.lineHeadline', { count: incomplete })}
+      </span>
+      {rows.map((row) => {
+        const pressed = activeGap === row.gap
+        return (
+          <button
             key={row.gap}
-            data-testid={`members-data-quality-row-${row.gap}`}
-            style={{
-              display: 'grid',
-              // On a phone the consequence wraps under the name rather than
-              // being squeezed into a column two words wide.
-              gridTemplateColumns: isMobile ? 'auto 1fr' : '2.5rem 12rem 1fr auto',
-              alignItems: 'baseline',
-              gap: `${theme.spacing.xs} ${theme.spacing.md}`,
-              fontSize: theme.typography.fontSize.sm,
-            }}
+            type="button"
+            data-testid={`members-data-quality-show-${row.gap}`}
+            aria-pressed={pressed}
+            title={t(row.consequenceKey)}
+            onClick={() => onShowGap(row.filters)}
+            style={chipStyle(pressed)}
           >
-            <span
-              data-testid={`members-data-quality-count-${row.gap}`}
-              style={{
-                color: theme.colors.semantic.warningLight,
-                fontWeight: theme.typography.fontWeight.bold,
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
+            <b data-testid={`members-data-quality-count-${row.gap}`} style={{ fontFamily: theme.typography.fontFamily.mono }}>
               {row.count}
-            </span>
-            <span style={{ color: theme.colors.text.primary }}>{t(row.labelKey)}</span>
-            <span style={{ color: theme.colors.text.secondary, gridColumn: isMobile ? '2' : 'auto' }}>
-              {t(row.consequenceKey)}
-            </span>
-            <button
-              type="button"
-              data-testid={`members-data-quality-show-${row.gap}`}
-              onClick={() => onShowGap(row.filters)}
-              style={{ ...linkButtonStyle, gridColumn: isMobile ? '2' : 'auto', justifySelf: 'start' }}
-            >
-              {t('members.completeness.show')}
-            </button>
-          </li>
-        ))}
-      </ul>
+            </b>
+            {t(isMobile ? row.labelKey : QUICK_FILTER_LABEL[row.gap])}
+          </button>
+        )
+      })}
+      <button
+        type="button"
+        data-testid="members-data-quality-show-all"
+        aria-pressed={activeGap === 'all'}
+        onClick={onShowAllIncomplete}
+        style={{ ...chipStyle(activeGap === 'all'), borderStyle: 'dashed' }}
+      >
+        {isMobile ? t('common.all') : t('members.completeness.showAll')}
+      </button>
     </div>
   )
 }
 
-const panelStyle = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: theme.spacing.md,
-  padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-  marginBottom: theme.spacing.lg,
-  borderRadius: theme.borderRadius.md,
-  fontSize: theme.typography.fontSize.sm,
-} as const
+/** "ohne Karte" — the gap as a filter, not as a column label. */
+const QUICK_FILTER_LABEL: Record<MemberGap, string> = {
+  card_uid: 'members.completeness.quickCardUid',
+  sepa: 'members.completeness.quickSepa',
+  email: 'members.completeness.quickEmail',
+  date_of_birth: 'members.completeness.quickDateOfBirth',
+}
 
-const linkButtonStyle = {
-  background: 'none',
-  border: 'none',
-  padding: 0,
-  color: theme.colors.semantic.primary,
-  cursor: 'pointer',
-  font: 'inherit',
-  textDecoration: 'underline',
-  whiteSpace: 'nowrap',
-} as const
+function chipStyle(pressed: boolean) {
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    height: 24,
+    padding: '0 10px',
+    borderRadius: theme.borderRadius.full,
+    border: `1px solid ${theme.badges.warning.border}`,
+    background: pressed ? 'rgba(249, 115, 22, 0.25)' : 'transparent',
+    color: theme.colors.semantic.warningLight,
+    font: 'inherit',
+    fontSize: '12.5px',
+    fontWeight: 500,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap' as const,
+  }
+}

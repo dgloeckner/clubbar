@@ -174,15 +174,14 @@ test.describe('Admin Panel Walkthrough', () => {
     await capture('Transaction Journal');
 
     // Filter for open (unsettled) transactions
-    const openFilter = page.getByTestId('journal-settlement-status-filter-open');
-    await openFilter.click();
+    await page.getByTestId('journal-filter-status').click();
+    await page.getByTestId('journal-filter-status-option-open').click();
     await page.waitForResponse(resp => resp.url().includes('/api/') && resp.status() === 200);
     await page.waitForTimeout(300);
     await capture('Filter: Open Transactions');
 
     // Reset settlement filter
-    const allFilter = page.getByTestId('journal-settlement-status-filter-all');
-    await allFilter.click();
+    await page.getByTestId('journal-filter-status-clear').click();
     await page.waitForResponse(resp => resp.url().includes('/api/') && resp.status() === 200);
     await page.waitForTimeout(300);
 

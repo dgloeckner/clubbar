@@ -118,8 +118,8 @@ test.describe('#138: /profile is reachable on a laptop', () => {
 
     await mainLayoutPage.expectUserBadgeVisible()
 
-    // The name is dropped at this width to match the icon-only nav tabs, so the
-    // badge needs an explicit accessible name to stay more than a bare icon.
+    // Since #1097 the sidebar's foot shows the admin's name at every width from
+    // 769px, so the link's text is its accessible name.
     const badgeName = await mainLayoutPage.getUserBadgeAccessibleName()
     expect(badgeName).toBeTruthy()
 

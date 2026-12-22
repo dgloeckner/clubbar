@@ -6,6 +6,7 @@
  */
 
 import { Page, Locator, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 
 export class AuditLogPage extends BasePage {
@@ -53,6 +54,9 @@ export class AuditLogPage extends BasePage {
     await expect(this.page.getByTestId('audit-log-loading')).toBeVisible()
   }
 
+  /** The shared filter bar (#1102); see FilterBarControl for its test ids. */
+  private readonly filterBar = new FilterBarControl(this.page, 'audit-log-filter')
+
   /**
    * FILTER INTERACTIONS
    * All filter methods use waitForResponse instead of waitForTimeout
@@ -67,8 +71,10 @@ export class AuditLogPage extends BasePage {
         return false
       }
     })
-    await this.page.getByTestId('audit-log-filter-date-from').fill(date)
+    await this.filterBar.openCustomRange('period')
+    await this.filterBar.rangeField('period', 'from').fill(date)
     await responsePromise
+    await this.page.keyboard.press('Escape')
   }
 
   async setDateToFilter(date: string) {
@@ -80,8 +86,10 @@ export class AuditLogPage extends BasePage {
         return false
       }
     })
-    await this.page.getByTestId('audit-log-filter-date-to').fill(date)
+    await this.filterBar.openCustomRange('period')
+    await this.filterBar.rangeField('period', 'to').fill(date)
     await responsePromise
+    await this.page.keyboard.press('Escape')
   }
 
   async filterByAdmin(adminId: string) {
@@ -93,8 +101,7 @@ export class AuditLogPage extends BasePage {
         return false
       }
     })
-    const select = this.page.getByTestId('audit-log-filter-admin')
-    await select.selectOption(adminId)
+    await this.filterBar.pick('admin', adminId || 'all', (resp) => resp.url().includes('/api/admin/audit-log'))
     await responsePromise
   }
 
@@ -109,8 +116,7 @@ export class AuditLogPage extends BasePage {
         return false
       }
     })
-    const select = this.page.getByTestId('audit-log-filter-action')
-    await select.selectOption(action)
+    await this.filterBar.pick('action', action || 'all', (resp) => resp.url().includes('/api/admin/audit-log'))
     await responsePromise
     // Pattern 008: After the API response arrives, React processes it asynchronously.
     // Wait for the loading indicator to disappear — this confirms the component has
@@ -129,8 +135,7 @@ export class AuditLogPage extends BasePage {
         return false
       }
     })
-    const select = this.page.getByTestId('audit-log-filter-entity-type')
-    await select.selectOption(entityType)
+    await this.filterBar.pick('entity-type', entityType || 'all', (resp) => resp.url().includes('/api/admin/audit-log'))
     await responsePromise
     // Pattern 008: After the API response arrives, React processes it asynchronously.
     // Wait for the loading indicator to disappear — this confirms the component has
@@ -185,7 +190,7 @@ export class AuditLogPage extends BasePage {
    */
 
   async getResultsCount(): Promise<string> {
-    const text = await this.page.getByTestId('audit-log-results-count').textContent()
+    const text = await this.filterBar.count().textContent()
     return text || '0'
   }
 

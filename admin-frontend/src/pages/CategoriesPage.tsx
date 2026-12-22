@@ -27,10 +27,10 @@ import { getLocalizedName, hasAnyName } from '../utils/i18n-helpers'
 import { EditIcon, TrashIcon, PlusIcon } from '../components/icons'
 import { IconSelect } from '../components/forms/IconSelect'
 import { LanguageTabsInput } from '../components/forms/LanguageTabsInput'
-import { PillFilter } from '../components/forms/PillFilter'
-import { activeStatusOptions } from '../components/forms/filterOptions'
+import { FilterBar } from '../components/tables/FilterBar'
 import { getCategoryIcon } from '../components/icons/IconRegistry'
 import { IconCell } from '../components/tables/IconCell'
+import { RowActionButton, RowActions } from '../components/tables/RowActionButton'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
@@ -76,7 +76,6 @@ interface CategoryFilters {
   language: string
 }
 
-const PAGE_SIZE = 20
 
 export function CategoriesPage() {
   const { t, i18n } = useTranslation()
@@ -100,10 +99,10 @@ export function CategoriesPage() {
   // run through the shared list-query state, so page resets, abort handling and
   // the post-delete page clamp behave exactly as on the server-paged pages.
   const list = useListQuery<CategoryRuntime, CategoryFilters, CategorySortKey>({
+    pageSizeStorageKey: 'categories',
     initialFilters: { status: 'all', language: i18n.language },
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: PAGE_SIZE,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, filters, signal }) => {
       const response = await getProducts().listCategories({ signal })
       const all = (response.data ?? []) as CategoryRuntime[]
@@ -467,42 +466,36 @@ export function CategoriesPage() {
             totalItems={totalItems}
             pageSize={list.pageSize}
             onPageChange={list.setPage}
-            onPageSizeChange={() => {}}
+            onPageSizeChange={list.setPageSize}
             variant="default"
-            showPageSize={false}
+            showPageSize={true}
             showInfo={true}
             testId="categories-pagination"
           />
         </>
       ) : (
         <>
-          {/* Desktop: Search/Filter toolbar */}
-          <div
-            style={{
-              display: 'flex',
-              gap: theme.spacing.md,
-              padding: `${theme.spacing.md} ${theme.spacing.lg}`,
-              borderBottom: `1px solid ${tableColors.rowActiveBorder}`,
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            {/* LEFT: Count summary */}
-            <span data-testid="categories-count-summary" style={{ color: theme.colors.text.secondary, fontSize: '14px', whiteSpace: 'nowrap' }}>
-              {t('categories.countFound', { count: totalItems })}
-            </span>
-
-            {/* RIGHT: Filter + Create button */}
-            <div style={{ display: 'flex', gap: theme.spacing.md, alignItems: 'center' }}>
-              <PillFilter
-                value={filterStatus}
-                onChange={(status) => list.setFilter('status', status)}
-                options={activeStatusOptions(t)}
-                variant="solid"
-                testId="categories-filter-status"
-              />
-            </div>
-          </div>
+          {/* One filter bar (#1102). Categories have no search. */}
+          <FilterBar
+            testId="categories-filter"
+            filters={[
+              {
+                id: 'status',
+                label: t('common.status'),
+                value: filterStatus,
+                defaultValue: 'all',
+                options: [
+                  { value: 'all', label: t('common.all') },
+                  { value: 'active', label: t('common.active') },
+                  { value: 'inactive', label: t('common.inactive') },
+                ],
+                onChange: (v) => list.setFilter('status', v as CategoryFilters['status']),
+              },
+            ]}
+            isFiltered={filterStatus !== 'all'}
+            onReset={() => list.setFilter('status', 'all')}
+            resultCount={t('categories.resultCount', { count: totalItems })}
+          />
 
           {/* Loading State */}
           {loading ? (
@@ -522,7 +515,7 @@ export function CategoriesPage() {
             </div>
           ) : (
             <>
-              <div data-testid="categories-table-wrapper" style={tableWrapperStyles}>
+              <div data-testid="categories-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
                 <table data-testid="categories-table" style={tableElementStyles}>
                 <thead>
                   <tr style={headerRowStyle}>
@@ -536,8 +529,8 @@ export function CategoriesPage() {
                         testId="categories-sort-name"
                       />
                     </th>
-                    <th style={headerCellBaseStyle}>{t('categories.productCount')}</th>
-                    <th style={{ ...headerCellBaseStyle, width: '200px', textAlign: 'center' }}>{t('common.actions')}</th>
+                    <th style={{ ...headerCellBaseStyle, textAlign: 'right' }}>{t('categories.productCount')}</th>
+                    <th style={{ ...headerCellBaseStyle, width: '88px', textAlign: 'right' }}>{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -573,55 +566,40 @@ export function CategoriesPage() {
                       />
 
                       {/* Products Count */}
-                      <td style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText }}>
+                      <td style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText, textAlign: 'right' }}>
                         <span data-testid={`categories-table-cell-product-count-${category.id}`}>
                           {category.product_count}
                         </span>
                       </td>
 
                       {/* Actions */}
-                      <td style={{ padding: tableSpacing.cellPadding, textAlign: 'center' }}>
-                        <button
-                          data-testid={`categories-table-action-edit-${category.id}`}
-                          onClick={() => openEditModal(category)}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: theme.colors.semantic.primary,
-                            cursor: 'pointer',
-                            padding: theme.spacing.sm,
-                          }}
-                          title={t('common.edit')}
-                          aria-label={t('categories.editCategoryNamed', {
-                            name: getLocalizedName(category.names as Record<string, string>, i18n.language),
-                          })}
-                        >
-                          <EditIcon size={18} />
-                        </button>
-                        <button
-                          data-testid={`categories-table-action-delete-${category.id}`}
-                          onClick={() => handleDelete(category)}
-                          disabled={category.product_count > 0}
-                          style={{
-                            background: 'transparent',
-                            border: 'none',
-                            color: category.product_count > 0 ? theme.colors.semantic.neutral : theme.colors.semantic.danger,
-                            cursor: category.product_count > 0 ? 'not-allowed' : 'pointer',
-                            padding: theme.spacing.sm,
-                            marginLeft: theme.spacing.md,
-                            opacity: category.product_count > 0 ? 0.5 : 1,
-                          }}
-                          title={
-                            category.product_count > 0
-                              ? t('categories.cannotDeleteWithProducts', { count: category.product_count })
-                              : t('common.delete')
-                          }
-                          aria-label={t('categories.deleteCategoryNamed', {
-                            name: getLocalizedName(category.names as Record<string, string>, i18n.language),
-                          })}
-                        >
-                          <TrashIcon size={18} />
-                        </button>
+                      <td style={{ padding: tableSpacing.cellPadding, textAlign: 'right' }}>
+                        <RowActions>
+                          <RowActionButton
+                            testId={`categories-table-action-edit-${category.id}`}
+                            onClick={() => openEditModal(category)}
+                            title={t('common.edit')}
+                            label={t('categories.editCategoryNamed', {
+                              name: getLocalizedName(category.names as Record<string, string>, i18n.language),
+                            })}
+                            icon={<EditIcon size={16} />}
+                          />
+                          <RowActionButton
+                            testId={`categories-table-action-delete-${category.id}`}
+                            onClick={() => handleDelete(category)}
+                            disabled={category.product_count > 0}
+                            tone="danger"
+                            title={
+                              category.product_count > 0
+                                ? t('categories.cannotDeleteWithProducts', { count: category.product_count })
+                                : t('common.delete')
+                            }
+                            label={t('categories.deleteCategoryNamed', {
+                              name: getLocalizedName(category.names as Record<string, string>, i18n.language),
+                            })}
+                            icon={<TrashIcon size={16} />}
+                          />
+                        </RowActions>
                       </td>
                     </tr>
                   ))}
@@ -636,9 +614,9 @@ export function CategoriesPage() {
                 totalItems={totalItems}
                 pageSize={list.pageSize}
                 onPageChange={list.setPage}
-                onPageSizeChange={() => {}}
+                onPageSizeChange={list.setPageSize}
                 variant="default"
-                showPageSize={false}
+                showPageSize={true}
                 showInfo={true}
                 testId="categories-pagination"
               />

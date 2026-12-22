@@ -505,7 +505,7 @@ export function ExcludedFromCollectionPage() {
                   {creditCards(credit.items)}
                 </div>
               ) : (
-                <div style={tableWrapStyle}>
+                <div data-table-wrap="" style={tableWrapStyle}>
                   <table data-testid="excluded-credit-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr>
@@ -555,7 +555,7 @@ export function ExcludedFromCollectionPage() {
                   {holdCards(holds.items)}
                 </div>
               ) : (
-                <div style={tableWrapStyle}>
+                <div data-table-wrap="" style={tableWrapStyle}>
                   <table data-testid="excluded-hold-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr>
@@ -614,7 +614,7 @@ export function ExcludedFromCollectionPage() {
                   {noMandateCards(noMandate.items)}
                 </div>
               ) : (
-                <div style={tableWrapStyle}>
+                <div data-table-wrap="" style={tableWrapStyle}>
                   <table
                     data-testid="excluded-nomandate-table"
                     style={{ width: '100%', borderCollapse: 'collapse' }}

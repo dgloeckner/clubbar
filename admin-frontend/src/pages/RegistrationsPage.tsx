@@ -46,6 +46,7 @@ import { useApiError } from '../hooks/useApiError'
 import { useBreakpoint } from '../hooks/useBreakpoint'
 import { useFormatters } from '../hooks/useFormatters'
 import { useListQuery } from '../hooks/useListQuery'
+import { FilterBar } from '../components/tables/FilterBar'
 import { theme } from '../styles/design-system'
 
 type RegistrationSortKey = 'submitted_at' | 'last_name' | 'email'
@@ -88,6 +89,7 @@ export function RegistrationsPage() {
   const [batchResult, setBatchResult] = useState<RegistrationBatchApprovalResult | null>(null)
 
   const list = useListQuery<PendingRegistration, RegistrationFilters, RegistrationSortKey>({
+    pageSizeStorageKey: 'registrations',
     // `useListQuery` owns page, page size, sort, search, the debounce, request
     // aborting and the post-mutation page clamp. Hand-rolling any of it here is
     // what `table-implementation.md` exists to prevent.
@@ -299,7 +301,7 @@ export function RegistrationsPage() {
               value: list.search,
               onChange: list.setSearch,
               placeholder: t('registrations.searchPlaceholder'),
-              testId: 'registrations-search',
+              testId: 'registrations-search-input',
             }}
             sort={{
               options: mobileSortOptions,
@@ -384,28 +386,22 @@ export function RegistrationsPage() {
         </>
       ) : (
         <>
-          <div style={{ marginBottom: theme.spacing.md }}>
-            <input
-              type="search"
-              data-testid="registrations-search"
-              value={list.search}
-              onChange={(event) => list.setSearch(event.target.value)}
-              placeholder={t('registrations.searchPlaceholder')}
-              aria-label={t('registrations.searchPlaceholder')}
-              style={{
-                width: '100%',
-                maxWidth: 380,
-                minHeight: 44,
-                padding: `0 ${theme.spacing.md}`,
-                borderRadius: theme.borderRadius.md,
-                border: `1px solid ${theme.colors.border.light}`,
-                background: theme.colors.bg.secondary,
-                color: theme.colors.text.primary,
-              }}
-            />
-          </div>
+          {/* One filter bar (#1102). The queue has a search and no filters. */}
+          <FilterBar
+            testId="registrations-filter"
+            search={{
+              value: list.search,
+              onChange: list.setSearch,
+              placeholder: t('registrations.searchPlaceholder'),
+              testId: 'registrations-search-input',
+            }}
+            filters={[]}
+            isFiltered={Boolean(list.search)}
+            onReset={() => list.setSearch('')}
+            resultCount={list.hasLoaded ? t('registrations.resultCount', { count: list.total }) : undefined}
+          />
 
-          <div style={{ overflowX: 'auto' }}>
+          <div data-table-wrap="" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }} data-testid="registrations-table">
               <thead>
                 {/* Each `SortableTableHeader` renders a bare <button>, so every one
@@ -527,7 +523,7 @@ export function RegistrationsPage() {
           onPageSizeChange={list.setPageSize}
           // A page-size select next to five page buttons does not fit a phone,
           // and it is not what somebody emptying a queue on one reaches for.
-          showPageSize={!isNarrow}
+          showPageSize={true}
           testId="registrations-pagination"
         />
       )}

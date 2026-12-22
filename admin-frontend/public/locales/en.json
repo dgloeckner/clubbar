@@ -17,7 +17,16 @@
     "notifications": "Notifications",
     "backups": "Backups",
     "registrations": "Registrations",
-    "registrationsShort": "Registr."
+    "registrationsShort": "Registr.",
+    "groups": {
+      "masterData": "Master data",
+      "cash": "Till",
+      "system": "System"
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNavigation": "Main navigation",
+    "version": "Version {{version}}"
   },
   "common": {
     "save": "Save",
@@ -80,7 +89,12 @@
     "requiredForSepa": "required for SEPA collection",
     "forTerminal": "for terminal",
     "forSepa": "for SEPA",
-    "moreInfo": "More information"
+    "moreInfo": "More information",
+    "resetFilters": "Reset",
+    "clearFilterNamed": "Clear filter \"{{name}}\"",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "period": "Period"
   },
   "auth": {
     "email": "Email",
@@ -394,7 +408,7 @@
       "invalidEmail": "Please enter a valid email address."
     },
     "completeness": {
-      "column": "Data",
+      "column": "Missing",
       "complete": "Complete",
       "incomplete": "Incomplete",
       "missing": "Missing: {{list}}",
@@ -414,7 +428,14 @@
       "allComplete_other": "All data complete ({{count}} active members)",
       "show": "Show",
       "showAll": "Show all",
-      "gapsTitle": "Missing data"
+      "gapsTitle": "Missing data",
+      "lineHeadline_one": "{{count}} member is missing data:",
+      "lineHeadline_other": "{{count}} members are missing data:",
+      "lineHeadlineShort": "Missing:",
+      "quickCardUid": "without card",
+      "quickSepa": "without SEPA",
+      "quickEmail": "without email",
+      "quickDateOfBirth": "without birth date"
     },
     "creditLimit": "Own limit",
     "creditLimitInheritedPlaceholder": "Club default: {{amount}}",
@@ -463,7 +484,16 @@
         "clearing_other": "{{count}} stored values will be deleted"
       }
     },
-    "exportData": "Export data"
+    "exportData": "Export data",
+    "statsLine": {
+      "active": "Active",
+      "activeMembers": "Active members",
+      "openItems": "Open items",
+      "lastSettlement": "Last settlement"
+    },
+    "searchPlaceholder": "Name or email",
+    "resultCount_one": "{{count}} member",
+    "resultCount_other": "{{count}} members"
   },
   "products": {
     "title": "Products",
@@ -515,7 +545,10 @@
     "volumeCustom": "Other size…",
     "volumeCustomLabel": "Size in millilitres",
     "volumeCustomPlaceholder": "e.g. 700",
-    "minAgeBadge": "{{age}}+"
+    "minAgeBadge": "{{age}}+",
+    "searchPlaceholder": "Product name",
+    "resultCount_one": "{{count}} product",
+    "resultCount_other": "{{count}} products"
   },
   "categories": {
     "title": "Categories",
@@ -542,7 +575,9 @@
       "action": "Failed to perform action",
       "create": "Failed to create category",
       "update": "Failed to save category"
-    }
+    },
+    "resultCount_one": "{{count}} category",
+    "resultCount_other": "{{count}} categories"
   },
   "journal": {
     "title": "Journal",
@@ -595,7 +630,12 @@
     "noDetails": "No details",
     "errors": {
       "load": "Failed to load transactions"
-    }
+    },
+    "status": "Status",
+    "statusOpen": "Open",
+    "searchPlaceholder": "Member, product or note",
+    "resultCount_one": "{{count}} booking",
+    "resultCount_other": "{{count}} bookings"
   },
   "settlements": {
     "title": "Settlements",
@@ -709,7 +749,9 @@
       "superseded": "Announcement cancelled",
       "unknownError": "Unknown error"
     },
-    "announcementsQueued": "{{count}} announcements queued, sending"
+    "announcementsQueued": "{{count}} announcements queued, sending",
+    "resultCount_one": "{{count}} settlement",
+    "resultCount_other": "{{count}} settlements"
   },
   "statistics": {
     "title": "Statistics",
@@ -1266,7 +1308,10 @@
       "openMandatePrinted": "{{actor}} printed the open mandate {{reference}} (IBAN line blank, {{iban}})",
       "openMandatePrintedFullIban": "{{actor}} printed the open mandate {{reference}} with the full IBAN ({{iban}})",
       "ibanFullView": "{{actor}} viewed a full IBAN"
-    }
+    },
+    "filterEntity": "Entity",
+    "resultCount_one": "{{count}} entry",
+    "resultCount_other": "{{count}} entries"
   },
   "profile": {
     "title": "Profile",
@@ -1470,7 +1515,17 @@
     "6m": "6M",
     "1y": "1Y",
     "2y": "2Y",
-    "all": "All"
+    "all": "All",
+    "long": {
+      "1m": "1 month",
+      "3m": "3 months",
+      "6m": "6 months",
+      "1y": "1 year",
+      "2y": "2 years",
+      "all": "All",
+      "custom": "Custom range"
+    },
+    "customShort": "Custom"
   },
   "excluded": {
     "title": "Excluded from collection",
@@ -1558,7 +1613,11 @@
       "urlFallback": "No CLI cron? A scheduled URL fetch works too: {{url}} — with the secret from config.php in the X-Cron-Secret header.",
       "backupTitle": "The scheduled backup is missing",
       "backupBody": "Club Bar writes an encrypted archive of the database every night and puts it somewhere off this server. Backups are switched on, but the job has never run on this installation — so there is no backup. Add the following command to your hosting panel as a cron job, once a day at a quiet hour (0 3 * * *). Nothing is blocked by this, which is exactly why nothing else will remind you.",
-      "backupUrlFallback": "No CLI cron here either? A scheduled URL fetch works: {{url}} — with the same secret in the X-Cron-Secret header."
+      "backupUrlFallback": "No CLI cron here either? A scheduled URL fetch works: {{url}} — with the same secret in the X-Cron-Secret header.",
+      "drainSummary": "Scheduled mail not set up — settlements blocked until it is.",
+      "backupSummary": "Nightly backup not set up.",
+      "showInstructions": "Show instructions",
+      "hideInstructions": "Hide instructions"
     }
   },
   "notifications": {
@@ -1619,7 +1678,9 @@
     "errors": {
       "load": "The queue could not be loaded.",
       "retry": "The message could not be queued again."
-    }
+    },
+    "resultCount_one": "{{count}} message",
+    "resultCount_other": "{{count}} messages"
   },
   "backups": {
     "title": "Backups",
@@ -1783,6 +1844,8 @@
       "load": "The registrations could not be loaded.",
       "action": "That did not work.",
       "document": "The form could not be produced."
-    }
+    },
+    "resultCount_one": "{{count}} registration",
+    "resultCount_other": "{{count}} registrations"
   }
 }

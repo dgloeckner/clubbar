@@ -19,6 +19,11 @@ export interface ToggleProps {
   size?: ToggleSize
   disabled?: boolean
   testId?: string
+  /**
+   * Give the switch a 44px touch target (#1103). The track keeps its size; the
+   * button around it grows, so a thumb does not have to find a 20px strip.
+   */
+  touchTarget?: boolean
 }
 
 /**
@@ -39,9 +44,69 @@ export function Toggle({
   size = 'default',
   disabled = false,
   testId,
+  touchTarget = false,
 }: ToggleProps) {
   const { width, height, knob } = SIZES[size]
   const inset = (height - knob) / 2
+
+  const thumb = (
+    <div
+      style={{
+        position: 'absolute',
+        width: `${knob}px`,
+        height: `${knob}px`,
+        borderRadius: '50%',
+        background: 'white',
+        left: isEnabled ? `${width - knob - inset}px` : `${inset}px`,
+        transition: `left ${theme.transitions.default}`,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+      }}
+    />
+  )
+  const trackBackground = isEnabled ? theme.colors.semantic.success : 'rgba(71,85,105,0.3)'
+
+  if (touchTarget) {
+    return (
+      <button
+        data-testid={testId}
+        role="switch"
+        aria-checked={isEnabled}
+        onClick={() => {
+          if (!disabled) {
+            onChange(!isEnabled)
+          }
+        }}
+        disabled={disabled}
+        style={{
+          width: `${Math.max(width, 44)}px`,
+          height: '44px',
+          padding: 0,
+          border: 'none',
+          background: 'transparent',
+          display: 'grid',
+          placeItems: 'center',
+          flexShrink: 0,
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.5 : 1,
+        }}
+      >
+        <span
+          style={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            width: `${width}px`,
+            height: `${height}px`,
+            borderRadius: `${height / 2}px`,
+            background: trackBackground,
+            transition: `all ${theme.transitions.default}`,
+          }}
+        >
+          {thumb}
+        </span>
+      </button>
+    )
+  }
 
   return (
     <button
@@ -60,7 +125,7 @@ export function Toggle({
         height: `${height}px`,
         borderRadius: `${height / 2}px`,
         border: 'none',
-        background: isEnabled ? theme.colors.semantic.success : 'rgba(71,85,105,0.3)',
+        background: trackBackground,
         cursor: disabled ? 'not-allowed' : 'pointer',
         transition: `all ${theme.transitions.default}`,
         opacity: disabled ? 0.5 : 1,
@@ -78,19 +143,7 @@ export function Toggle({
         e.currentTarget.style.opacity = disabled ? '0.5' : '1'
       }}
     >
-      {/* Thumb (the moving circle) */}
-      <div
-        style={{
-          position: 'absolute',
-          width: `${knob}px`,
-          height: `${knob}px`,
-          borderRadius: '50%',
-          background: 'white',
-          left: isEnabled ? `${width - knob - inset}px` : `${inset}px`,
-          transition: `left ${theme.transitions.default}`,
-          boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-        }}
-      />
+      {thumb}
     </button>
   )
 }

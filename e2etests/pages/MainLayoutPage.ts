@@ -1,7 +1,7 @@
 /**
  * Main Layout Page Object
  *
- * Encapsulates interactions with the main layout navigation and header.
+ * Encapsulates interactions with the shell: sidebar, drawer and the phone header.
  * Implements E2E Testing Pattern 006: Page Object Model
  */
 
@@ -46,8 +46,7 @@ export class MainLayoutPage extends BasePage {
   private readonly insufficientRole = () => this.page.locator('[data-testid="insufficient-role-page"]')
   private readonly insufficientRoleHomeLink = () =>
     this.page.locator('[data-testid="insufficient-role-home-link"]')
-  private readonly headerLogoutButton = () =>
-    this.page.locator('[data-testid="header-logout-button"], [data-testid="header-logout-button-mobile"]').first()
+  private readonly headerLogoutButton = () => this.page.locator('[data-testid="header-logout-button"]')
 
   constructor(page: Page) {
     super(page)
@@ -79,15 +78,18 @@ export class MainLayoutPage extends BasePage {
   }
 
   /**
-   * The badge is the only route to /profile between 769px and 1500px — the nav
-   * carries no profile entry and BottomTabBar renders on mobile only (#138).
+   * The admin's name at the foot of the sidebar is the route to /profile from
+   * 769px up — the nav carries no profile entry (#138, #1097).
    */
   async expectUserBadgeVisible() {
     await expect(this.headerUserBadge()).toBeVisible()
   }
 
+  /** `aria-label` where one is set, otherwise the visible text (the name). */
   async getUserBadgeAccessibleName(): Promise<string | null> {
-    return this.headerUserBadge().getAttribute('aria-label')
+    const label = await this.headerUserBadge().getAttribute('aria-label')
+    if (label) return label
+    return ((await this.headerUserBadge().textContent()) ?? '').trim() || null
   }
 
   async clickUserBadge() {
@@ -95,23 +97,126 @@ export class MainLayoutPage extends BasePage {
     await this.page.waitForURL('**/profile', { timeout: 5000 })
   }
 
+  /**
+   * Sign out the way the viewport offers it: the sidebar's button from 769px,
+   * the last row of the "Mehr" sheet on a phone (#1103).
+   */
   async clickLogout() {
+    if ((await this.getShellMode()) === 'phone') {
+      await this.openMoreSheet()
+      await this.moreSheet().getByTestId('more-sheet-logout').click()
+      return
+    }
     await this.headerLogoutButton().click()
   }
 
-  private readonly navMore = () => this.page.locator('[data-testid="nav-more"]')
-  private readonly navMoreMenu = () => this.page.locator('[data-testid="nav-more-menu"]')
-  private readonly desktopNav = () => this.page.locator('[data-testid="desktop-nav"]')
+  /*
+   * THE PHONE SHELL (#1103): a 50px header, the tab bar, and the "Mehr" sheet.
+   */
+
+  private readonly phoneHeader = () => this.page.getByTestId('phone-header')
+  private readonly tabBar = () => this.page.getByTestId('bottom-tab-bar')
+  private readonly moreTab = () => this.page.getByTestId('tab-more')
+  private readonly moreSheet = () => this.page.getByTestId('more-sheet')
+  private readonly moreSheetScrim = () => this.page.getByTestId('more-sheet-scrim')
+
+  async waitForTabBar() {
+    await expect(this.tabBar()).toBeVisible({ timeout: 10000 })
+  }
+
+  /** The phone header's height and what it holds besides the brand link. */
+  async measurePhoneHeader(): Promise<{ height: number; buttons: number; name: string }> {
+    await expect(this.phoneHeader()).toBeVisible()
+    return this.phoneHeader().evaluate((header) => ({
+      height: header.getBoundingClientRect().height,
+      buttons: header.querySelectorAll('button').length,
+      name: header.querySelector('[data-testid="header-brand-name"]')?.textContent ?? '',
+    }))
+  }
+
+  /** The tab bar's own entries, left to right. */
+  async getTabBarTestIds(): Promise<string[]> {
+    await this.waitForTabBar()
+    return this.tabBar()
+      .locator(':scope > [data-testid^="tab-"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  async expectRegistrationsBadgeOnTab() {
+    await expect(this.page.getByTestId('tab-registrations').getByTestId('registrations-count-badge')).toBeVisible()
+  }
+
+  async openMoreSheet() {
+    await this.waitForTabBar()
+    await this.moreTab().click()
+    await expect(this.moreSheet()).toBeVisible()
+  }
+
+  async expectMoreSheetOpen() {
+    await expect(this.moreSheet()).toBeVisible()
+    await expect(this.moreTab()).toHaveAttribute('aria-expanded', 'true')
+  }
+
+  async expectMoreSheetClosed() {
+    await expect(this.moreSheet()).toBeHidden()
+    await expect(this.moreTab()).toHaveAttribute('aria-expanded', 'false')
+  }
 
   /**
-   * Wait until the row has rendered its entries.
+   * Every row of the open sheet, top to bottom: sections, then the profile and
+   * sign-out. A section the bar has a tab for is `more-sheet-<id>`; one it has
+   * no tab for is `tab-<id>`.
+   */
+  async getMoreSheetEntryTestIds(): Promise<string[]> {
+    return this.moreSheet()
+      .locator('a[data-testid], button[data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** The sheet's headings, e.g. `more-sheet-group-system`. */
+  async getMoreSheetGroupTestIds(): Promise<string[]> {
+    return this.moreSheet()
+      .locator('[data-testid^="more-sheet-group-"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** The height of the shortest row in the open sheet — its touch target. */
+  async getSmallestMoreSheetRowHeight(): Promise<number> {
+    const heights = await this.moreSheet()
+      .locator('a[data-testid], button[data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height))
+    return Math.min(...heights)
+  }
+
+  /** Follow a row of the sheet, opening the sheet first. */
+  async openMoreSheetEntry(testId: string) {
+    await this.openMoreSheet()
+    await this.moreSheet().getByTestId(testId).click()
+  }
+
+  /** Tap the dimmed page above the sheet. */
+  async tapOutsideMoreSheet() {
+    await this.moreSheetScrim().click({ position: { x: 20, y: 20 } })
+  }
+
+  async pressEscape() {
+    await this.page.keyboard.press('Escape')
+  }
+
+  async tapMoreTab() {
+    await this.moreTab().click()
+  }
+
+  private readonly desktopNav = () => this.page.locator('[data-testid="desktop-nav"]')
+  private readonly burger = () => this.page.locator('[data-testid="shell-burger"]')
+  private readonly drawer = () => this.page.locator('[data-testid="sidebar-drawer"]')
+
+  /**
+   * Wait until the sidebar has rendered its entries.
    *
    * The element exists before the session's roles have arrived, so a bare
    * `waitFor('visible')` can hand back an empty nav — and a `count()` on that
-   * reads "the entry is not inline" when the truth is "nothing is, yet". The
-   * first `nav-*` child is either an entry or the More button, so its presence
-   * is the signal that the row is settled: overflow is computed in a layout
-   * effect, before the browser paints.
+   * reads "the entry is not there" when the truth is "nothing is, yet".
    */
   private async waitForNavReady() {
     await this.desktopNav().waitFor({ state: 'visible', timeout: 10000 })
@@ -121,79 +226,83 @@ export class MainLayoutPage extends BasePage {
   }
 
   /**
-   * Run `body` with the header's overflow menu open, if there is one (#742).
+   * Run `body` with the sidebar on screen (#1097).
    *
-   * Which entries are inline and which are behind "More" depends on the window
-   * width, the language and the offices the account holds, so a test that
-   * names an entry cannot know where it will be. Opening the menu first makes
-   * the question "is this section reachable", which is the one the nav has to
-   * answer, rather than "did it happen to fit".
+   * From 1100px it is pinned and always there; between 769px and 1099px it is
+   * a drawer behind the burger, which is opened first and closed afterwards.
    */
-  private async withNavOverflowOpen<T>(body: () => Promise<T>): Promise<T> {
-    await this.waitForNavReady()
-    const opened = (await this.navMore().count()) > 0
-    if (opened) {
-      await this.navMore().click()
-      await this.navMoreMenu().waitFor({ state: 'visible', timeout: 5000 })
+  private async withSidebarOpen<T>(body: () => Promise<T>): Promise<T> {
+    const viaDrawer = await this.isDrawerMode()
+    if (viaDrawer) {
+      await this.openDrawer()
     }
+    await this.waitForNavReady()
     try {
       return await body()
     } finally {
-      if (opened) {
+      if (viaDrawer && (await this.drawer().isVisible())) {
         await this.page.keyboard.press('Escape')
-        await this.navMoreMenu().waitFor({ state: 'hidden', timeout: 5000 })
+        await expect(this.drawer()).toBeHidden()
       }
     }
+  }
+
+  /** Waits for the shell to render, then says whether the nav is behind the burger. */
+  private async isDrawerMode(): Promise<boolean> {
+    const shell = this.page.locator('[data-testid="app-shell"]')
+    await shell.waitFor({ state: 'attached', timeout: 10000 })
+    return (await shell.getAttribute('data-shell-mode')) === 'drawer'
+  }
+
+  async openDrawer() {
+    await this.burger().click()
+    await expect(this.drawer()).toBeVisible()
+  }
+
+  async expectDrawerClosed() {
+    await expect(this.drawer()).toBeHidden()
+  }
+
+  async expectBurgerFocused() {
+    await expect(this.burger()).toBeFocused()
+  }
+
+  /** The shell mode the layout reports: `fixed`, `drawer` or `phone`. */
+  async getShellMode(): Promise<string | null> {
+    return this.page.locator('[data-testid="app-shell"]').getAttribute('data-shell-mode')
   }
 
   /**
    * The sections this session can navigate to, by their test IDs (ADR-0044).
    *
-   * Read off the rendered nav rather than asserted one locator at a time, so a
-   * test can state the whole set an office sees — and fail when an entry the
-   * role must not see appears, which per-entry assertions quietly miss.
-   *
-   * Includes what the overflow menu holds, in nav order: an entry behind
-   * "More" is one this session can reach, and counting only the inline ones
-   * would make the set a function of the window width.
+   * Read off the rendered sidebar rather than asserted one locator at a time,
+   * so a test can state the whole set an office sees — and fail when an entry
+   * the role must not see appears, which per-entry assertions quietly miss.
    */
   async getVisibleNavTestIds(): Promise<string[]> {
-    return this.withNavOverflowOpen(() =>
+    return this.withSidebarOpen(() =>
       this.page
         .locator('[data-testid="desktop-nav"] [data-testid^="nav-"]')
-        .evaluateAll((nodes) =>
-          nodes
-            .map((node) => node.getAttribute('data-testid') ?? '')
-            // The overflow control itself is not a section: `nav-more` is the
-            // button and `nav-more-menu` the panel it opens.
-            .filter((testId) => !testId.startsWith('nav-more'))
-        )
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
     )
   }
 
-  /** The inline entries only — what the header shows without opening "More". */
-  async getInlineNavTestIds(): Promise<string[]> {
-    await this.waitForNavReady()
-    return this.page
-      .locator('[data-testid="desktop-nav"] [data-testid^="nav-"]')
-      .evaluateAll((nodes) =>
-        nodes
-          .map((node) => node.getAttribute('data-testid') ?? '')
-          .filter((testId) => !testId.startsWith('nav-more'))
-      )
+  /** The sidebar headings shown, e.g. `sidebar-group-system` (#1097). */
+  async getVisibleNavGroupTestIds(): Promise<string[]> {
+    return this.withSidebarOpen(() =>
+      this.page
+        .locator('[data-testid="desktop-nav"] [data-testid^="sidebar-group-"]')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+    )
   }
 
-  /**
-   * Follow a nav entry by test ID, wherever the header put it — inline, or
-   * behind "More" (#742).
-   */
+  /** Follow a nav entry by test ID, opening the drawer first where there is one. */
   async openNavItem(testId: string) {
+    if (await this.isDrawerMode()) {
+      await this.openDrawer()
+    }
     await this.waitForNavReady()
     const entry = this.desktopNav().locator(`[data-testid="${testId}"]`)
-    if ((await entry.count()) === 0) {
-      await this.navMore().click()
-      await this.navMoreMenu().waitFor({ state: 'visible', timeout: 5000 })
-    }
     await expect(entry).toBeVisible()
     await entry.click()
   }
@@ -216,7 +325,7 @@ export class MainLayoutPage extends BasePage {
    */
   async expectNavigationInLanguage(lang: 'de' | 'en') {
     const labels = NAV_LABELS[lang]
-    await this.withNavOverflowOpen(async () => {
+    await this.withSidebarOpen(async () => {
       await this.expectNavLabels(labels)
     })
   }

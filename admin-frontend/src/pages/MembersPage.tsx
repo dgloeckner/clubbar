@@ -5,7 +5,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatCard } from '../components/common/StatCard'
 import { PageActionButton } from '../components/common/PageActionButton'
 import { PageHeader } from '../components/layout/PageHeader'
 import { theme } from '../styles/design-system'
@@ -15,7 +14,7 @@ import { MembersTabs } from '../components/members/MembersTabs'
 import { useExcludedFromCollection } from '../hooks/useExcludedFromCollection'
 import { useFormatters } from '../hooks/useFormatters'
 import { useApiError } from '../hooks/useApiError'
-import { UsersIcon, BankIcon, CalendarIcon, EditIcon, PlusIcon, DownloadIcon, ExternalLinkIcon } from '../components/icons'
+import { EditIcon, PlusIcon, DownloadIcon, ExternalLinkIcon } from '../components/icons'
 import { downloadBlob } from '../api/client'
 import { getMembers as getMembersFactory } from '../api/generated/members/members'
 import { getDashboard } from '../api/generated/dashboard/dashboard'
@@ -25,10 +24,11 @@ import type { Member, MemberListItem, ListMembersParams, ListMembersStatus, List
 // TableSearchToolbar is available but not currently used
 // import { TableSearchToolbar } from '../components/tables/TableSearchToolbar'
 import { MobileFilterRow } from '../components/tables/MobileFilterRow'
+import { FilterBar } from '../components/tables/FilterBar'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
-import { Toggle } from '../components/common/Toggle'
+import { RowActionButton, RowActions } from '../components/tables/RowActionButton'
 import { TableCell } from '../components/tables/TableCell'
 import { LanguageSelector } from '../components/forms/LanguageSelector'
 import { DateField } from '../components/forms/DateField'
@@ -60,6 +60,9 @@ import { ClearedValueNotice } from '../components/members/ClearedValueNotice'
 import { MemberDataQualityPanel } from '../components/members/MemberDataQualityPanel'
 import { PrintOpenMandatesDialog, type MandatePrintOutcome } from '../components/members/PrintOpenMandatesDialog'
 import { MemberGapChips } from '../components/members/MemberGapChips'
+import { MemberCard } from '../components/members/MemberCard'
+import { MemberStatsLine } from '../components/members/MemberStatsLine'
+import { MEMBER_GAPS, type MemberGap } from '../utils/memberCompleteness'
 import {
   MemberStatusStrip,
   MemberStatusSummaryLine,
@@ -90,7 +93,6 @@ import {
   getRowStyle,
 } from '../styles/tableTokens'
 
-const PER_PAGE = 20
 
 /**
  * The member form's input styling, in one place because ten copies of it is
@@ -208,6 +210,17 @@ const NO_MEMBER_FILTERS: MemberFilters = {
   dataStatus: 'all',
 }
 
+/** The quick filter (#1101) whose filters exactly match `filters`, if any. */
+function quickFilterOf(filters: MemberFilters): MemberGap | 'all' | null {
+  const same = (other: MemberFilters) =>
+    (Object.keys(NO_MEMBER_FILTERS) as (keyof MemberFilters)[]).every((key) => filters[key] === other[key])
+  if (same({ ...NO_MEMBER_FILTERS, status: 'active', dataStatus: 'incomplete' })) return 'all'
+  const match = MEMBER_GAPS.find((gap) =>
+    same({ ...NO_MEMBER_FILTERS, status: 'active', ...gap.filters } as MemberFilters)
+  )
+  return match ? match.gap : null
+}
+
 export function MembersPage() {
   const { t } = useTranslation()
   const { apiErrorMessage } = useApiError()
@@ -254,10 +267,10 @@ export function MembersPage() {
   // One query, one fetch path: the loader effect and every post-mutation reload
   // go through the same state, so a reload can no longer drop the filters (#121).
   const list = useListQuery<MemberListItem, MemberFilters, MemberSortKey>({
+    pageSizeStorageKey: 'members',
     initialFilters: NO_MEMBER_FILTERS,
     initialSortKey: 'created_at',
     initialSortDirection: 'desc',
-    initialPageSize: PER_PAGE,
     fetcher: async ({ page, pageSize, sortKey, sortDirection, search, filters, signal }) => {
       const params: ListMembersParams = {
         page,
@@ -925,13 +938,21 @@ export function MembersPage() {
     }
   }
 
-  // Grid columns based on breakpoint
-  const gridColumns =
-    breakpoint === 'desktop' || breakpoint === 'tablet'
-      ? 'repeat(3, 1fr)'
-      : breakpoint === 'mobile'
-        ? 'repeat(2, 1fr)'
-        : '1fr'
+  // Which quick filter of the data-quality line the list is set to (#1101):
+  // the filters a quick filter applies, and nothing else.
+  const activeQuickFilter = quickFilterOf(list.filters)
+
+  // The last settlement is an *instant*, so it is formatted whole: a
+  // `.split('T')[0]` kept the UTC calendar day, which is not the reader's day
+  // for anything settled late in the evening.
+  const memberStats = (layout: 'line' | 'tiles') => (
+    <MemberStatsLine
+      layout={layout}
+      active={activeMembersCount === null || activeMembersCount === undefined ? '—' : String(activeMembersCount)}
+      openItems={totalBalance === null ? '—' : formatters.formatPrice(totalBalance)}
+      lastSettlement={lastSettlementDate ? formatters.formatDate(lastSettlementDate) : '—'}
+    />
+  )
 
   return (
     <div data-testid="members-page">
@@ -943,11 +964,33 @@ export function MembersPage() {
         section disagreed about where the section's name lives.
       */}
       <PageHeader
-        title={t('members.title')}
-        subtitle={
-          <span data-testid="members-count-summary">
-            {t('members.countFound', { count: totalMembers })}
-          </span>
+        // On a desktop the count is in the filter bar (#1102). On a phone it
+        // is a chip beside the title (#1103): a line of its own under the
+        // title cost the list most of a card.
+        title={
+          isMobile ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+              {t('members.title')}
+              <span
+                data-testid="members-count-summary"
+                aria-label={t('members.countFound', { count: totalMembers })}
+                style={{
+                  padding: '1px 9px',
+                  borderRadius: theme.borderRadius.full,
+                  background: theme.colors.bg.surfaceSubtle,
+                  color: theme.colors.text.secondary,
+                  fontFamily: theme.typography.fontFamily.mono,
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  letterSpacing: 0,
+                }}
+              >
+                {totalMembers}
+              </span>
+            </span>
+          ) : (
+            t('members.title')
+          )
         }
         actions={
           <>
@@ -998,7 +1041,12 @@ export function MembersPage() {
         }
       />
 
-      <MembersTabs excludedCount={excludedLoading ? undefined : excludedCount} />
+      <MembersTabs
+        excludedCount={excludedLoading ? undefined : excludedCount}
+        // On a phone the figures are two tiles under the tabs (#1103).
+        aside={isMobile ? undefined : memberStats('line')}
+      />
+      {isMobile && memberStats('tiles')}
 
       {/* Said on the page, after the dialog has closed: the download itself
           succeeded, and this is the one thing about it the PDF cannot say for
@@ -1023,39 +1071,6 @@ export function MembersPage() {
         </div>
       )}
 
-      {/* Stats Grid */}
-      <div
-        data-testid="members-stats-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: gridColumns,
-          gap: theme.spacing.xl,
-          marginBottom: theme.spacing['2xl'],
-        }}
-      >
-        <StatCard
-          icon={<UsersIcon />}
-          label={t('members.stats.activeMembers')}
-          value={activeMembersCount ?? '—'}
-          color="green"
-        />
-        <StatCard
-          icon={<BankIcon />}
-          label={t('members.stats.openItems')}
-          value={totalBalance === null ? '—' : formatters.formatPrice(totalBalance)}
-          color="blue"
-        />
-        {/* The last settlement is an *instant*, so it is formatted whole: the
-            `.split('T')[0]` this replaces kept the UTC calendar day, which is
-            not the reader's day for anything settled late in the evening. */}
-        <StatCard
-          icon={<CalendarIcon />}
-          label={t('members.stats.lastSettlementDate')}
-          value={lastSettlementDate ? formatters.formatDate(lastSettlementDate) : '—'}
-          color="blue"
-        />
-      </div>
-
       {/*
         Datenqualität (#629). Between the figures and the filter row, because
         it is the bridge between them: the cards say how many members there
@@ -1064,6 +1079,7 @@ export function MembersPage() {
       */}
       <MemberDataQualityPanel
         completeness={completeness}
+        activeGap={activeQuickFilter}
         isMobile={isMobile}
         onShowGap={(gapFilters) => {
           // `status: 'active'` on every one of these: the counts are over
@@ -1222,106 +1238,21 @@ export function MembersPage() {
           ) : (
             <div data-testid="members-mobile-cards" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {members.map((member) => (
-                <div
+                <MemberCard
                   key={member.id}
-                  data-testid={`member-card-${member.id}`}
-                  style={{
-                    background: theme.mobileCard.bg,
-                    border: `1px solid ${theme.mobileCard.border}`,
-                    borderRadius: '10px',
-                    padding: '14px 16px',
-                  }}
-                >
-                  {/* Row 1: toggle + name */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                    <Toggle
-                      isEnabled={member.is_active ?? false}
-                      onChange={() => handleStatusToggle(member)}
-                      size="small"
-                      testId={`members-status-toggle-${member.id}`}
-                    />
-                    {/* minWidth: 0 lets a long, unbreakable name shrink and
-                        ellipsize instead of pushing the balance off the card
-                        — flex items default to min-width: auto, which
-                        refuses to shrink below the text's intrinsic width. */}
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, color: theme.colors.text.primary, fontSize: '14px' }}>
-                      {member.first_name} {member.last_name}
-                    </span>
-                    {/* The Deckel rides on the name row rather than down with
-                        the metadata: on a phone it is the one figure worth
-                        reading without opening anything. */}
-                    <span
-                      data-testid={`member-card-balance-${member.id}`}
-                      style={{
-                        flexShrink: 0,
-                        whiteSpace: 'nowrap',
-                        fontFamily: 'JetBrains Mono, monospace',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        fontVariantNumeric: 'tabular-nums',
-                        color: (member.balance_cents ?? 0) === 0
-                          ? theme.colors.text.muted
-                          : getBalanceColor(
-                              member.balance_cents ?? 0,
-                              member.credit_limit_warn_at_cents
-                            ),
-                      }}
-                    >
-                      {formatters.formatPrice(member.balance_cents ?? 0)}
-                    </span>
-                  </div>
-                  {/* Row 2: what this member is missing (#629). The card used
-                      to spell out SEPA and email separately and say nothing at
-                      all about a missing card UID or birth date; the chips are
-                      the same four gaps the desktop column and the panel
-                      above use. */}
-                  <div style={{ marginBottom: '6px' }}>
-                    <MemberGapChips member={member} />
-                  </div>
-                  {member.card_uid && (
-                    <div style={{ fontSize: '12px', color: theme.colors.text.secondary, marginBottom: '6px' }}>
-                      Card: {member.card_uid}
-                    </div>
-                  )}
-                  {/* Row 3: member since */}
-                  <div style={{ fontSize: '12px', color: theme.colors.text.muted, marginBottom: '10px' }}>
-                    {t('members.memberSince')}: {member.created_at ? formatters.formatDate(member.created_at) : '—'}
-                  </div>
-                  {/* Row 4: actions */}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                    <button
-                      data-testid={`member-edit-${member.id}`}
-                      onClick={() => handleEdit(member)}
-                      aria-label={t('members.editMemberNamed', { name: memberName(member) })}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '4px',
-                        padding: '6px 12px', borderRadius: '6px', border: 'none',
-                        background: theme.badges.info.bg, color: theme.colors.semantic.primary,
-                        fontSize: '12px', cursor: 'pointer',
-                      }}
-                    >
-                      <EditIcon size={14} /> {t('common.edit')}
-                    </button>
-                    <button
-                      data-testid={`member-anonymize-${member.id}`}
-                      onClick={() => setAnonymizeConfirm(member)}
-                      aria-label={t('members.anonymizeMemberNamed', { name: memberName(member) })}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '4px',
-                        padding: '6px 12px', borderRadius: '6px', border: 'none',
-                        background: 'rgba(249,115,22,0.1)', color: theme.colors.semantic.warning,
-                        fontSize: '12px', cursor: 'pointer',
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        <line x1="9" y1="9" x2="15" y2="15"/>
-                        <line x1="15" y1="9" x2="9" y2="15"/>
-                      </svg>
-                      {t('members.anonymizeButton')}
-                    </button>
-                  </div>
-                </div>
+                  member={member}
+                  // A settled Deckel is a dash, as in the table (#1099).
+                  balanceText={(member.balance_cents ?? 0) === 0 ? '–' : formatters.formatPrice(member.balance_cents ?? 0)}
+                  balanceColor={
+                    (member.balance_cents ?? 0) === 0
+                      ? theme.colors.text.muted
+                      : getBalanceColor(member.balance_cents ?? 0, member.credit_limit_warn_at_cents)
+                  }
+                  memberSince={member.created_at ? formatters.formatDate(member.created_at) : '—'}
+                  onToggleStatus={() => handleStatusToggle(member)}
+                  onEdit={() => handleEdit(member)}
+                  onAnonymize={() => setAnonymizeConfirm(member)}
+                />
               ))}
             </div>
           )}
@@ -1332,11 +1263,11 @@ export function MembersPage() {
               currentPage={list.page}
               totalPages={totalPages}
               totalItems={totalMembers}
-              pageSize={PER_PAGE}
+              pageSize={list.pageSize}
               onPageChange={list.setPage}
-              onPageSizeChange={() => {}}
+              onPageSizeChange={list.setPageSize}
               variant="default"
-              showPageSize={false}
+              showPageSize={true}
               showInfo={true}
               testId="members-pagination"
             />
@@ -1344,391 +1275,77 @@ export function MembersPage() {
         </>
       ) : (
         <>
-      {/* Unified filter toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '16px',
-          flexWrap: 'wrap',
-          padding: '14px 18px',
-          background: theme.mobileCard.bg,
-          borderRadius: '10px',
-          border: `1px solid ${theme.mobileCard.border}`,
-          marginBottom: '20px',
+      {/* One filter bar (#1102): search, a select button per filter, the
+          result count. The Datenqualität panel drives dateOfBirth/dataStatus,
+          which have no button here but count as "set" for the reset. */}
+      <FilterBar
+        testId="members-filter"
+        search={{
+          value: search,
+          onChange: list.setSearch,
+          placeholder: t('members.searchPlaceholder'),
+          testId: 'members-search-input',
         }}
-      >
-        {/* Search */}
-        <div style={{ position: 'relative', flex: '0 1 260px', minWidth: '180px' }}>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', opacity: 0.35 }}
-          >
-            <circle cx="7" cy="7" r="5.5" stroke="white" strokeWidth="1.5" />
-            <path d="M11 11l3.5 3.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              list.setSearch(e.target.value)
-            }}
-            placeholder={t('common.searchPlaceholder')}
-            data-testid="members-search-input"
-            style={{
-              width: '100%',
-              padding: '8px 12px 8px 32px',
-              borderRadius: '7px',
-              border: `1px solid ${theme.colors.border.subtle}`,
-              background: theme.colors.bg.surfaceSubtle,
-              color: tableColors.cellText,
-              fontSize: '13px',
-              outline: 'none',
-            }}
-          />
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* Status filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            Status
-          </span>
-          <button
-            data-testid="members-filter-status-all"
-            aria-pressed={filterIsActive === 'all'}
-            onClick={() => {
-              list.setFilter('status', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterIsActive === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterIsActive === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.status.all')}
-          </button>
-          <button
-            data-testid="members-filter-status-active"
-            aria-pressed={filterIsActive === 'active'}
-            onClick={() => {
-              list.setFilter('status', 'active')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterIsActive === 'active' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterIsActive === 'active' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.status.active')}
-          </button>
-          <button
-            data-testid="members-filter-status-inactive"
-            aria-pressed={filterIsActive === 'inactive'}
-            onClick={() => {
-              list.setFilter('status', 'inactive')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterIsActive === 'inactive' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterIsActive === 'inactive' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.status.inactive')}
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* Card filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            {t('members.filters.card.label')}
-          </span>
-          <button
-            data-testid="filter-card-all"
-            onClick={() => {
-              list.setFilter('cardUid', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterCardUid === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterCardUid === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.card.all')}
-          </button>
-          <button
-            data-testid="filter-card-with"
-            onClick={() => {
-              list.setFilter('cardUid', 'with')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterCardUid === 'with' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterCardUid === 'with' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.card.withCard')}
-          </button>
-          <button
-            data-testid="filter-card-without"
-            onClick={() => {
-              list.setFilter('cardUid', 'without')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterCardUid === 'without' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterCardUid === 'without' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.card.withoutCard')}
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* SEPA filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            SEPA
-          </span>
-          <button
-            data-testid="filter-sepa-all"
-            onClick={() => {
-              list.setFilter('sepaStatus', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterSepaStatus === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterSepaStatus === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.sepa.all')}
-          </button>
-          <button
-            data-testid="filter-sepa-valid"
-            onClick={() => {
-              list.setFilter('sepaStatus', 'valid')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterSepaStatus === 'valid' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterSepaStatus === 'valid' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.sepa.valid')}
-          </button>
-          <button
-            data-testid="filter-sepa-missing"
-            onClick={() => {
-              list.setFilter('sepaStatus', 'invalid')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterSepaStatus === 'invalid' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterSepaStatus === 'invalid' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.sepa.missing')}
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div style={{ width: '1px', height: '28px', background: theme.colors.border.subtle }} />
-
-        {/* Email filter group */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span
-            style={{
-              fontSize: '12px',
-              color: theme.colors.text.label,
-              marginRight: '4px',
-              fontWeight: 500,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-            }}
-          >
-            {t('members.filters.email.label')}
-          </span>
-          <button
-            data-testid="filter-email-all"
-            aria-pressed={filterEmail === 'all'}
-            onClick={() => {
-              list.setFilter('email', 'all')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterEmail === 'all' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterEmail === 'all' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.email.all')}
-          </button>
-          <button
-            data-testid="filter-email-with"
-            aria-pressed={filterEmail === 'with'}
-            onClick={() => {
-              list.setFilter('email', 'with')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterEmail === 'with' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterEmail === 'with' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.email.withEmail')}
-          </button>
-          <button
-            data-testid="filter-email-without"
-            aria-pressed={filterEmail === 'without'}
-            onClick={() => {
-              list.setFilter('email', 'without')
-            }}
-            style={{
-              padding: '6px 14px',
-              borderRadius: '6px',
-              border: 'none',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              background: filterEmail === 'without' ? theme.colors.semantic.primary : theme.pillButton.idleBg,
-              color: filterEmail === 'without' ? 'white' : theme.pillButton.idleText,
-            }}
-          >
-            {t('members.filters.email.withoutEmail')}
-          </button>
-        </div>
-
-        {/* Clear filters */}
-        {((filterIsActive !== 'all') || (filterCardUid !== 'all') || (filterSepaStatus !== 'all') || (filterEmail !== 'all') || (filterDateOfBirth !== 'all') || (filterDataStatus !== 'all') || search) && (
-          <>
-            <div style={{ flex: 1 }} />
-            <button
-              onClick={() => {
-                list.setSearch('')
-                list.setFilters(NO_MEMBER_FILTERS)
-              }}
-              data-testid="members-clear-filters"
-              style={{
-                padding: '6px 12px',
-                borderRadius: '6px',
-                border: `1px solid ${theme.colors.border.subtle}`,
-                background: 'transparent',
-                color: 'rgba(255,255,255,0.45)',
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-              }}
-            >
-              <span style={{ fontSize: '14px', lineHeight: 1 }}>×</span> {t('members.filters.resetFilters')}
-            </button>
-          </>
+        filters={[
+          {
+            id: 'status',
+            label: t('members.filterStatus'),
+            value: filterIsActive,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.status.all') },
+              { value: 'active', label: t('members.filters.status.active') },
+              { value: 'inactive', label: t('members.filters.status.inactive') },
+            ],
+            onChange: (v) => list.setFilter('status', v as MemberFilters['status']),
+          },
+          {
+            id: 'card',
+            label: t('members.filterCard'),
+            value: filterCardUid,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.card.all') },
+              { value: 'with', label: t('members.filters.card.withCard') },
+              { value: 'without', label: t('members.filters.card.withoutCard') },
+            ],
+            onChange: (v) => list.setFilter('cardUid', v as MemberFilters['cardUid']),
+          },
+          {
+            id: 'sepa',
+            label: 'SEPA',
+            value: filterSepaStatus,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.sepa.all') },
+              { value: 'valid', label: t('members.filters.sepa.valid') },
+              { value: 'invalid', label: t('members.filters.sepa.missing') },
+            ],
+            onChange: (v) => list.setFilter('sepaStatus', v as MemberFilters['sepaStatus']),
+          },
+          {
+            id: 'email',
+            label: t('members.filterEmail'),
+            value: filterEmail,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: t('members.filters.email.all') },
+              { value: 'with', label: t('members.filters.email.withEmail') },
+              { value: 'without', label: t('members.filters.email.withoutEmail') },
+            ],
+            onChange: (v) => list.setFilter('email', v as MemberFilters['email']),
+          },
+        ]}
+        isFiltered={Boolean(
+          filterIsActive !== 'all' || filterCardUid !== 'all' || filterSepaStatus !== 'all' ||
+          filterEmail !== 'all' || filterDateOfBirth !== 'all' || filterDataStatus !== 'all' || search
         )}
-      </div>
+        onReset={() => {
+          list.setSearch('')
+          list.setFilters(NO_MEMBER_FILTERS)
+        }}
+        resultCount={t('members.resultCount', { count: totalMembers })}
+      />
 
         {/* Table */}
         {loading ? (
@@ -1740,24 +1357,23 @@ export function MembersPage() {
             {t('members.noMembers')}
           </div>
         ) : (
-          <div data-testid="members-table-wrapper" style={tableWrapperStyles}>
+          <div data-testid="members-table-wrapper" data-table-wrap="" style={tableWrapperStyles}>
             <table
               data-testid="members-table"
               style={{
                 ...tableElementStyles,
-                // `table-layout: fixed` held the Email column to its declared
-                // pixel width regardless of content, so a long email address
-                // (no break opportunity) overflowed the cell and visually
-                // overlapped the next column instead of wrapping or being
-                // clipped (same class of bug as the audit log table, #373 /
-                // #545). `auto` lets the browser size each column to what its
-                // content needs.
-                tableLayout: 'auto',
+                // Fixed again since #1099. It was `auto` because a long email
+                // with no break opportunity overflowed its fixed-width cell and
+                // overlapped the next column (#373 / #545); `auto` cured that by
+                // widening the table past the window instead. Name and email
+                // now share the free width and ellipsize, with the full value
+                // as the tooltip, so the table fits beside the sidebar.
+                tableLayout: 'fixed',
               }}
             >
               <thead>
                 <tr style={headerRowStyle}>
-                  <th style={{ ...headerCellBaseStyle, width: '80px', textAlign: 'center' }}>{t('common.status')}</th>
+                  <th style={{ ...headerCellBaseStyle, width: '72px', textAlign: 'center' }}>{t('common.status')}</th>
                   {/*
                     Was a SEPA-only column. SEPA is one of four things a member
                     can be missing, and the other three were invisible from the
@@ -1766,7 +1382,7 @@ export function MembersPage() {
                     in both places: a count whose list holds different members
                     teaches an admin to distrust the count.
                   */}
-                  <th style={{ ...headerCellBaseStyle, width: '190px' }} data-testid="members-table-header-data">
+                  <th style={{ ...headerCellBaseStyle, width: '150px' }} data-testid="members-table-header-data">
                     {t('members.completeness.column')}
                   </th>
                   <th style={headerCellBaseStyle}>
@@ -1778,11 +1394,12 @@ export function MembersPage() {
                       testId="members-table-header-name"
                     />
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '180px' }} data-testid="members-table-header-email">
+                  <th style={headerCellBaseStyle} data-testid="members-table-header-email">
                     {t('members.table.email')}
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '130px' }}>
+                  <th style={{ ...headerCellBaseStyle, width: '120px', textAlign: 'right' }}>
                     <SortableTableHeader
+                      align="right"
                       label={t('members.table.balance')}
                       sortKey="balance"
                       currentSort={{ key: list.sortKey, direction: list.sortDirection }}
@@ -1790,7 +1407,7 @@ export function MembersPage() {
                       testId="members-table-header-balance"
                     />
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '120px' }}>
+                  <th style={{ ...headerCellBaseStyle, width: '140px' }}>
                     <SortableTableHeader
                       label={t('members.memberSince')}
                       sortKey="created_at"
@@ -1799,7 +1416,7 @@ export function MembersPage() {
                       testId="members-table-header-created"
                     />
                   </th>
-                  <th style={{ ...headerCellBaseStyle, width: '200px', textAlign: 'center' }}>{t('common.actions')}</th>
+                  <th style={{ ...headerCellBaseStyle, width: '88px', textAlign: 'right' }}>{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1829,10 +1446,17 @@ export function MembersPage() {
                     <td style={{ padding: tableSpacing.cellPadding }} data-testid={`members-table-cell-data-${member.id}`}>
                       <MemberGapChips member={member} />
                     </td>
-                    <TableCell testId={`members-table-cell-name-${member.id}`}>
+                    <td
+                      data-testid={`members-table-cell-name-${member.id}`}
+                      style={{ padding: tableSpacing.cellPadding, color: tableColors.cellText, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    >
                       {member.first_name} {member.last_name}
-                    </TableCell>
-                    <td data-testid={`members-table-cell-email-${member.id}`} style={{ padding: tableSpacing.cellPadding }}>
+                    </td>
+                    <td
+                      data-testid={`members-table-cell-email-${member.id}`}
+                      title={member.email ?? undefined}
+                      style={{ padding: tableSpacing.cellPadding, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    >
                       {member.email ?? (
                         <span
                           data-testid={`members-table-cell-email-missing-${member.id}`}
@@ -1862,6 +1486,8 @@ export function MembersPage() {
                         fontSize: '14px',
                         fontWeight: 700,
                         fontVariantNumeric: 'tabular-nums',
+                        textAlign: 'right',
+                        whiteSpace: 'nowrap',
                         color: (member.balance_cents ?? 0) === 0
                           ? theme.colors.text.muted
                           : getBalanceColor(
@@ -1870,47 +1496,37 @@ export function MembersPage() {
                             ),
                       }}
                     >
-                      {formatters.formatPrice(member.balance_cents ?? 0)}
+                      {/* A zero tab reads as a dash (#1099): "0,00 €" in every row
+                          drowned the members who do owe something. */}
+                      {(member.balance_cents ?? 0) === 0 ? '–' : formatters.formatPrice(member.balance_cents ?? 0)}
                     </td>
                     <TableCell testId={`members-table-cell-created-${member.id}`}>
                       {member.created_at ? formatters.formatDate(member.created_at) : '—'}
                     </TableCell>
-                    <TableCell align="center">
-                      <button
-                        data-testid={`members-table-action-edit-${member.id}`}
-                        onClick={() => handleEdit(member)}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: theme.colors.semantic.primary,
-                          cursor: 'pointer',
-                          padding: theme.spacing.sm,
-                        }}
-                        title={t('common.edit')}
-                        aria-label={t('members.editMemberNamed', { name: memberName(member) })}
-                      >
-                        <EditIcon size={18} />
-                      </button>
-                      <button
-                        data-testid={`members-table-action-anonymize-${member.id}`}
-                        onClick={() => setAnonymizeConfirm(member)}
-                        style={{
-                          background: 'transparent',
-                          border: 'none',
-                          color: theme.colors.semantic.warning,
-                          cursor: 'pointer',
-                          padding: theme.spacing.sm,
-                          marginLeft: theme.spacing.md,
-                        }}
-                        title={t('members.anonymizeMember')}
-                        aria-label={t('members.anonymizeMemberNamed', { name: memberName(member) })}
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                          <line x1="9" y1="9" x2="15" y2="15"/>
-                          <line x1="15" y1="9" x2="9" y2="15"/>
-                        </svg>
-                      </button>
+                    <TableCell align="right">
+                      <RowActions>
+                        <RowActionButton
+                          testId={`members-table-action-edit-${member.id}`}
+                          onClick={() => handleEdit(member)}
+                          title={t('common.edit')}
+                          label={t('members.editMemberNamed', { name: memberName(member) })}
+                          icon={<EditIcon size={16} />}
+                        />
+                        <RowActionButton
+                          testId={`members-table-action-anonymize-${member.id}`}
+                          onClick={() => setAnonymizeConfirm(member)}
+                          tone="warning"
+                          title={t('members.anonymizeMember')}
+                          label={t('members.anonymizeMemberNamed', { name: memberName(member) })}
+                          icon={
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                              <line x1="9" y1="9" x2="15" y2="15"/>
+                              <line x1="15" y1="9" x2="9" y2="15"/>
+                            </svg>
+                          }
+                        />
+                      </RowActions>
                     </TableCell>
                   </tr>
                 ))}
@@ -1925,11 +1541,11 @@ export function MembersPage() {
             currentPage={list.page}
             totalPages={totalPages}
             totalItems={totalMembers}
-            pageSize={PER_PAGE}
+            pageSize={list.pageSize}
             onPageChange={list.setPage}
-            onPageSizeChange={() => {}} // Not implemented - always use 20
+            onPageSizeChange={list.setPageSize}
             variant="default"
-            showPageSize={false}
+            showPageSize={true}
             showInfo={true}
             testId="members-pagination"
           />

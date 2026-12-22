@@ -11,6 +11,7 @@
  */
 
 import { Page, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 
 const LIST_URL = /\/api\/admin\/notifications(\?|$)/
@@ -62,20 +63,23 @@ export class NotificationsPage extends BasePage {
     return (await this.page.getByTestId(`notifications-member-${id}`).textContent()) ?? ''
   }
 
-  private async applyFilter(testId: string, value: string) {
-    const response = this.page.waitForResponse(
+  /** The shared filter bar (#1102); "all" is the unfiltered value. */
+  private readonly filterBar = new FilterBarControl(this.page, 'notifications-filter')
+
+  private async applyFilter(filterId: 'kind' | 'status', value: string) {
+    await this.filterBar.pick(
+      filterId,
+      value || 'all',
       (r) => LIST_URL.test(r.url()) && r.request().method() === 'GET'
     )
-    await this.page.getByTestId(testId).selectOption(value)
-    await response
   }
 
   async filterByKind(kind: string) {
-    await this.applyFilter('notifications-filter-kind', kind)
+    await this.applyFilter('kind', kind)
   }
 
   async filterByStatus(status: string) {
-    await this.applyFilter('notifications-filter-status', status)
+    await this.applyFilter('status', status)
   }
 
   /**

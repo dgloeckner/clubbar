@@ -29,6 +29,7 @@ export { SettingsIcon } from './SettingsIcon'
 export { UserIcon } from './UserIcon'
 export { LogoutIcon } from './LogoutIcon'
 export { MoreIcon } from './MoreIcon'
+export { MenuIcon } from './MenuIcon'
 export { PlusIcon } from './PlusIcon'
 
 // Table action icons

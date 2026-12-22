@@ -15,7 +15,7 @@ import { BasePage } from './BasePage'
 
 export class RegistrationsPage extends BasePage {
   private readonly root = () => this.page.getByTestId('registrations-page')
-  private readonly searchInput = () => this.page.getByTestId('registrations-search')
+  private readonly searchInput = () => this.page.getByTestId('registrations-search-input')
   private readonly row = (id: string) => this.page.getByTestId(`registration-row-${id}`)
   private readonly rows = () => this.page.locator('[data-testid^="registration-row-"]')
   private readonly openButton = (id: string) => this.page.getByTestId(`registration-open-${id}`)

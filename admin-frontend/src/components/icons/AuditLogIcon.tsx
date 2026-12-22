@@ -13,9 +13,14 @@ export function AuditLogIcon({ size = 20, ...props }: IconProps) {
       strokeLinejoin="round"
       {...props}
     >
-      {/* Clipboard icon with checkmark - represents audit/logging */}
-      <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
-      <polyline points="9 12 12 15 15 9" />
+      {/* A list (#1099): the log is a list of entries. The checked box it
+          replaced read as a done task. */}
+      <line x1="8" y1="6" x2="21" y2="6" />
+      <line x1="8" y1="12" x2="21" y2="12" />
+      <line x1="8" y1="18" x2="21" y2="18" />
+      <line x1="3" y1="6" x2="3.01" y2="6" />
+      <line x1="3" y1="12" x2="3.01" y2="12" />
+      <line x1="3" y1="18" x2="3.01" y2="18" />
     </svg>
   )
 }
