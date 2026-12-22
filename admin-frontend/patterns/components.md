@@ -476,10 +476,10 @@ and the full test-ID list).
 **Example**:
 ```typescript
 <DateField
-  testId="report-filter-date-from"
+  testId="audit-filter-date-from"
   variant="filter"
   clearable
-  ariaLabel={t('reports.dateFrom')}
+  ariaLabel={t('common.dateFrom')}
   value={dateFrom}
   onChange={setDateFrom}
 />
@@ -1107,6 +1107,22 @@ loading state on `useListQuery`'s `hasLoaded` instead of on `loading`.
 
 ---
 
+### Report Charts — `src/components/reports/`
+
+The pieces of the reports page (UC-A50). They are drawn for that page; reuse the
+parts below before drawing another chart, and do not add a chart library
+(`technologies.md`, section 3).
+
+| Piece | What it is for |
+|-------|----------------|
+| `ReportCard` | The frame of one view: title, one line of explanation, the chart, a footer with legend and headline figure. `{testId}-footer` |
+| `useElementWidth()` | The measured width to draw an SVG at. 0 on the first render — draw nothing then |
+| `ChartTooltipProvider` / `useChartTooltip()` | One tooltip for a whole page; spread the returned handlers on a mark. Works with a pointer and with a tap |
+| `CountUp` | A figure that counts up to its value, and is simply there under `prefers-reduced-motion` |
+| `categoryLegend()` (`utils/reportViews.ts`) | A category's colour by its fixed position, never by its rank |
+
+Text never wears a series colour: a dot beside it carries the identity.
+
 ## Design System Tokens
 
 All components use tokens from `src/styles/design-system.ts`:
@@ -1230,7 +1246,7 @@ literal's alpha to the correct field.
 per #289, they're the canonical danger tint reused wherever an error banner,
 delete button, or danger-adjacent panel needs the same translucent red
 background (and, where it has a border at all, the same border): `ProfilePage`
-error banners, `MainLayout`'s logout buttons, `ReportsPage`'s error style,
+error banners, `MainLayout`'s logout buttons,
 `TerminalsTab`'s revoke button, and others. Reuse the existing badge token instead of hand-writing a new
 `rgba(239, 68, 68, ...)` literal — that's the pattern the issue calls out
 ("the existing `theme.badges.*.bg` pattern already does this ... extend it").
@@ -1414,7 +1430,7 @@ variant still, used only for `MainLayout`'s Profile nav item's active/hover
 background — also reused (likely coincidentally, same numeric value) as
 `ListLoadingOverlay`'s spinner border. `primaryBorder` is the strongest
 variant, used as the open/hover-state `border` on dropdowns and toggles
-(`ReportsPage`, `CategoryFilter`, `LanguageSelector`, and hover handlers in
+(`CategoryFilter`, `LanguageSelector`, and hover handlers in
 `ProductsPage`/`JournalPage`). All four are different alphas by design (all
 exist in the app today) — don't conflate them when tokenizing a new call
 site; match the literal's alpha to the correct field.
@@ -1424,8 +1440,7 @@ site; match the literal's alpha to the correct field.
 `activeTint.primary` is the blue member of a family of translucent
 backgrounds at a shared `0.15` alpha — `theme.softTint` completes it for
 green/orange/red. Used by `StatCard`'s non-blue variants, credit/held/ok
-status chips (`ExcludedFromCollectionPage`), a report card background
-(`ReportsPage`), and severity-tinted panels (`MembersPage`):
+status chips (`ExcludedFromCollectionPage`), and severity-tinted panels (`MembersPage`):
 
 ```typescript
 theme.softTint = {
@@ -1518,7 +1533,7 @@ correct token instead.
 ### Dropdown/Popover Shadow
 
 A third shadow shape, used by open-state dropdowns and popovers
-(`ReportsPage.tsx`'s export menu, `FilterBar.tsx`'s lists, `MobileToolbar.tsx`'s
+(`FilterBar.tsx`'s lists, `MobileToolbar.tsx`'s
 filter panel, `LanguageSelector.tsx`), reimplemented identically (sometimes
 with drifted comma spacing) at every call site:
 

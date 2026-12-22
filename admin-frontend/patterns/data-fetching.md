@@ -15,7 +15,7 @@ responses can come back in any order:
 |----------|------------------------|
 | Type `an` (500 ms debounce), then clear the search box — the cleared query fires with 0 ms delay | If `an` resolves last, the table shows filtered rows under an empty search box |
 | Dashboard auto-refresh every 10 s on a slow backend | Tick N lands after tick N+1 and overwrites newer numbers with older ones |
-| Switch the Reports tab from revenue to consumption | A slow revenue response overwrites the consumption tab |
+| Switch the Reports period from 24 months to 6 | The slower 24-month response overwrites the 6-month page |
 | Navigate away mid-request | A resolved response calls `setState` on an unmounted component |
 
 An `isMounted` ref only covers the last row. The first three are ordering
@@ -97,8 +97,6 @@ single slot would have each load cancel the other:
 const listRequest = useLatestRequest()
 const metricsRequest = useLatestRequest()
 ```
-
-The Reports page follows the same rule with one slot per tab.
 
 ### Whoever aborts owns the spinner
 

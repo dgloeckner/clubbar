@@ -38,6 +38,14 @@ describe('useFormatters', () => {
     })
   })
 
+  describe('formatAxisPrice', () => {
+    it('drops the cents a round tick does not have, and only those', () => {
+      expect(plain(withLanguage('de').formatAxisPrice(150000))).toBe('1.500 €')
+      expect(plain(withLanguage('de').formatAxisPrice(375))).toBe('3,75 €')
+      expect(plain(withLanguage('en').formatAxisPrice(5000))).toBe('€50')
+    })
+  })
+
   /**
    * The TypeScript third of one formatting rule (ADR-0056, decision 4).
    *

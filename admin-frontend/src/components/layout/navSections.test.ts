@@ -147,8 +147,8 @@ describe('role filtering', () => {
     const groupsOf = (roles: AdminRole[]) => sidebarBlocks(roles).map((b) => b.group?.key ?? null)
 
     expect(groupsOf(['admin'])).toEqual([null, 'masterData', 'cash', 'system'])
-    // Products and Reports only: no Dashboard head, no System heading.
-    expect(groupsOf(['getraenkewart'])).toEqual(['masterData', 'cash'])
+    // Products only: no Dashboard head, no Cash and no System heading.
+    expect(groupsOf(['getraenkewart'])).toEqual(['masterData'])
     for (const roles of ALL_ROLES) {
       for (const block of sidebarBlocks(roles)) {
         expect(block.sections.length, roles.join('+')).toBeGreaterThan(0)

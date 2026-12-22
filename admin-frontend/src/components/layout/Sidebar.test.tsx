@@ -67,6 +67,7 @@ describe('Sidebar', () => {
     renderSidebar(['getraenkewart'])
 
     expect(screen.queryByTestId('sidebar-group-system')).toBeNull()
+    expect(screen.queryByTestId('sidebar-group-cash')).toBeNull()
     expect(screen.queryByTestId('nav-dashboard')).toBeNull()
     expect(screen.getByTestId('nav-products')).toBeTruthy()
   })

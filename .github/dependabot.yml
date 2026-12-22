@@ -122,11 +122,6 @@ updates:
           - "@types/react"
           - "@types/react-dom"
           - "@testing-library/*"
-          # recharts renders with react and enumerates the majors it accepts
-          # (`^16 || ^17 || ^18 || ^19`), so from react 19 on it is in exactly
-          # the position testing-library was in: the next react cannot install
-          # without it.
-          - "recharts"
 
       # Kept out of the `react` group on purpose. Router majors are breaking on
       # their own schedule and get their own pull request; the two packages are
@@ -207,7 +202,6 @@ updates:
           - "@types/react"
           - "@types/react-dom"
           - "@testing-library/*"
-          - "recharts"
           - "react-router"
           - "react-router-dom"
           - "i18next"

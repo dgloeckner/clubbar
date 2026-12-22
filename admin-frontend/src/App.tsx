@@ -30,16 +30,8 @@ import { ProfilePage } from './pages/ProfilePage'
 import { DashboardPage } from './pages/DashboardPage'
 import { InsufficientRolePage } from './pages/InsufficientRolePage'
 
-// Reports is the only page that imports Recharts, and Recharts arrives with a
-// complete Redux stack of its own (@reduxjs/toolkit, react-redux, redux,
-// redux-thunk, reselect, immer) plus a dozen d3 packages — 103 KB gzipped,
-// 29% of the bundle, on roughly half the production dependency tree. In one
-// chunk that was downloaded and parsed by every admin on every page, for a
-// page most of them never open (#655).
-//
-// Split at the route rather than by a manual chunk rule: the router already
-// draws this boundary, and React.lazy makes the fetch follow the navigation
-// instead of the build config.
+// The reports page draws its charts by hand and is the only page that needs
+// them, so it is fetched when somebody opens it (#655).
 const ReportsPage = lazy(() =>
   import('./pages/ReportsPage').then((module) => ({ default: module.ReportsPage })),
 )
