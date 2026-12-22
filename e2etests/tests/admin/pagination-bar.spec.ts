@@ -2,11 +2,15 @@
  * The pagination bar (#1100): pinned to the bottom of the list at 1280 × 800,
  * one set of sizes everywhere, and a size remembered per list.
  *
- * Patterns: 005 (test ids), 008 (assertions). Reads the seeded lists only; the
- * page size lives in this test's own browser context, so it is isolated.
+ * Patterns: 001 (own data), 005 (test ids), 008 (assertions). The bar renders
+ * only for a list with rows, so the test books one transaction itself — a
+ * fresh CI database has no bookings. Members, products and the audit log always
+ * have seed rows. Settlements may legitimately be empty on a fresh database
+ * (creating one is a whole settlement run), so that list alone is checked only
+ * when it has rows. The page size lives in this test's own browser context.
  */
 
-import { test, expect } from '../../fixtures/pageObjects'
+import { test, expect } from '../../fixtures/auth.fixture'
 
 const LISTS: Array<[path: string, testId: string]> = [
   ['/members', 'members-pagination'],
@@ -19,12 +23,18 @@ const LISTS: Array<[path: string, testId: string]> = [
 test.describe('Pagination bar', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('is visible without scrolling on every list page', async ({ page }) => {
+  test('is visible without scrolling on every list page', async ({ page, testTransactions }) => {
+    const member = await testTransactions.createMember(`Pag${Date.now()}`, 'Bar')
+    await testTransactions.createSyncTransaction(member.id, 250, 'pagination-bar booking')
+
     for (const [path, testId] of LISTS) {
       await page.goto(path)
-      // A list with no rows has no bar (a fresh CI database has no bookings).
-      await expect(page.locator(`[data-testid="${testId}-toolbar"][data-pinned], [data-testid$="empty-state"]`).first()).toBeVisible()
-      if ((await page.locator('[data-testid$="empty-state"]').count()) > 0) continue
+      if (path === '/settlements') {
+        await expect(
+          page.locator(`[data-testid="${testId}-toolbar"][data-pinned], [data-testid$="empty-state"]`).first()
+        ).toBeVisible()
+        if ((await page.locator('[data-testid$="empty-state"]').count()) > 0) continue
+      }
       // `data-pinned` tells the pagination bar from a page's filter toolbar,
       // which on the journal shares the `<id>-toolbar` test id.
       const bar = page.locator(`[data-testid="${testId}-toolbar"][data-pinned]`)
