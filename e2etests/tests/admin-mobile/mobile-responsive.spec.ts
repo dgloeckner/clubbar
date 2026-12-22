@@ -104,21 +104,21 @@ test.describe('Mobile Responsive Layout', () => {
       await expect(page).toHaveURL(/\/journal/)
     })
 
-    test('should navigate to Settlements via More popup', async ({ page }) => {
+    test('should navigate to Settlements via More sheet', async ({ page }) => {
       await page.getByTestId('tab-more').click()
-      await expect(page.getByTestId('tab-more-popup')).toBeVisible()
+      await expect(page.getByTestId('more-sheet')).toBeVisible()
       await page.getByTestId('tab-settlements').click()
       await expect(page).toHaveURL(/\/settlements/)
     })
 
-    test('should show More popup when clicking More tab', async ({ page }) => {
+    test('should show More sheet when clicking More tab', async ({ page }) => {
       await page.getByTestId('tab-more').click()
-      await expect(page.getByTestId('tab-more-popup')).toBeVisible()
+      await expect(page.getByTestId('more-sheet')).toBeVisible()
     })
 
-    test('should display all items in More popup', async ({ page }) => {
+    test('should display all items in More sheet', async ({ page }) => {
       await page.getByTestId('tab-more').click()
-      await expect(page.getByTestId('tab-more-popup')).toBeVisible()
+      await expect(page.getByTestId('more-sheet')).toBeVisible()
 
       await expect(page.getByTestId('tab-settlements')).toBeVisible()
       await expect(page.getByTestId('tab-reports')).toBeVisible()
@@ -127,7 +127,7 @@ test.describe('Mobile Responsive Layout', () => {
     })
 
     // #366: Categories is a tab of the Products page, not a top-level entry —
-    // it no longer appears in the bottom tab bar's More popup.
+    // it no longer appears in the bottom tab bar's More sheet.
     test('should navigate to Categories via the Products tab', async ({ page }) => {
       await page.getByTestId('tab-products').click()
       await expect(page).toHaveURL(/\/products/)
@@ -135,9 +135,9 @@ test.describe('Mobile Responsive Layout', () => {
       await expect(page).toHaveURL(/\/products\/categories/)
     })
 
-    test('should navigate to Reports from More popup', async ({ page }) => {
+    test('should navigate to Reports from More sheet', async ({ page }) => {
       await page.getByTestId('tab-more').click()
-      await expect(page.getByTestId('tab-more-popup')).toBeVisible()
+      await expect(page.getByTestId('more-sheet')).toBeVisible()
       await page.getByTestId('tab-reports').click()
       await expect(page).toHaveURL(/\/reports/)
     })

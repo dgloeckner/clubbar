@@ -181,6 +181,8 @@ export const theme = {
     // Dropdown/popover shadow — reimplemented identically (with drifted
     // comma spacing) at every open-state dropdown call site (#289).
     dropdown: '0 10px 40px rgba(0, 0, 0, 0.4)',
+    // A sheet rising from the bottom of a phone (#1103): the shadow falls upwards.
+    sheet: '0 -4px 20px rgba(0, 0, 0, 0.4)',
   },
 
   transitions: {
@@ -256,6 +258,10 @@ export const theme = {
   // migrated off raw rgba() literals (#289).
   overlay: {
     backdrop: withAlpha('#000000', 0.5),
+    // The dimmed page behind the sidebar drawer (#1097) and the phone's
+    // "Mehr" sheet (#1103): the page stays readable enough to know where
+    // a tap outside lands.
+    scrim: withAlpha('#030810', 0.62),
   },
 
   // Mobile card container: the subtle white tint used as background + border

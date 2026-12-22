@@ -46,8 +46,7 @@ export class MainLayoutPage extends BasePage {
   private readonly insufficientRole = () => this.page.locator('[data-testid="insufficient-role-page"]')
   private readonly insufficientRoleHomeLink = () =>
     this.page.locator('[data-testid="insufficient-role-home-link"]')
-  private readonly headerLogoutButton = () =>
-    this.page.locator('[data-testid="header-logout-button"], [data-testid="header-logout-button-mobile"]').first()
+  private readonly headerLogoutButton = () => this.page.locator('[data-testid="header-logout-button"]')
 
   constructor(page: Page) {
     super(page)
@@ -98,8 +97,114 @@ export class MainLayoutPage extends BasePage {
     await this.page.waitForURL('**/profile', { timeout: 5000 })
   }
 
+  /**
+   * Sign out the way the viewport offers it: the sidebar's button from 769px,
+   * the last row of the "Mehr" sheet on a phone (#1103).
+   */
   async clickLogout() {
+    if ((await this.getShellMode()) === 'phone') {
+      await this.openMoreSheet()
+      await this.moreSheet().getByTestId('more-sheet-logout').click()
+      return
+    }
     await this.headerLogoutButton().click()
+  }
+
+  /*
+   * THE PHONE SHELL (#1103): a 50px header, the tab bar, and the "Mehr" sheet.
+   */
+
+  private readonly phoneHeader = () => this.page.getByTestId('phone-header')
+  private readonly tabBar = () => this.page.getByTestId('bottom-tab-bar')
+  private readonly moreTab = () => this.page.getByTestId('tab-more')
+  private readonly moreSheet = () => this.page.getByTestId('more-sheet')
+  private readonly moreSheetScrim = () => this.page.getByTestId('more-sheet-scrim')
+
+  async waitForTabBar() {
+    await expect(this.tabBar()).toBeVisible({ timeout: 10000 })
+  }
+
+  /** The phone header's height and what it holds besides the brand link. */
+  async measurePhoneHeader(): Promise<{ height: number; buttons: number; name: string }> {
+    await expect(this.phoneHeader()).toBeVisible()
+    return this.phoneHeader().evaluate((header) => ({
+      height: header.getBoundingClientRect().height,
+      buttons: header.querySelectorAll('button').length,
+      name: header.querySelector('[data-testid="header-brand-name"]')?.textContent ?? '',
+    }))
+  }
+
+  /** The tab bar's own entries, left to right. */
+  async getTabBarTestIds(): Promise<string[]> {
+    await this.waitForTabBar()
+    return this.tabBar()
+      .locator(':scope > [data-testid^="tab-"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  async expectRegistrationsBadgeOnTab() {
+    await expect(this.page.getByTestId('tab-registrations').getByTestId('registrations-count-badge')).toBeVisible()
+  }
+
+  async openMoreSheet() {
+    await this.waitForTabBar()
+    await this.moreTab().click()
+    await expect(this.moreSheet()).toBeVisible()
+  }
+
+  async expectMoreSheetOpen() {
+    await expect(this.moreSheet()).toBeVisible()
+    await expect(this.moreTab()).toHaveAttribute('aria-expanded', 'true')
+  }
+
+  async expectMoreSheetClosed() {
+    await expect(this.moreSheet()).toBeHidden()
+    await expect(this.moreTab()).toHaveAttribute('aria-expanded', 'false')
+  }
+
+  /**
+   * Every row of the open sheet, top to bottom: sections, then the profile and
+   * sign-out. A section the bar has a tab for is `more-sheet-<id>`; one it has
+   * no tab for is `tab-<id>`.
+   */
+  async getMoreSheetEntryTestIds(): Promise<string[]> {
+    return this.moreSheet()
+      .locator('a[data-testid], button[data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** The sheet's headings, e.g. `more-sheet-group-system`. */
+  async getMoreSheetGroupTestIds(): Promise<string[]> {
+    return this.moreSheet()
+      .locator('[data-testid^="more-sheet-group-"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** The height of the shortest row in the open sheet — its touch target. */
+  async getSmallestMoreSheetRowHeight(): Promise<number> {
+    const heights = await this.moreSheet()
+      .locator('a[data-testid], button[data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height))
+    return Math.min(...heights)
+  }
+
+  /** Follow a row of the sheet, opening the sheet first. */
+  async openMoreSheetEntry(testId: string) {
+    await this.openMoreSheet()
+    await this.moreSheet().getByTestId(testId).click()
+  }
+
+  /** Tap the dimmed page above the sheet. */
+  async tapOutsideMoreSheet() {
+    await this.moreSheetScrim().click({ position: { x: 20, y: 20 } })
+  }
+
+  async pressEscape() {
+    await this.page.keyboard.press('Escape')
+  }
+
+  async tapMoreTab() {
+    await this.moreTab().click()
   }
 
   private readonly desktopNav = () => this.page.locator('[data-testid="desktop-nav"]')

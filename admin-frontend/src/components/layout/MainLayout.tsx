@@ -10,7 +10,6 @@ import { theme } from '../../styles/design-system'
 import { useAuth } from '../../context/AuthContext'
 import { useLoading } from '../../context/LoadingContext'
 import { useInstanceConfig } from '../../context/InstanceConfigContext'
-import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { LoadingIndicator } from '../common/LoadingIndicator'
 import { usePendingRegistrationCount } from '../../hooks/usePendingRegistrationCount'
 import { BottomTabBar } from './BottomTabBar'
@@ -18,7 +17,7 @@ import { Sidebar } from './Sidebar'
 import { SidebarDrawer } from './SidebarDrawer'
 import { SIDEBAR_WIDTH, useShellMode } from './shellMode'
 import { SchedulerBanner } from './SchedulerBanner'
-import { LogoutIcon, MenuIcon } from '../icons'
+import { MenuIcon } from '../icons'
 
 interface MainLayoutProps {
   children: React.ReactNode
@@ -31,7 +30,6 @@ export function MainLayout({ children }: MainLayoutProps) {
   const { displayName, logout, roles } = useAuth()
   const { isLoading } = useLoading()
   const { instanceName } = useInstanceConfig()
-  const breakpoint = useBreakpoint()
   const shellMode = useShellMode()
   const pendingRegistrations = usePendingRegistrationCount(roles)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -57,7 +55,6 @@ export function MainLayout({ children }: MainLayoutProps) {
   // (ADR-0044, #516). The filtering lives in `sidebarBlocks`/`mobile*Sections`,
   // over the one nav table both navigations render (`navSections.tsx`).
   const isMobile = shellMode === 'phone'
-  const isSmallMobile = breakpoint === 'smallMobile'
   const version = import.meta.env.VITE_APP_VERSION || 'dev'
 
   const sidebar = (
@@ -78,7 +75,7 @@ export function MainLayout({ children }: MainLayoutProps) {
     The shell (#1097). From 1100px the sidebar is the only pinned element: no
     header bar, no footer bar, and the page scrolls beside it. 769–1099px shows
     a 48px bar with the burger instead, and the same sidebar opens as a drawer.
-    Up to 768px the phone header and the bottom tab bar stay as they were.
+    Up to 768px a 50px header and the bottom tab bar frame the page (#1103).
   */
   return (
     <div
@@ -147,96 +144,56 @@ export function MainLayout({ children }: MainLayoutProps) {
         </>
       )}
 
-      {/* Phone header — unchanged by #1097; the phone work is #1103 */}
+      {/*
+        Phone header (#1103): 50px, the logo and the club's name, nothing else.
+        Sign-out and the profile are at the end of the "Mehr" sheet.
+      */}
       {isMobile && (
         <header
+          data-testid="phone-header"
           style={{
             flexShrink: 0,
+            height: '50px',
+            boxSizing: 'border-box',
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 12px',
             background: theme.colors.bg.secondary,
             borderBottom: `1px solid ${theme.colors.border.light}`,
-            padding: `${theme.spacing.sm} ${theme.spacing.sm}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: theme.spacing.md,
-            alignItems: 'center',
           }}
         >
-          {/* Logo + Nav */}
-          <div
+          <Link
+            to="/"
+            data-testid="header-logo-link"
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: theme.spacing.xl,
-              width: '100%',
-              justifyContent: 'space-between',
+              gap: '10px',
+              minWidth: 0,
+              minHeight: '44px',
+              textDecoration: 'none',
+              color: theme.colors.text.primary,
             }}
           >
-            <Link
-              to="/"
-              data-testid="header-logo-link"
+            <img
+              src="/logo.svg"
+              alt="Club Bar Logo"
+              data-testid="header-logo"
+              style={{ width: 30, height: 30, flexShrink: 0 }}
+            />
+            <span
+              data-testid="header-brand-name"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: theme.spacing.md,
-                textDecoration: 'none',
+                fontSize: '15px',
+                fontWeight: theme.typography.fontWeight.semibold,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}
             >
-              <img
-                src="/logo.svg"
-                alt="Club Bar Logo"
-                data-testid="header-logo"
-                style={{
-                  width: '60px',
-                  height: '60px',
-                }}
-              />
-              <div>
-                <h1
-                  data-testid="header-brand-name"
-                  style={{
-                    margin: 0,
-                    fontSize: theme.typography.fontSize.lg,
-                    fontWeight: theme.typography.fontWeight.semibold,
-                    color: theme.colors.text.primary,
-                  }}
-                >
-                  {instanceName}
-                </h1>
-                <p
-                  data-testid="header-brand-subtitle"
-                  style={{
-                    margin: 0,
-                    fontSize: theme.typography.fontSize.xs,
-                    color: theme.colors.text.secondary,
-                  }}
-                >
-                  Admin
-                </p>
-              </div>
-            </Link>
-
-            {/* User Badge on mobile - show logout icon next to logo */}
-            <button
-              data-testid="header-logout-button-mobile"
-              onClick={handleLogout}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: isSmallMobile ? '0' : theme.spacing.sm,
-                padding: isSmallMobile ? '8px' : `${theme.spacing.sm} ${theme.spacing.md}`,
-                background: theme.badges.danger.bg,
-                border: `1px solid ${theme.badges.danger.border}`,
-                borderRadius: theme.borderRadius.md,
-                fontSize: theme.typography.fontSize.sm,
-                color: theme.colors.semantic.danger,
-                cursor: 'pointer',
-                transition: `all ${theme.transitions.default}`,
-              }}
-            >
-              <LogoutIcon size={20} />
-              {!isSmallMobile && <span>{t('nav.logout')}</span>}
-            </button>
-          </div>
+              {instanceName}
+            </span>
+          </Link>
         </header>
       )}
 
@@ -286,7 +243,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         </div>
       </main>
 
-      {isMobile && <BottomTabBar pendingRegistrations={pendingRegistrations} />}
+      {isMobile && <BottomTabBar pendingRegistrations={pendingRegistrations} onLogout={handleLogout} />}
     </div>
   )
 }

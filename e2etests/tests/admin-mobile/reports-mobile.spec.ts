@@ -189,16 +189,16 @@ test.describe('Reports Page - Mobile', () => {
   })
 
   test.describe('Navigation to Reports from Bottom Tab Bar', () => {
-    test('should navigate to reports via More popup in bottom tab bar', async ({ page }) => {
+    test('should navigate to reports via More sheet in bottom tab bar', async ({ page }) => {
       // Go to a different page first
       await page.goto('/members')
       await page.getByTestId('bottom-tab-bar').waitFor({ state: 'visible', timeout: 10000 })
 
-      // Open the More popup
+      // Open the More sheet
       await page.getByTestId('tab-more').click()
-      await expect(page.getByTestId('tab-more-popup')).toBeVisible()
+      await expect(page.getByTestId('more-sheet')).toBeVisible()
 
-      // Click Reports in More popup
+      // Click Reports in More sheet
       await page.getByTestId('tab-reports').click()
 
       // Should navigate to /reports

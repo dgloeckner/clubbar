@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import mainLayoutSource from './MainLayout.tsx?raw'
 import bottomTabBarSource from './BottomTabBar.tsx?raw'
 import sidebarSource from './Sidebar.tsx?raw'
+import moreSheetSource from './MoreSheet.tsx?raw'
 import de from '../../../public/locales/de.json'
 import en from '../../../public/locales/en.json'
 import {
@@ -97,6 +98,7 @@ describe('the navigation components hold no list of their own', () => {
     'MainLayout.tsx': mainLayoutSource,
     'BottomTabBar.tsx': bottomTabBarSource,
     'Sidebar.tsx': sidebarSource,
+    'MoreSheet.tsx': moreSheetSource,
   })) {
     it(`${name} names no section path`, () => {
       expect([...source.matchAll(/path: '(\/[^']*)'/g)].map((m) => m[1])).toEqual([])

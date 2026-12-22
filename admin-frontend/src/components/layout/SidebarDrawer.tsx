@@ -8,8 +8,10 @@
  * left behind to trap focus or catch a click.
  */
 
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { theme } from '../../styles/design-system'
+import { useTrappedFocus } from './useTrappedFocus'
 
 interface SidebarDrawerProps {
   open: boolean
@@ -21,50 +23,7 @@ interface SidebarDrawerProps {
 
 export function SidebarDrawer({ open, onClose, returnFocusRef, children }: SidebarDrawerProps) {
   const { t } = useTranslation()
-  const panelRef = useRef<HTMLDivElement>(null)
-  const wasOpen = useRef(false)
-
-  useEffect(() => {
-    if (open) {
-      wasOpen.current = true
-      const first = panelRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled])')
-      ;(first ?? panelRef.current)?.focus()
-      return
-    }
-    if (wasOpen.current) {
-      wasOpen.current = false
-      returnFocusRef.current?.focus()
-    }
-  }, [open, returnFocusRef])
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
-        return
-      }
-      // While open, Tab cycles inside the drawer: the page behind is dimmed
-      // and not what the keyboard should wander into.
-      if (e.key === 'Tab' && panelRef.current) {
-        const focusable = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')
-        )
-        if (focusable.length === 0) return
-        const first = focusable[0]
-        const last = focusable[focusable.length - 1]
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault()
-          last.focus()
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault()
-          first.focus()
-        }
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  const panelRef = useTrappedFocus(open, onClose, returnFocusRef)
 
   if (!open) return null
 
@@ -73,7 +32,7 @@ export function SidebarDrawer({ open, onClose, returnFocusRef, children }: Sideb
       <div
         data-testid="sidebar-scrim"
         onClick={onClose}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(3, 8, 16, 0.62)' }}
+        style={{ position: 'absolute', inset: 0, background: theme.overlay.scrim }}
       />
       <div
         ref={panelRef}

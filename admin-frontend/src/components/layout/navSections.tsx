@@ -2,7 +2,7 @@
  * The panel's sections, once, for every navigation surface (#782 follow-up).
  *
  * There are two navigations — `Sidebar` (fixed from 1100px, a drawer from 769px)
- * and `BottomTabBar` at the foot of a phone — and until this table existed each
+ * and `BottomTabBar` with its `MoreSheet` at the foot of a phone — and until this table existed each
  * kept its own literal
  * list. That is a silent failure mode rather than a duplication annoyance: the
  * self-registration inbox was added to the header list alone, so `/registrations`
@@ -21,8 +21,11 @@
  * - `group` — the sidebar's heading the entry sits under (#1097). Dashboard and
  *   the profile stand alone; every other section names one, and
  *   `navSections.test.ts` fails when a section is added without one.
- * - `mobile` — `'primary'` is a tab in the bar, `'more'` is the popup behind it.
- *   The bar has room for a handful of icons and the rest is one tap further in.
+ * - `mobile` — `'primary'` is a tab in the bar, `'more'` is reached through the
+ *   "Mehr" sheet only. The bar has room for a handful of icons; the sheet
+ *   (`MoreSheet`, #1103) lists every section, grouped as the sidebar groups
+ *   them — it renders `sidebarBlocks`, not a list of its own — and ends with
+ *   the profile and sign-out.
  * - `shortLabelKey` — the bottom bar renders labels at 9px in a shared row, so
  *   the long German compounds get an abbreviation rather than an ellipsis in
  *   the middle of a word.
@@ -238,10 +241,17 @@ export function mobilePrimarySections(roles: AdminRole[] | undefined): NavSectio
   return permittedSections(roles).filter((section) => section.mobile === 'primary')
 }
 
-/** The bottom bar's More popup. */
+/** The sections a phone reaches through "Mehr" only — they have no tab. */
 export function mobileMoreSections(roles: AdminRole[] | undefined): NavSection[] {
   return permittedSections(roles).filter((section) => section.mobile === 'more')
 }
+
+/**
+ * The profile's entry. The sidebar reaches it through the admin's name and the
+ * phone's sheet lists it after the groups, so both need it by name rather than
+ * through a block.
+ */
+export const PROFILE_SECTION: NavSection = NAV_SECTIONS.find((section) => section.id === 'profile')!
 
 /**
  * A section's icon, wearing its badge where it has one.
