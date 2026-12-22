@@ -17,6 +17,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { theme } from '../../styles/design-system'
+import { brandLogoStyle } from './brandLogo'
 import type { AdminRole } from '../../api/generated/model/adminRole'
 import { renderSectionIcon, sidebarBlocks } from './navSections'
 import { LogoutIcon } from '../icons'
@@ -114,7 +115,7 @@ export function Sidebar({
           color: theme.colors.text.primary,
         }}
       >
-        <img src="/logo.svg" alt="Club Bar Logo" data-testid="header-logo" style={{ width: 48, height: 48, flexShrink: 0 }} />
+        <img src="/logo.svg" alt="Club Bar Logo" data-testid="header-logo" style={brandLogoStyle(64)} />
         <span
           data-testid="header-brand-name"
           style={{
@@ -213,15 +214,15 @@ export function Sidebar({
             aria-hidden="true"
             data-testid="header-user-icon"
             style={{
-              width: 28,
-              height: 28,
+              width: 36,
+              height: 36,
               flexShrink: 0,
               borderRadius: '50%',
               background: theme.activeTint.primaryStrong,
               color: theme.colors.semantic.primary,
               display: 'grid',
               placeItems: 'center',
-              fontSize: '11px',
+              fontSize: '14px',
               fontWeight: 600,
             }}
           >

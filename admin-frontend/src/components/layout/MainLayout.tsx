@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { theme } from '../../styles/design-system'
+import { brandLogoStyle } from './brandLogo'
 import { useAuth } from '../../context/AuthContext'
 import { useLoading } from '../../context/LoadingContext'
 import { useInstanceConfig } from '../../context/InstanceConfigContext'
@@ -179,7 +180,7 @@ export function MainLayout({ children }: MainLayoutProps) {
               src="/logo.svg"
               alt="Club Bar Logo"
               data-testid="header-logo"
-              style={{ width: 40, height: 40, flexShrink: 0 }}
+              style={brandLogoStyle(40)}
             />
             <span
               data-testid="header-brand-name"
