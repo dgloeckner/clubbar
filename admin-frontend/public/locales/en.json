@@ -431,6 +431,7 @@
       "gapsTitle": "Missing data",
       "lineHeadline_one": "{{count}} member is missing data:",
       "lineHeadline_other": "{{count}} members are missing data:",
+      "lineHeadlineShort": "Missing:",
       "quickCardUid": "without card",
       "quickSepa": "without SEPA",
       "quickEmail": "without email",
@@ -486,6 +487,7 @@
     "exportData": "Export data",
     "statsLine": {
       "active": "Active",
+      "activeMembers": "Active members",
       "openItems": "Open items",
       "lastSettlement": "Last settlement"
     },

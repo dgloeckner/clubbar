@@ -76,7 +76,9 @@ export function MemberDataQualityPanel({
     >
       <span aria-hidden="true">⚠</span>
       <span data-testid="members-data-quality-headline" title={t('members.completeness.headline', { count: incomplete, total })}>
-        {t('members.completeness.lineHeadline', { count: incomplete })}
+        {/* A phone has room for "Es fehlt:" and the chips on one line (#1103);
+            the full sentence is the title. */}
+        {isMobile ? t('members.completeness.lineHeadlineShort') : t('members.completeness.lineHeadline', { count: incomplete })}
       </span>
       {rows.map((row) => {
         const pressed = activeGap === row.gap
@@ -93,7 +95,7 @@ export function MemberDataQualityPanel({
             <b data-testid={`members-data-quality-count-${row.gap}`} style={{ fontFamily: theme.typography.fontFamily.mono }}>
               {row.count}
             </b>
-            {t(QUICK_FILTER_LABEL[row.gap])}
+            {t(isMobile ? row.labelKey : QUICK_FILTER_LABEL[row.gap])}
           </button>
         )
       })}
@@ -104,7 +106,7 @@ export function MemberDataQualityPanel({
         onClick={onShowAllIncomplete}
         style={{ ...chipStyle(activeGap === 'all'), borderStyle: 'dashed' }}
       >
-        {t('members.completeness.showAll')}
+        {isMobile ? t('common.all') : t('members.completeness.showAll')}
       </button>
     </div>
   )

@@ -22,7 +22,8 @@ import { theme } from '../../styles/design-system'
 import { MEMBER_GAPS, memberGaps } from '../../utils/memberCompleteness'
 import type { MemberListItem } from '../../api/generated/model'
 
-export function MemberGapChips({ member }: { member: MemberListItem }) {
+/** `wrap` lets the chips take a second line — the phone card's column is narrow (#1103). */
+export function MemberGapChips({ member, wrap = false }: { member: MemberListItem; wrap?: boolean }) {
   const { t } = useTranslation()
   const gaps = memberGaps(member)
 
@@ -31,7 +32,7 @@ export function MemberGapChips({ member }: { member: MemberListItem }) {
   if (gaps.length === 0) return null
 
   return (
-    <span style={{ display: 'flex', flexWrap: 'nowrap', gap: theme.spacing.xs }}>
+    <span style={{ display: 'flex', flexWrap: wrap ? 'wrap' : 'nowrap', gap: theme.spacing.xs }}>
       {gaps.map((gap) => {
         const definition = MEMBER_GAPS.find((candidate) => candidate.gap === gap)
         if (!definition) return null

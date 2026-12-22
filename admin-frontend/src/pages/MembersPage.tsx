@@ -28,7 +28,6 @@ import { FilterBar } from '../components/tables/FilterBar'
 import { PaginationToolbar } from '../components/tables/PaginationToolbar'
 import { SortableTableHeader } from '../components/tables/SortableTableHeader'
 import { StatusToggleCell } from '../components/tables/StatusToggleCell'
-import { Toggle } from '../components/common/Toggle'
 import { RowActionButton, RowActions } from '../components/tables/RowActionButton'
 import { TableCell } from '../components/tables/TableCell'
 import { LanguageSelector } from '../components/forms/LanguageSelector'
@@ -61,6 +60,7 @@ import { ClearedValueNotice } from '../components/members/ClearedValueNotice'
 import { MemberDataQualityPanel } from '../components/members/MemberDataQualityPanel'
 import { PrintOpenMandatesDialog, type MandatePrintOutcome } from '../components/members/PrintOpenMandatesDialog'
 import { MemberGapChips } from '../components/members/MemberGapChips'
+import { MemberCard } from '../components/members/MemberCard'
 import { MemberStatsLine } from '../components/members/MemberStatsLine'
 import { MEMBER_GAPS, type MemberGap } from '../utils/memberCompleteness'
 import {
@@ -942,6 +942,18 @@ export function MembersPage() {
   // the filters a quick filter applies, and nothing else.
   const activeQuickFilter = quickFilterOf(list.filters)
 
+  // The last settlement is an *instant*, so it is formatted whole: a
+  // `.split('T')[0]` kept the UTC calendar day, which is not the reader's day
+  // for anything settled late in the evening.
+  const memberStats = (layout: 'line' | 'tiles') => (
+    <MemberStatsLine
+      layout={layout}
+      active={activeMembersCount === null || activeMembersCount === undefined ? '—' : String(activeMembersCount)}
+      openItems={totalBalance === null ? '—' : formatters.formatPrice(totalBalance)}
+      lastSettlement={lastSettlementDate ? formatters.formatDate(lastSettlementDate) : '—'}
+    />
+  )
+
   return (
     <div data-testid="members-page">
       {/*
@@ -952,13 +964,33 @@ export function MembersPage() {
         section disagreed about where the section's name lives.
       */}
       <PageHeader
-        title={t('members.title')}
-        // On a desktop the count is in the filter bar (#1102); a second copy
-        // under the title cost the list a row at 1280 × 800.
-        subtitle={
+        // On a desktop the count is in the filter bar (#1102). On a phone it
+        // is a chip beside the title (#1103): a line of its own under the
+        // title cost the list most of a card.
+        title={
           isMobile ? (
-            <span data-testid="members-count-summary">{t('members.countFound', { count: totalMembers })}</span>
-          ) : undefined
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+              {t('members.title')}
+              <span
+                data-testid="members-count-summary"
+                aria-label={t('members.countFound', { count: totalMembers })}
+                style={{
+                  padding: '1px 9px',
+                  borderRadius: theme.borderRadius.full,
+                  background: theme.colors.bg.surfaceSubtle,
+                  color: theme.colors.text.secondary,
+                  fontFamily: theme.typography.fontFamily.mono,
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  letterSpacing: 0,
+                }}
+              >
+                {totalMembers}
+              </span>
+            </span>
+          ) : (
+            t('members.title')
+          )
         }
         actions={
           <>
@@ -1011,17 +1043,10 @@ export function MembersPage() {
 
       <MembersTabs
         excludedCount={excludedLoading ? undefined : excludedCount}
-        aside={
-          // The last settlement is an *instant*, so it is formatted whole: a
-          // `.split('T')[0]` kept the UTC calendar day, which is not the
-          // reader's day for anything settled late in the evening.
-          <MemberStatsLine
-            active={activeMembersCount === null || activeMembersCount === undefined ? '—' : String(activeMembersCount)}
-            openItems={totalBalance === null ? '—' : formatters.formatPrice(totalBalance)}
-            lastSettlement={lastSettlementDate ? formatters.formatDate(lastSettlementDate) : '—'}
-          />
-        }
+        // On a phone the figures are two tiles under the tabs (#1103).
+        aside={isMobile ? undefined : memberStats('line')}
       />
+      {isMobile && memberStats('tiles')}
 
       {/* Said on the page, after the dialog has closed: the download itself
           succeeded, and this is the one thing about it the PDF cannot say for
@@ -1213,106 +1238,21 @@ export function MembersPage() {
           ) : (
             <div data-testid="members-mobile-cards" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {members.map((member) => (
-                <div
+                <MemberCard
                   key={member.id}
-                  data-testid={`member-card-${member.id}`}
-                  style={{
-                    background: theme.mobileCard.bg,
-                    border: `1px solid ${theme.mobileCard.border}`,
-                    borderRadius: '10px',
-                    padding: '14px 16px',
-                  }}
-                >
-                  {/* Row 1: toggle + name */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                    <Toggle
-                      isEnabled={member.is_active ?? false}
-                      onChange={() => handleStatusToggle(member)}
-                      size="small"
-                      testId={`members-status-toggle-${member.id}`}
-                    />
-                    {/* minWidth: 0 lets a long, unbreakable name shrink and
-                        ellipsize instead of pushing the balance off the card
-                        — flex items default to min-width: auto, which
-                        refuses to shrink below the text's intrinsic width. */}
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600, color: theme.colors.text.primary, fontSize: '14px' }}>
-                      {member.first_name} {member.last_name}
-                    </span>
-                    {/* The Deckel rides on the name row rather than down with
-                        the metadata: on a phone it is the one figure worth
-                        reading without opening anything. */}
-                    <span
-                      data-testid={`member-card-balance-${member.id}`}
-                      style={{
-                        flexShrink: 0,
-                        whiteSpace: 'nowrap',
-                        fontFamily: 'JetBrains Mono, monospace',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        fontVariantNumeric: 'tabular-nums',
-                        color: (member.balance_cents ?? 0) === 0
-                          ? theme.colors.text.muted
-                          : getBalanceColor(
-                              member.balance_cents ?? 0,
-                              member.credit_limit_warn_at_cents
-                            ),
-                      }}
-                    >
-                      {formatters.formatPrice(member.balance_cents ?? 0)}
-                    </span>
-                  </div>
-                  {/* Row 2: what this member is missing (#629). The card used
-                      to spell out SEPA and email separately and say nothing at
-                      all about a missing card UID or birth date; the chips are
-                      the same four gaps the desktop column and the panel
-                      above use. */}
-                  <div style={{ marginBottom: '6px' }}>
-                    <MemberGapChips member={member} />
-                  </div>
-                  {member.card_uid && (
-                    <div style={{ fontSize: '12px', color: theme.colors.text.secondary, marginBottom: '6px' }}>
-                      {t('members.filters.card.label')}: {member.card_uid}
-                    </div>
-                  )}
-                  {/* Row 3: member since */}
-                  <div style={{ fontSize: '12px', color: theme.colors.text.muted, marginBottom: '10px' }}>
-                    {t('members.memberSince')}: {member.created_at ? formatters.formatDate(member.created_at) : '—'}
-                  </div>
-                  {/* Row 4: actions */}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                    <button
-                      data-testid={`member-edit-${member.id}`}
-                      onClick={() => handleEdit(member)}
-                      aria-label={t('members.editMemberNamed', { name: memberName(member) })}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '4px',
-                        padding: '6px 12px', borderRadius: '6px', border: 'none',
-                        background: theme.badges.info.bg, color: theme.colors.semantic.primary,
-                        fontSize: '12px', cursor: 'pointer',
-                      }}
-                    >
-                      <EditIcon size={14} /> {t('common.edit')}
-                    </button>
-                    <button
-                      data-testid={`member-anonymize-${member.id}`}
-                      onClick={() => setAnonymizeConfirm(member)}
-                      aria-label={t('members.anonymizeMemberNamed', { name: memberName(member) })}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '4px',
-                        padding: '6px 12px', borderRadius: '6px', border: 'none',
-                        background: 'rgba(249,115,22,0.1)', color: theme.colors.semantic.warning,
-                        fontSize: '12px', cursor: 'pointer',
-                      }}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        <line x1="9" y1="9" x2="15" y2="15"/>
-                        <line x1="15" y1="9" x2="9" y2="15"/>
-                      </svg>
-                      {t('members.anonymizeButton')}
-                    </button>
-                  </div>
-                </div>
+                  member={member}
+                  // A settled Deckel is a dash, as in the table (#1099).
+                  balanceText={(member.balance_cents ?? 0) === 0 ? '–' : formatters.formatPrice(member.balance_cents ?? 0)}
+                  balanceColor={
+                    (member.balance_cents ?? 0) === 0
+                      ? theme.colors.text.muted
+                      : getBalanceColor(member.balance_cents ?? 0, member.credit_limit_warn_at_cents)
+                  }
+                  memberSince={member.created_at ? formatters.formatDate(member.created_at) : '—'}
+                  onToggleStatus={() => handleStatusToggle(member)}
+                  onEdit={() => handleEdit(member)}
+                  onAnonymize={() => setAnonymizeConfirm(member)}
+                />
               ))}
             </div>
           )}

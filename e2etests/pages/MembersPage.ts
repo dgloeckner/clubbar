@@ -1306,6 +1306,89 @@ export class MembersPage extends BasePage {
     })
   }
 
+  /**
+   * What a phone shows on arrival (#1103): how many member cards are fully
+   * visible between the header and the tab bar, how far below the top of the
+   * page's own content the first card starts, the tallest of the first three
+   * cards, the notice's height, and the smallest touch target inside a card.
+   */
+  async measureCardsOnArrival(): Promise<{
+    fullCards: number
+    firstCardOffset: number
+    tallestCard: number
+    noticeHeight: number
+    smallestTarget: number
+  }> {
+    await expect(this.page.locator('[data-testid^="member-card-"]').first()).toBeVisible()
+    return this.page.evaluate(() => {
+      const cards = [...document.querySelectorAll('[data-testid="members-mobile-cards"] > [data-testid^="member-card-"]')]
+      const limit = document.querySelector('[data-testid="bottom-tab-bar"]')!.getBoundingClientRect().top
+      const pageTop = document.querySelector('[data-testid="members-page"]')!.getBoundingClientRect().top
+      const notice = document.querySelector('[data-testid="scheduler-banner"]')
+      const targets = cards.flatMap((card) => [...card.querySelectorAll('button, a')])
+      return {
+        fullCards: cards.filter((card) => {
+          const box = card.getBoundingClientRect()
+          return box.top >= 0 && box.bottom <= limit
+        }).length,
+        firstCardOffset: cards[0].getBoundingClientRect().top - pageTop,
+        tallestCard: Math.max(...cards.slice(0, 3).map((card) => card.getBoundingClientRect().height)),
+        noticeHeight: notice ? notice.getBoundingClientRect().height : 0,
+        smallestTarget: Math.min(
+          ...targets.flatMap((target) => {
+            const box = target.getBoundingClientRect()
+            return [box.width, box.height]
+          })
+        ),
+      }
+    })
+  }
+
+  /** The phone's two stat tiles, by test id, left to right. */
+  async getStatTileTestIds(): Promise<string[]> {
+    await expect(this.page.getByTestId('members-stats-grid')).toBeVisible()
+    return this.page
+      .locator('[data-testid="members-stats-grid"] > [data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** Whether the two tiles sit side by side (same top edge). */
+  async statTilesShareARow(): Promise<boolean> {
+    const tops = await this.page
+      .locator('[data-testid="members-stats-grid"] > [data-testid]')
+      .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
+    return tops.length === 2 && tops[0] === tops[1]
+  }
+
+  /** The phone's list has rendered: cards, or the empty state. */
+  async expectPhoneListVisible() {
+    await expect(
+      this.page.locator('[data-testid="members-mobile-cards"], [data-testid="members-empty-state"]').first()
+    ).toBeVisible({ timeout: 15000 })
+  }
+
+  async expectCardVisible(memberId: string) {
+    await expect(this.page.getByTestId(`member-card-${memberId}`)).toBeVisible()
+  }
+
+  /** Open a member's edit form from its phone card. */
+  async openEditFromCard(memberId: string) {
+    await this.page.getByTestId(`member-edit-${memberId}`).click()
+    await expect(this.formModal()).toBeVisible()
+  }
+
+  /** Start anonymising a member from its phone card. */
+  async openAnonymizeFromCard(memberId: string) {
+    await this.page.getByTestId(`member-anonymize-${memberId}`).click()
+  }
+
+  /** Whether the phone's pagination is pinned to the screen (it must not be). */
+  async isPaginationPinned(): Promise<boolean> {
+    const bar = this.page.getByTestId('members-pagination-toolbar')
+    await bar.scrollIntoViewIfNeeded()
+    return bar.evaluate((el) => getComputedStyle(el).position === 'sticky' || getComputedStyle(el).position === 'fixed')
+  }
+
   /** The shared filter bar (#1102); see FilterBarControl for its test ids. */
   private readonly filterBar = new FilterBarControl(this.page, 'members-filter')
 

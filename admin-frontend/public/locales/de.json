@@ -431,6 +431,7 @@
       "gapsTitle": "Fehlende Angaben",
       "lineHeadline_one": "Einem Mitglied fehlen Angaben:",
       "lineHeadline_other": "{{count}} Mitgliedern fehlen Angaben:",
+      "lineHeadlineShort": "Es fehlt:",
       "quickCardUid": "ohne Karte",
       "quickSepa": "ohne SEPA",
       "quickEmail": "ohne E-Mail",
@@ -486,6 +487,7 @@
     "exportData": "Daten exportieren",
     "statsLine": {
       "active": "Aktiv",
+      "activeMembers": "Aktive Mitglieder",
       "openItems": "Offene Posten",
       "lastSettlement": "Letzte Abrechnung"
     },
