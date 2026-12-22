@@ -953,10 +953,12 @@ export function MembersPage() {
       */}
       <PageHeader
         title={t('members.title')}
+        // On a desktop the count is in the filter bar (#1102); a second copy
+        // under the title cost the list a row at 1280 × 800.
         subtitle={
-          <span data-testid="members-count-summary">
-            {t('members.countFound', { count: totalMembers })}
-          </span>
+          isMobile ? (
+            <span data-testid="members-count-summary">{t('members.countFound', { count: totalMembers })}</span>
+          ) : undefined
         }
         actions={
           <>
@@ -1341,7 +1343,7 @@ export function MembersPage() {
         search={{
           value: search,
           onChange: list.setSearch,
-          placeholder: t('common.searchPlaceholder'),
+          placeholder: t('members.searchPlaceholder'),
           testId: 'members-search-input',
         }}
         filters={[
@@ -1402,7 +1404,7 @@ export function MembersPage() {
           list.setSearch('')
           list.setFilters(NO_MEMBER_FILTERS)
         }}
-        resultCount={loading ? undefined : t('members.countFound', { count: totalMembers })}
+        resultCount={t('members.resultCount', { count: totalMembers })}
       />
 
         {/* Table */}

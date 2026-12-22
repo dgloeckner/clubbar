@@ -47,7 +47,7 @@ export function MembersTabs({ excludedCount, aside }: MembersTabsProps) {
         alignItems: 'center',
         flexWrap: 'wrap',
         borderBottom: `1px solid ${theme.colors.border.dark}`,
-        marginBottom: theme.spacing.md,
+        marginBottom: theme.spacing.sm,
       }}
     >
       {TABS.map((tab) => {

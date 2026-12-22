@@ -71,7 +71,9 @@ export function PageHeader({ title, subtitle, actions, testId = 'page-header' }:
         // narrow desktop window would otherwise crush the title into a column
         // of single letters.
         flexWrap: 'wrap',
-        margin: `0 0 ${theme.spacing.xl} 0`,
+        // 12px, as in the approved target (#1094): the 20px it used to be was
+        // part of what kept the tenth member row off a 1280 × 800 screen (#1102).
+        margin: `0 0 ${theme.spacing.md} 0`,
       }}
     >
       <div style={{ minWidth: 0, flex: '1 1 auto' }}>

@@ -22,6 +22,7 @@
  */
 
 import { Page, expect } from '@playwright/test'
+import { FilterBarControl } from './FilterBarControl'
 import { BasePage } from './BasePage'
 import { ADULT_DATE_OF_BIRTH } from '../utils/transactions'
 
@@ -1281,17 +1282,35 @@ export class MembersPage extends BasePage {
    */
 
   /**
-   * Pick a value in one of the filter bar's select buttons (#1102). Skips the
-   * click (and the API wait) when the filter already shows that value.
+   * What the list shows on arrival, in pixels (#1102): how many rows are fully
+   * visible above the pinned pagination bar, how far below the top of the
+   * page's own content the first row starts, and how tall the notice above the
+   * page is — the one part of that budget the members page does not own.
    */
+  async measureListOnArrival(): Promise<{ fullRows: number; firstRowOffset: number; noticeHeight: number }> {
+    await expect(this.page.locator('[data-testid^="members-table-row-"]').first()).toBeVisible()
+    return this.page.evaluate(() => {
+      const rows = [...document.querySelectorAll('[data-testid^="members-table-row-"]')]
+      const bar = document.querySelector('[data-testid="members-pagination-toolbar"][data-pinned]')
+      const limit = bar ? bar.getBoundingClientRect().top : window.innerHeight
+      const pageTop = document.querySelector('[data-testid="members-page"]')!.getBoundingClientRect().top
+      const notice = document.querySelector('[data-testid="scheduler-banner"]')
+      return {
+        fullRows: rows.filter((row) => {
+          const box = row.getBoundingClientRect()
+          return box.top >= 0 && box.bottom <= limit
+        }).length,
+        firstRowOffset: rows[0].getBoundingClientRect().top - pageTop,
+        noticeHeight: notice ? notice.getBoundingClientRect().height : 0,
+      }
+    })
+  }
+
+  /** The shared filter bar (#1102); see FilterBarControl for its test ids. */
+  private readonly filterBar = new FilterBarControl(this.page, 'members-filter')
+
   private async pickFilter(filterId: string, value: string) {
-    const btn = this.page.getByTestId(`members-filter-${filterId}`)
-    await expect(btn).toBeVisible()
-    if ((await btn.getAttribute('data-value')) === value) return
-    await btn.click()
-    const response = this.page.waitForResponse((resp) => resp.url().includes('/api/admin/members') && resp.status() === 200)
-    await this.page.getByTestId(`members-filter-${filterId}-option-${value}`).click()
-    await response
+    await this.filterBar.pick(filterId, value, (resp) => resp.url().includes('/api/admin/members'))
   }
 
   async setSepaFilter(filterOption: 'all' | 'valid' | 'missing') {

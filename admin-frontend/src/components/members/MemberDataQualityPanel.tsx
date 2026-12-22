@@ -66,7 +66,7 @@ export function MemberDataQualityPanel({
         gap: isMobile ? '6px 8px' : '6px 10px',
         minHeight: 36,
         padding: '5px 12px',
-        marginBottom: theme.spacing.md,
+        marginBottom: theme.spacing.sm,
         borderRadius: theme.borderRadius.md,
         background: theme.badges.warning.bg,
         border: `1px solid ${theme.badges.warning.border}`,
