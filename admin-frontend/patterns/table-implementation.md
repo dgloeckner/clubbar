@@ -354,7 +354,8 @@ description joined, long names and e-mails ellipsized with the full value as
 `title` — rather than stacking values. Use `tableLayout: 'fixed'` with widths on
 the narrow columns, so free text ellipsizes instead of pushing the table past
 the window (the content column is ~840 px at the 1100 px sidebar breakpoint).
-Phone cards are a separate surface and keep their own spacing.
+Phone cards are a separate surface and keep their own spacing — see "The
+card's row grammar" and "The compact card" in [components.md](./components.md).
 
 **Alignment.** A header aligns the way its column does. `headerCellBaseStyle`
 is `textAlign: 'left'` (the browser's default for `<th>` is centre, which put

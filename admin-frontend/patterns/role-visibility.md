@@ -54,7 +54,8 @@ Sub-routes inherit their section: `/members/excluded` is covered by
    the refusal screen for a caller whose roles do not cover it.
 2. **Add one entry to `NAV_SECTIONS`** in
    `src/components/layout/navSections.tsx`. Both navigations render that table
-   — `Sidebar` from 769px (fixed or as a drawer), `BottomTabBar` on a phone —
+   — `Sidebar` from 769px (fixed or as a drawer), `BottomTabBar` and its
+   `MoreSheet` on a phone —
    so a section
    cannot arrive on one surface and be missing from the other. It used to be
    two literal lists, and `/registrations` reached the header alone: classified,

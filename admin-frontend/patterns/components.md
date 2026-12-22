@@ -950,6 +950,24 @@ menu (issue #742).
 
 ---
 
+#### MoreSheet Component
+
+The phone's "Mehr" (#1103): the whole navigation in the sidebar's groups, then
+the profile and sign-out. Rules, placement and test ids are in
+[shell.md](./shell.md#the-phone).
+
+**File**: `src/components/layout/MoreSheet.tsx`
+
+**Props**: `open`, `onClose`, `returnFocusRef` (the "Mehr" tab), `roles`,
+`pendingRegistrations`, `isActive`, `onLogout`
+
+It renders `sidebarBlocks(roles)` — never a list of its own
+(`navSections.test.ts` fails if it names a `path:`). `useTrappedFocus`, shared
+with `SidebarDrawer`, moves focus in on open, keeps Tab inside, closes on
+Escape and returns focus on close.
+
+---
+
 ### Table Components
 
 #### PageActionButton Component
@@ -1304,6 +1322,33 @@ Assertions in `tests/admin-mobile/mobile-responsive.spec.ts` pin the products
 card's version of this (metadata flush left, badge on that row, actions on a
 right-aligned row below).
 
+#### The compact card: actions as 44px icon buttons (#1103)
+
+The members list — the longest one, and the one opened most on a phone — no
+longer spends a row per card on its actions. `MemberCard`
+(`src/components/members/MemberCard.tsx`) is a single row: the status switch,
+then name + figure / member-since / gap chips in the middle column, then the
+actions as **icon buttons with a 44 × 44px touch target inside the card**. A
+card is 89px with one line of chips where it was 144px.
+
+Rules, for a list that moves onto this form:
+
+- **Every action stays visible.** No overflow menu, on a phone as on a desktop
+  (#1099). Two actions fit; a list with more than two keeps the action row.
+- **44px is the target, not the icon.** The icon is 18px; the button is
+  `width: 44px; height: 44px`, `borderRadius: 10px`, tinted from
+  `theme.badges.*.bg`. `Toggle` takes `touchTarget` for the same reason: the
+  track keeps its size and the button around it grows to 44px.
+- **An icon button carries its name.** `aria-label` names the action *and* the
+  row ("Mitglied bearbeiten: Pia Schneider") — a card list is otherwise a list
+  of identical unnamed buttons.
+- The test ids are the action row's (`member-edit-<id>`,
+  `member-anonymize-<id>`), so specs did not move.
+
+Products, categories and the journal still use the action row above.
+`tests/admin-mobile/phone-shell.spec.ts` pins the members card: every target
+at least 44px, a card at most 120px, three cards on arrival at 390 × 844.
+
 ### Faint Surface Fill
 
 A step fainter than `mobileCard.bg` (`0.04` vs `0.03` — distinct, not a typo)
@@ -1485,9 +1530,9 @@ theme.shadows.dropdown = '0 10px 40px rgba(0, 0, 0, 0.4)'
 <div style={{ boxShadow: theme.shadows.dropdown }}>
 ```
 
-`BottomTabBar.tsx`'s upward shadow (`'0 -4px 20px rgba(0,0,0,0.4)'`) uses the
-same alpha but a different shape and isn't duplicated elsewhere, so it's left
-as a literal — #289 targets cross-file duplication, not every `rgba()` use.
+A sheet that rises from the bottom of a phone — the "Mehr" sheet (#1103) —
+casts its shadow upwards: `theme.shadows.sheet`. The dimmed page behind it and
+behind the sidebar drawer is `theme.overlay.scrim`.
 
 ---
 

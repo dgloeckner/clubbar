@@ -69,6 +69,7 @@ const list = useListQuery<Item, ItemFilters, ItemSortKey>({
 - ✅ Fixed 212px sidebar from 1100px; burger + drawer from 769px; bottom tab bar below
 - ✅ Grouped entries from `NAV_SECTIONS`; empty groups not rendered
 - ✅ No header or footer bar; only the sidebar is pinned
+- ✅ Phone: 50px header, tab bar, "Mehr" as a grouped bottom sheet ending in Profil and Abmelden
 
 **When to use**: when touching the layout, the navigation or anything pinned
 
