@@ -916,8 +916,16 @@ test.describe('Journal & Settlements', () => {
     }
 
     const journalPage = new JournalPage(page)
-    await journalPage.navigate()
+    const loadedPageSize = await journalPage.navigateAndGetLoadedPageSize()
     await journalPage.waitForPageLoad()
+
+    // ── The control states the size in effect (#1096) ─────────────────
+    // The journal loaded 20 rows while this control read "10": its default
+    // was not among the sizes offered, and a <select> with no option for its
+    // value shows the first one. Compared against the request the page made,
+    // not a literal, so the check survives a change of default.
+    await journalPage.expectPageSizeShown(loadedPageSize)
+
     await journalPage.search(`${prefix}Last`)
     await journalPage.waitForTableToLoad()
 

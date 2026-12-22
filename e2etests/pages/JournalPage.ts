@@ -241,6 +241,32 @@ export class JournalPage extends BasePage {
     await responsePromise
   }
 
+  /**
+   * Open the journal and return the `per_page` its first list request asked
+   * for — the size the rows on screen were loaded with.
+   */
+  async navigateAndGetLoadedPageSize(): Promise<number> {
+    const firstList = this.page.waitForResponse(
+      (resp) =>
+        resp.url().includes('/api/admin/transactions') &&
+        new URL(resp.url()).searchParams.has('per_page') &&
+        resp.status() === 200
+    )
+    await this.navigate()
+    const perPage = new URL((await firstList).url()).searchParams.get('per_page')
+    return Number(perPage)
+  }
+
+  /**
+   * Assert the page-size control states the size the list was loaded with
+   * (#1096). `loadedPerPage` is the `per_page` of the list request the page
+   * made, so the assertion holds whatever the default happens to be.
+   */
+  async expectPageSizeShown(loadedPerPage: number) {
+    await expect(this.pageSizeSelect()).toHaveValue(String(loadedPerPage))
+    await expect(this.pageSizeSelect().locator('option:checked')).toHaveText(String(loadedPerPage))
+  }
+
   /** Click a page number and wait for the list that page produced. */
   async goToPage(pageNumber: number) {
     const responsePromise = this.page.waitForResponse(
