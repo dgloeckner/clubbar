@@ -91,7 +91,10 @@
     "forSepa": "for SEPA",
     "moreInfo": "More information",
     "resetFilters": "Reset",
-    "clearFilterNamed": "Clear filter \"{{name}}\""
+    "clearFilterNamed": "Clear filter \"{{name}}\"",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "period": "Period"
   },
   "auth": {
     "email": "Email",
@@ -485,7 +488,10 @@
       "active": "Active",
       "openItems": "Open items",
       "lastSettlement": "Last settlement"
-    }
+    },
+    "searchPlaceholder": "Name or email",
+    "resultCount_one": "{{count}} member",
+    "resultCount_other": "{{count}} members"
   },
   "products": {
     "title": "Products",
@@ -537,7 +543,10 @@
     "volumeCustom": "Other size…",
     "volumeCustomLabel": "Size in millilitres",
     "volumeCustomPlaceholder": "e.g. 700",
-    "minAgeBadge": "{{age}}+"
+    "minAgeBadge": "{{age}}+",
+    "searchPlaceholder": "Product name",
+    "resultCount_one": "{{count}} product",
+    "resultCount_other": "{{count}} products"
   },
   "categories": {
     "title": "Categories",
@@ -564,7 +573,9 @@
       "action": "Failed to perform action",
       "create": "Failed to create category",
       "update": "Failed to save category"
-    }
+    },
+    "resultCount_one": "{{count}} category",
+    "resultCount_other": "{{count}} categories"
   },
   "journal": {
     "title": "Journal",
@@ -619,7 +630,10 @@
       "load": "Failed to load transactions"
     },
     "status": "Status",
-    "statusOpen": "Open"
+    "statusOpen": "Open",
+    "searchPlaceholder": "Member, product or note",
+    "resultCount_one": "{{count}} booking",
+    "resultCount_other": "{{count}} bookings"
   },
   "settlements": {
     "title": "Settlements",
@@ -733,7 +747,9 @@
       "superseded": "Announcement cancelled",
       "unknownError": "Unknown error"
     },
-    "announcementsQueued": "{{count}} announcements queued, sending"
+    "announcementsQueued": "{{count}} announcements queued, sending",
+    "resultCount_one": "{{count}} settlement",
+    "resultCount_other": "{{count}} settlements"
   },
   "statistics": {
     "title": "Statistics",
@@ -1290,7 +1306,10 @@
       "openMandatePrinted": "{{actor}} printed the open mandate {{reference}} (IBAN line blank, {{iban}})",
       "openMandatePrintedFullIban": "{{actor}} printed the open mandate {{reference}} with the full IBAN ({{iban}})",
       "ibanFullView": "{{actor}} viewed a full IBAN"
-    }
+    },
+    "filterEntity": "Entity",
+    "resultCount_one": "{{count}} entry",
+    "resultCount_other": "{{count}} entries"
   },
   "profile": {
     "title": "Profile",
@@ -1494,7 +1513,17 @@
     "6m": "6M",
     "1y": "1Y",
     "2y": "2Y",
-    "all": "All"
+    "all": "All",
+    "long": {
+      "1m": "1 month",
+      "3m": "3 months",
+      "6m": "6 months",
+      "1y": "1 year",
+      "2y": "2 years",
+      "all": "All",
+      "custom": "Custom range"
+    },
+    "customShort": "Custom"
   },
   "excluded": {
     "title": "Excluded from collection",
@@ -1647,7 +1676,9 @@
     "errors": {
       "load": "The queue could not be loaded.",
       "retry": "The message could not be queued again."
-    }
+    },
+    "resultCount_one": "{{count}} message",
+    "resultCount_other": "{{count}} messages"
   },
   "backups": {
     "title": "Backups",
@@ -1811,6 +1842,8 @@
       "load": "The registrations could not be loaded.",
       "action": "That did not work.",
       "document": "The form could not be produced."
-    }
+    },
+    "resultCount_one": "{{count}} registration",
+    "resultCount_other": "{{count}} registrations"
   }
 }

@@ -91,7 +91,10 @@
     "forSepa": "für SEPA",
     "moreInfo": "Mehr erfahren",
     "resetFilters": "Zurücksetzen",
-    "clearFilterNamed": "Filter „{{name}}“ zurücksetzen"
+    "clearFilterNamed": "Filter „{{name}}“ zurücksetzen",
+    "dateFrom": "Von",
+    "dateTo": "Bis",
+    "period": "Zeitraum"
   },
   "auth": {
     "email": "E-Mail",
@@ -485,7 +488,10 @@
       "active": "Aktiv",
       "openItems": "Offene Posten",
       "lastSettlement": "Letzte Abrechnung"
-    }
+    },
+    "searchPlaceholder": "Name oder E-Mail",
+    "resultCount_one": "{{count}} Mitglied",
+    "resultCount_other": "{{count}} Mitglieder"
   },
   "products": {
     "title": "Produkte",
@@ -537,7 +543,10 @@
     "volumeCustom": "Andere Größe …",
     "volumeCustomLabel": "Größe in Millilitern",
     "volumeCustomPlaceholder": "z. B. 700",
-    "minAgeBadge": "ab {{age}}"
+    "minAgeBadge": "ab {{age}}",
+    "searchPlaceholder": "Produktname",
+    "resultCount_one": "{{count}} Produkt",
+    "resultCount_other": "{{count}} Produkte"
   },
   "categories": {
     "title": "Kategorien",
@@ -564,7 +573,9 @@
       "action": "Aktion konnte nicht ausgeführt werden",
       "create": "Kategorie konnte nicht angelegt werden",
       "update": "Kategorie konnte nicht gespeichert werden"
-    }
+    },
+    "resultCount_one": "{{count}} Kategorie",
+    "resultCount_other": "{{count}} Kategorien"
   },
   "journal": {
     "title": "Buchungsjournal",
@@ -619,7 +630,10 @@
       "load": "Buchungen konnten nicht geladen werden"
     },
     "status": "Status",
-    "statusOpen": "Offen"
+    "statusOpen": "Offen",
+    "searchPlaceholder": "Mitglied, Produkt oder Notiz",
+    "resultCount_one": "{{count}} Buchung",
+    "resultCount_other": "{{count}} Buchungen"
   },
   "settlements": {
     "title": "Abrechnungen",
@@ -733,7 +747,9 @@
       "superseded": "Ankündigung entfallen",
       "unknownError": "Unbekannter Fehler"
     },
-    "announcementsQueued": "{{count}} Ankündigungen eingereiht, Versand läuft"
+    "announcementsQueued": "{{count}} Ankündigungen eingereiht, Versand läuft",
+    "resultCount_one": "{{count}} Abrechnung",
+    "resultCount_other": "{{count}} Abrechnungen"
   },
   "statistics": {
     "title": "Statistik",
@@ -1290,7 +1306,10 @@
       "openMandatePrinted": "{{actor}} hat das offene Mandat {{reference}} gedruckt (IBAN-Zeile frei, {{iban}})",
       "openMandatePrintedFullIban": "{{actor}} hat das offene Mandat {{reference}} mit vollständiger IBAN gedruckt ({{iban}})",
       "ibanFullView": "{{actor}} hat eine vollständige IBAN eingesehen"
-    }
+    },
+    "filterEntity": "Entität",
+    "resultCount_one": "{{count}} Eintrag",
+    "resultCount_other": "{{count}} Einträge"
   },
   "profile": {
     "title": "Profil",
@@ -1494,7 +1513,17 @@
     "6m": "6M",
     "1y": "1J",
     "2y": "2J",
-    "all": "Alle"
+    "all": "Alle",
+    "long": {
+      "1m": "1 Monat",
+      "3m": "3 Monate",
+      "6m": "6 Monate",
+      "1y": "1 Jahr",
+      "2y": "2 Jahre",
+      "all": "Alle",
+      "custom": "Eigener Zeitraum"
+    },
+    "customShort": "Eigener"
   },
   "excluded": {
     "title": "Vom Einzug ausgeschlossen",
@@ -1647,7 +1676,9 @@
     "errors": {
       "load": "Warteschlange konnte nicht geladen werden.",
       "retry": "Die Nachricht konnte nicht erneut eingereiht werden."
-    }
+    },
+    "resultCount_one": "{{count}} Nachricht",
+    "resultCount_other": "{{count}} Nachrichten"
   },
   "backups": {
     "title": "Datensicherungen",
@@ -1811,6 +1842,8 @@
       "load": "Die Anmeldungen konnten nicht geladen werden.",
       "action": "Das hat nicht geklappt.",
       "document": "Das Formular konnte nicht erzeugt werden."
-    }
+    },
+    "resultCount_one": "{{count}} Anmeldung",
+    "resultCount_other": "{{count}} Anmeldungen"
   }
 }
