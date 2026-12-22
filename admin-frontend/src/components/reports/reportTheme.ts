@@ -69,6 +69,7 @@ export const REPORT_CSS = `
 .rpt-delta { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .rpt-delta.up { color: ${colors.pastel.green}; background: ${withAlpha('#22c55e', 0.12)}; }
 .rpt-delta.down { color: ${colors.banner.warningText}; background: ${withAlpha('#f59e0b', 0.12)}; }
+.rpt-delta.none { color: ${colors.text.secondary}; background: none; border: 1px dashed ${withAlpha('#94a3b8', 0.4)}; }
 .rpt-delta.flat { color: ${colors.text.secondary}; background: ${withAlpha('#94a3b8', 0.12)}; }
 .rpt-vs { margin-left: 6px; font-size: 12px; color: ${colors.text.secondary}; }
 .rpt-spark { height: 46px; margin: 8px -18px 0; }

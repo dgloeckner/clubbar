@@ -68,6 +68,7 @@ class ReportsServiceTest extends TestCase
             'dayTotals' => [],
             'latestBookings' => [],
             'countNewBuyers' => 0,
+            'firstRecordDay' => '2020-01-01',
         ];
         $this->membersRepository->method('countActive')->willReturn($memberCount);
         foreach ($answers as $method => $answer) {
@@ -114,6 +115,40 @@ class ReportsServiceTest extends TestCase
 
         $this->assertSame($current, $overview['summary']);
         $this->assertSame($before, $overview['previous_summary']);
+    }
+
+    /**
+     * A comparison may only be drawn against a period the records cover from
+     * its first day. Before the records begin, a zero is not a quiet stretch
+     * but one nobody recorded, and "▲ 335,10 €" against it is a gain the club
+     * never made. A stretch covered only in part would understate it the same
+     * way, just less visibly.
+     *
+     * The period 2026-11-22..2026-12-22 is compared with 2026-10-22..2026-11-21.
+     *
+     * @return array<string, array{?string, bool}>
+     */
+    public static function recordsBeginnings(): array
+    {
+        return [
+            'records long before the previous period' => ['2024-03-01', true],
+            'records from the previous period\'s first day' => ['2026-10-22', true],
+            'records from the day after it' => ['2026-10-23', false],
+            'records only from within the period itself' => ['2026-12-01', false],
+            'no records at all' => [null, false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('recordsBeginnings')]
+    public function test_a_comparison_is_offered_only_when_the_records_cover_the_whole_period_before(
+        ?string $recordsSince,
+        bool $available,
+    ): void {
+        $this->stubOverview(['firstRecordDay' => $recordsSince]);
+
+        $overview = $this->service->getOverview('2026-11-22', '2026-12-22')->toArray();
+
+        $this->assertSame(['available' => $available, 'records_since' => $recordsSince], $overview['comparison']);
     }
 
     /**
@@ -295,7 +330,7 @@ class ReportsServiceTest extends TestCase
         $this->assertSame(
             [
                 'period', 'previous_period', 'summary', 'previous_summary', 'timeline', 'previous_timeline',
-                'products', 'categories', 'peak_hours', 'days', 'bookings', 'members',
+                'products', 'categories', 'peak_hours', 'days', 'bookings', 'members', 'comparison',
             ],
             array_keys($overview),
         );

@@ -52,6 +52,48 @@ export class ReportsPage extends BasePage {
     return { from: query.get('date_from') ?? '', to: query.get('date_to') ?? '' }
   }
 
+  /**
+   * Answers every overview request with the backend's real figures, except
+   * that the records are said to begin on `recordsSince` — or, with null, to
+   * cover the period before. Which of the two the shared database holds
+   * depends on what other runs left in it; the coverage rule itself is the
+   * API suite's to prove.
+   */
+  async coverPreviousPeriod(recordsSince: string | null) {
+    await this.page.route('**/reports/overview*', async (route) => {
+      const response = await route.fetch()
+      const json = await response.json()
+      json.comparison =
+        recordsSince === null
+          ? { available: true, records_since: json.previous_period.date_from }
+          : { available: false, records_since: recordsSince }
+      await route.fulfill({ response, json })
+    })
+  }
+
+  /** Every figure says there is nothing to compare with, and why — none claims a change. */
+  async expectNoComparison(recordsSince: RegExp) {
+    for (const kpi of ['revenue', 'bookings', 'members', 'days']) {
+      const tile = this.page.getByTestId(`report-kpi-${kpi}`)
+      await expect(this.page.getByTestId(`report-kpi-${kpi}-delta`), kpi).toHaveText(/kein Vergleich|no comparison/)
+      await expect(tile, kpi).toContainText(recordsSince)
+      await expect(tile, kpi).not.toContainText(/▲|▼|Zeitraum davor|period before/)
+    }
+    await expect(this.page.getByTestId('report-race-no-comparison')).toContainText(recordsSince)
+    await expect(this.page.getByTestId('report-race-lead')).toBeHidden()
+    await expect(this.page.getByTestId('report-participation-no-comparison')).toContainText(recordsSince)
+    await expect(this.page.getByTestId('report-participation-new')).toBeHidden()
+  }
+
+  async expectComparison() {
+    for (const kpi of ['revenue', 'bookings', 'members', 'days']) {
+      await expect(this.page.getByTestId(`report-kpi-${kpi}`), kpi).toContainText(/Zeitraum davor|period before/)
+    }
+    await expect(this.page.getByTestId('report-race-lead')).toBeVisible()
+    await expect(this.page.getByTestId('report-race-no-comparison')).toBeHidden()
+    await expect(this.page.getByTestId('report-participation-new')).toBeVisible()
+  }
+
   async expectPeriod(months: ReportMonths) {
     await expect(this.periodButton(months)).toHaveAttribute('aria-pressed', 'true')
   }

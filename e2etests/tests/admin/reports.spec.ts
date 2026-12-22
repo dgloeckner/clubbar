@@ -72,10 +72,30 @@ test.describe('Reports page', () => {
     reportsPage,
   }) => {
     await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
+    await reportsPage.coverPreviousPeriod(null)
 
     await reportsPage.goto()
+    await reportsPage.expectComparison()
     await reportsPage.pointAtRace()
     await reportsPage.expectTooltip(/Dieser Zeitraum|This period/, /Zeitraum davor|Period before/i, '€')
+  })
+
+  test('before the records begin, no figure claims a change against the period before', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+    reportsPage,
+  }) => {
+    await seedReportSale(authenticatedRequest, authenticatedTerminalRequest)
+    await reportsPage.coverPreviousPeriod('2026-03-14')
+
+    await reportsPage.goto()
+    await reportsPage.expectAllViews()
+    // The figures still stand; only the change against an unrecorded period is gone.
+    await reportsPage.expectNoComparison(/14[./]03[./]2026|03[./]14[./]2026/)
+
+    await reportsPage.pointAtRace()
+    await reportsPage.expectTooltip(/Dieser Zeitraum|This period/, '€')
+    expect(await reportsPage.tooltipText()).not.toMatch(/Zeitraum davor|Period before|Vorsprung|Lead/i)
   })
 
   test('a failed load says so and can be repeated', async ({ page, reportsPage }) => {

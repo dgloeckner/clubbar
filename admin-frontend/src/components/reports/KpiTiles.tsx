@@ -13,7 +13,10 @@ interface KpiTileProps {
   testId: string
   label: string
   value: number
-  previous: number
+  /** Null where the records do not cover the period before: there is nothing to compare with. */
+  previous: number | null
+  /** What to say in place of a change when `previous` is null. */
+  noComparison: string
   format: (value: number) => string
   suffix?: string
   series: number[]
@@ -21,12 +24,23 @@ interface KpiTileProps {
   delayMs: number
 }
 
-function KpiTile({ testId, label, value, previous, format, suffix, series, colors, delayMs }: KpiTileProps) {
+function KpiTile({
+  testId,
+  label,
+  value,
+  previous,
+  noComparison,
+  format,
+  suffix,
+  series,
+  colors,
+  delayMs,
+}: KpiTileProps) {
   const { t } = useTranslation()
   // An absolute change, on purpose: with a handful of bookings a month,
   // 4 → 6 is "2 more" and not "+50 %".
-  const change = value - previous
-  const direction = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'
+  const change = previous === null ? null : value - previous
+  const direction = change === null ? 'none' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat'
 
   return (
     <div className="rpt-card rpt-kpi" data-testid={testId} style={{ animationDelay: `${delayMs}ms` }}>
@@ -37,9 +51,13 @@ function KpiTile({ testId, label, value, previous, format, suffix, series, color
       </div>
       <div>
         <span className={`rpt-delta ${direction}`} data-testid={`${testId}-delta`}>
-          {change === 0 ? t('reports.unchanged') : `${change > 0 ? '▲' : '▼'} ${format(Math.abs(change))}`}
+          {change === null
+            ? t('reports.noComparison')
+            : change === 0
+              ? t('reports.unchanged')
+              : `${change > 0 ? '▲' : '▼'} ${format(Math.abs(change))}`}
         </span>
-        <span className="rpt-vs">{t('reports.vsPrevious')}</span>
+        <span className="rpt-vs">{change === null ? noComparison : t('reports.vsPrevious')}</span>
       </div>
       <Sparkline series={series} colors={colors} />
     </div>
@@ -91,8 +109,12 @@ function Sparkline({ series, colors: [deep, bright] }: { series: number[]; color
 export function KpiTiles({ overview }: { overview: ReportsOverview }) {
   const { t } = useTranslation()
   const labels = useReportLabels()
-  const { summary, previous_summary: before, timeline, members } = overview
+  const { summary, previous_summary: before, timeline, members, comparison } = overview
   const { points } = timeline
+  // Before the records begin a zero is not a quiet period but an unrecorded
+  // one, and a change against it would be a gain the club never made.
+  const compared = comparison.available
+  const noComparison = labels.noComparison(comparison.records_since)
 
   return (
     <div className="rpt-kpis" data-testid="report-kpis">
@@ -100,7 +122,8 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         testId="report-kpi-revenue"
         label={t('reports.kpi.revenue')}
         value={summary.revenue_cents}
-        previous={before.revenue_cents}
+        previous={compared ? before.revenue_cents : null}
+        noComparison={noComparison}
         format={labels.price}
         series={points.map((p) => p.revenue_cents)}
         colors={chartColors.kpi.revenue}
@@ -110,7 +133,8 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         testId="report-kpi-bookings"
         label={t('reports.kpi.bookings')}
         value={summary.transaction_count}
-        previous={before.transaction_count}
+        previous={compared ? before.transaction_count : null}
+        noComparison={noComparison}
         format={labels.count}
         series={points.map((p) => p.transaction_count)}
         colors={chartColors.kpi.bookings}
@@ -120,7 +144,8 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         testId="report-kpi-members"
         label={t('reports.kpi.members')}
         value={members.active}
-        previous={members.previous_active}
+        previous={compared ? members.previous_active : null}
+        noComparison={noComparison}
         format={labels.count}
         suffix={t('reports.ofTotal', { total: labels.count(members.total) })}
         series={points.map((p) => p.unique_member_count)}
@@ -131,7 +156,8 @@ export function KpiTiles({ overview }: { overview: ReportsOverview }) {
         testId="report-kpi-days"
         label={t('reports.kpi.days')}
         value={summary.active_day_count}
-        previous={before.active_day_count}
+        previous={compared ? before.active_day_count : null}
+        noComparison={noComparison}
         format={labels.count}
         series={points.map((p) => p.active_day_count)}
         colors={chartColors.kpi.days}

@@ -40,6 +40,11 @@ export function useReportLabels() {
       product: (names: Record<string, string> | null | undefined) =>
         getLocalizedName(names, language) || t('reports.unnamedProduct'),
       volume: formatVolume,
+      /** Why there is no change to show: the records begin too late to cover the period before. */
+      noComparison: (recordsSince: string | null | undefined) =>
+        recordsSince
+          ? t('reports.recordsSince', { date: formatDate(recordsSince) })
+          : t('reports.noRecordsBefore'),
     }
     // The formatters are rebuilt on every render and depend on the language alone.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -816,6 +816,21 @@ class ReportsRepositoryTest extends DatabaseTestCase
         $this->assertSame(2, $new, 'the newcomer, and the member whose only earlier row was not a purchase');
     }
 
+    /**
+     * Where the records begin, on the club's calendar: 22:30 UTC on the last
+     * of June is already the first of July in Berlin. Any kind of transaction
+     * counts — the earliest here is a payout, not a sale. 1990 is earlier
+     * than anything else the database holds, so the answer is this row's.
+     */
+    public function test_firstRecordDay_is_the_club_day_of_the_earliest_transaction_of_any_kind(): void
+    {
+        $member = $this->createMember();
+        $this->createTransaction($member, 100, '1990-07-05 19:00:00');
+        $this->createTransaction($member, -2000, '1990-06-30 22:30:00', 'payout');
+
+        $this->assertSame('1990-07-01', $this->repository->firstRecordDay());
+    }
+
     /** @return array{revenue_cents: int, transaction_count: int, unique_member_count: int, active_day_count: int} */
     private static function point(int $revenue, int $transactions, int $members, int $days): array
     {

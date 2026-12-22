@@ -3,7 +3,14 @@
 import { useId, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReportsOverview } from '../../api/generated/model'
-import { alignedCumulative, cumulative, niceMax, showsMonthLabel, smoothPath, type Point } from '../../utils/chartScales'
+import {
+  alignedCumulative,
+  cumulative,
+  niceMax,
+  showsMonthLabel,
+  smoothPath,
+  type Point,
+} from '../../utils/chartScales'
 import { theme } from '../../styles/design-system'
 import { TipRow, TipTitle } from './ChartTooltip'
 import { useChartTooltip } from './chartTooltipContext'
@@ -24,13 +31,18 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
   const id = useId()
 
   const { points } = overview.timeline
+  // Without records for the whole period before there is no opponent: its
+  // line would run along zero and every lead would be the period's own takings.
+  const compared = overview.comparison.available
   const last = points.length - 1
   const current = cumulative(points.map((p) => p.revenue_cents))
-  const before = alignedCumulative(
-    overview.previous_timeline.points.map((p) => p.revenue_cents),
-    points.length
-  )
-  const max = niceMax(Math.max(current[last], before[last]) * 1.05)
+  const before = compared
+    ? alignedCumulative(
+        overview.previous_timeline.points.map((p) => p.revenue_cents),
+        points.length
+      )
+    : null
+  const max = niceMax(Math.max(current[last], before?.[last] ?? 0) * 1.05)
 
   const plotWidth = width - MARGIN.left - MARGIN.right
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom
@@ -39,7 +51,7 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
   const line = smoothPath(current.map((cents, i): Point => [x(i), y(cents)]))
 
   const signed = (cents: number) => `${cents >= 0 ? '+' : '−'}${labels.price(Math.abs(cents))}`
-  const lead = current[last] - before[last]
+  const lead = before ? current[last] - before[last] : null
 
   const indexAt = (event: PointerEvent) => {
     const { left } = event.currentTarget.getBoundingClientRect()
@@ -52,8 +64,12 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
       <>
         <TipTitle>{t('reports.race.until', { month: labels.monthYear(points[i].start) })}</TipTitle>
         <TipRow label={t('reports.thisPeriod')} value={labels.price(current[i])} color={chartColors.current} />
-        <TipRow label={t('reports.previousPeriod')} value={labels.price(before[i])} color={chartColors.previous} />
-        <TipRow label={t('reports.race.lead')} value={signed(current[i] - before[i])} />
+        {before && (
+          <>
+            <TipRow label={t('reports.previousPeriod')} value={labels.price(before[i])} color={chartColors.previous} />
+            <TipRow label={t('reports.race.lead')} value={signed(current[i] - before[i])} />
+          </>
+        )}
       </>
     )).onPointerMove(event)
   }
@@ -66,26 +82,44 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
     <ReportCard
       testId="report-race"
       title={t('reports.race.title')}
-      hint={t('reports.race.hint')}
+      hint={compared ? t('reports.race.hint') : t('reports.race.hintAlone')}
       footer={
         <>
           <span>
             <i className="rpt-key" />
             {t('reports.thisPeriod')}
           </span>
-          <span>
-            <i className="rpt-key before" />
-            {t('reports.previousPeriod')}
-          </span>
-          <span className="end">
-            <b data-testid="report-race-lead">{signed(lead)}</b> {lead >= 0 ? t('reports.race.ahead') : t('reports.race.behind')}
-          </span>
+          {lead === null ? (
+            <span className="end" data-testid="report-race-no-comparison">
+              {t('reports.noComparison')} – {labels.noComparison(overview.comparison.records_since)}
+            </span>
+          ) : (
+            <>
+              <span>
+                <i className="rpt-key before" />
+                {t('reports.previousPeriod')}
+              </span>
+              <span className="end">
+                <b data-testid="report-race-lead">{signed(lead)}</b>{' '}
+                {lead >= 0 ? t('reports.race.ahead') : t('reports.race.behind')}
+              </span>
+            </>
+          )}
         </>
       }
     >
       <div className="rpt-chart" ref={ref} style={{ height: HEIGHT }}>
         {width > 0 && (
-          <svg viewBox={`0 0 ${width} ${HEIGHT}`} height={HEIGHT} role="img" aria-label={t('reports.race.aria', { lead: signed(lead) })}>
+          <svg
+            viewBox={`0 0 ${width} ${HEIGHT}`}
+            height={HEIGHT}
+            role="img"
+            aria-label={
+              lead === null
+                ? t('reports.race.ariaAlone', { total: labels.price(current[last]) })
+                : t('reports.race.aria', { lead: signed(lead) })
+            }
+          >
             <defs>
               <linearGradient id={`${id}line`} x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stopColor={chartColors.currentDeep} />
@@ -100,7 +134,13 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
               const cents = (max / 4) * tick
               return (
                 <g key={tick}>
-                  <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(cents)} y2={y(cents)} stroke={chartColors.grid} />
+                  <line
+                    x1={MARGIN.left}
+                    x2={width - MARGIN.right}
+                    y1={y(cents)}
+                    y2={y(cents)}
+                    stroke={chartColors.grid}
+                  />
                   <text className="rpt-axis rpt-num" x={MARGIN.left - 10} y={y(cents) + 4} textAnchor="end">
                     {labels.axisPrice(cents)}
                   </text>
@@ -115,15 +155,17 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
                   </text>
                 )
             )}
-            <path
-              d={smoothPath(before.map((cents, i): Point => [x(i), y(cents)]))}
-              fill="none"
-              stroke={chartColors.previous}
-              strokeWidth="1.5"
-              strokeDasharray="5 5"
-              opacity="0.7"
-              style={{ animation: 'rpt-fade .8s .2s both' }}
-            />
+            {before && (
+              <path
+                d={smoothPath(before.map((cents, i): Point => [x(i), y(cents)]))}
+                fill="none"
+                stroke={chartColors.previous}
+                strokeWidth="1.5"
+                strokeDasharray="5 5"
+                opacity="0.7"
+                style={{ animation: 'rpt-fade .8s .2s both' }}
+              />
+            )}
             <path
               d={`${line}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
               fill={`url(#${id}area)`}
@@ -141,7 +183,14 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
             />
             <g style={{ animation: 'rpt-fade .4s 1.5s both' }}>
               <circle className="rpt-pulse" cx={x(last)} cy={y(current[last])} r="5" fill={chartColors.current} />
-              <circle cx={x(last)} cy={y(current[last])} r="5" fill={chartColors.current} stroke={theme.colors.bg.card} strokeWidth="2" />
+              <circle
+                cx={x(last)}
+                cy={y(current[last])}
+                r="5"
+                fill={chartColors.current}
+                stroke={theme.colors.bg.card}
+                strokeWidth="2"
+              />
             </g>
             {hovered !== null && (
               <g>
@@ -153,8 +202,24 @@ export function RevenueRace({ overview }: { overview: ReportsOverview }) {
                   stroke={chartColors.onDark}
                   strokeOpacity="0.35"
                 />
-                <circle cx={x(hovered)} cy={y(before[hovered])} r="4" fill={chartColors.previous} stroke={theme.colors.bg.card} strokeWidth="2" />
-                <circle cx={x(hovered)} cy={y(current[hovered])} r="5" fill={chartColors.current} stroke={theme.colors.bg.card} strokeWidth="2" />
+                {before && (
+                  <circle
+                    cx={x(hovered)}
+                    cy={y(before[hovered])}
+                    r="4"
+                    fill={chartColors.previous}
+                    stroke={theme.colors.bg.card}
+                    strokeWidth="2"
+                  />
+                )}
+                <circle
+                  cx={x(hovered)}
+                  cy={y(current[hovered])}
+                  r="5"
+                  fill={chartColors.current}
+                  stroke={theme.colors.bg.card}
+                  strokeWidth="2"
+                />
               </g>
             )}
             <rect
