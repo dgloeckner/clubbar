@@ -17,7 +17,16 @@
     "notifications": "Notifications",
     "backups": "Backups",
     "registrations": "Registrations",
-    "registrationsShort": "Registr."
+    "registrationsShort": "Registr.",
+    "groups": {
+      "masterData": "Master data",
+      "cash": "Till",
+      "system": "System"
+    },
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNavigation": "Main navigation",
+    "version": "Version {{version}}"
   },
   "common": {
     "save": "Save",

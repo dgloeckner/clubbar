@@ -1,8 +1,9 @@
 /**
  * Main Layout Component
- * Provides header, navigation, and main content area for all pages
+ * Provides the shell — sidebar, drawer or phone bar — and the content area
  */
 
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { theme } from '../../styles/design-system'
@@ -13,10 +14,11 @@ import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { LoadingIndicator } from '../common/LoadingIndicator'
 import { usePendingRegistrationCount } from '../../hooks/usePendingRegistrationCount'
 import { BottomTabBar } from './BottomTabBar'
-import { DesktopNav } from './DesktopNav'
-import { desktopSections, renderSectionIcon } from './navSections'
+import { Sidebar } from './Sidebar'
+import { SidebarDrawer } from './SidebarDrawer'
+import { SIDEBAR_WIDTH, useShellMode } from './shellMode'
 import { SchedulerBanner } from './SchedulerBanner'
-import { UserIcon, LogoutIcon } from '../icons'
+import { LogoutIcon, MenuIcon } from '../icons'
 
 interface MainLayoutProps {
   children: React.ReactNode
@@ -30,7 +32,17 @@ export function MainLayout({ children }: MainLayoutProps) {
   const { isLoading } = useLoading()
   const { instanceName } = useInstanceConfig()
   const breakpoint = useBreakpoint()
+  const shellMode = useShellMode()
   const pendingRegistrations = usePendingRegistrationCount(roles)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const burgerRef = useRef<HTMLButtonElement>(null)
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+
+  // The drawer closes on navigation, and when the window grows into the fixed
+  // sidebar or shrinks onto a phone.
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [location.pathname, shellMode])
 
   const handleLogout = async () => {
     await logout()
@@ -39,31 +51,42 @@ export function MainLayout({ children }: MainLayoutProps) {
 
   // A sub-route keeps its parent lit: /members/excluded is a tab of Members,
   // and an unlit sidebar there would read as having left the section.
-  const isActive = (path: string): boolean =>
-    location.pathname === path || location.pathname.startsWith(`${path}/`)
+  const isActive = (path: string): boolean => location.pathname === path || location.pathname.startsWith(`${path}/`)
 
   // Sections the caller's roles cannot open are removed, not disabled
-  // (ADR-0044, #516). A disabled entry advertises the section and invites the
-  // 403 anyway; a Getränkewart has no business knowing the settlement screen is
-  // there. The filtering lives in `desktopSections`, over the one nav table
-  // both navigations render — this list used to be a literal here, and a
-  // section added to it alone was a section a phone could not reach.
-  const navItems = desktopSections(roles).map((section) => ({
-    label: t(section.labelKey),
-    path: section.path,
-    icon: renderSectionIcon(section, 20, { pendingRegistrations }),
-    testId: `nav-${section.id}`,
-  }))
-
-  const isMobile = breakpoint === 'smallMobile' || breakpoint === 'mobile'
-  const isTablet = breakpoint === 'tablet'
+  // (ADR-0044, #516). The filtering lives in `sidebarBlocks`/`mobile*Sections`,
+  // over the one nav table both navigations render (`navSections.tsx`).
+  const isMobile = shellMode === 'phone'
   const isSmallMobile = breakpoint === 'smallMobile'
+  const version = import.meta.env.VITE_APP_VERSION || 'dev'
 
+  const sidebar = (
+    <Sidebar
+      roles={roles}
+      displayName={displayName}
+      instanceName={instanceName}
+      version={version}
+      pendingRegistrations={pendingRegistrations}
+      isActive={isActive}
+      onLogout={handleLogout}
+      onNavigate={shellMode === 'drawer' ? closeDrawer : undefined}
+      width={shellMode === 'drawer' ? 248 : SIDEBAR_WIDTH}
+    />
+  )
+
+  /*
+    The shell (#1097). From 1100px the sidebar is the only pinned element: no
+    header bar, no footer bar, and the page scrolls beside it. 769–1099px shows
+    a 48px bar with the burger instead, and the same sidebar opens as a drawer.
+    Up to 768px the phone header and the bottom tab bar stay as they were.
+  */
   return (
     <div
+      data-testid="app-shell"
+      data-shell-mode={shellMode}
       style={{
         display: 'flex',
-        flexDirection: 'column',
+        flexDirection: shellMode === 'fixed' ? 'row' : 'column',
         height: '100vh',
         background: theme.colors.bg.primary,
         overflowX: 'hidden',
@@ -72,75 +95,127 @@ export function MainLayout({ children }: MainLayoutProps) {
     >
       <LoadingIndicator show={isLoading} />
 
-      {/* Header */}
-      <header
-        style={{
-          flexShrink: 0,
-          background: theme.colors.bg.secondary,
-          borderBottom: `1px solid ${theme.colors.border.light}`,
-          padding: isMobile ? `${theme.spacing.sm} ${theme.spacing.sm}` : `${theme.spacing.lg} ${theme.spacing.xl}`,
-          display: 'flex',
-          flexDirection: isMobile ? 'column' : 'row',
-          gap: isMobile ? theme.spacing.md : theme.spacing.xl,
-          alignItems: 'center',
-        }}
-      >
-        {/* Logo + Nav */}
-        <div
+      {shellMode === 'fixed' && <aside style={{ flexShrink: 0, height: '100vh' }}>{sidebar}</aside>}
+
+      {shellMode === 'drawer' && (
+        <>
+          <div
+            data-testid="shell-bar"
+            style={{
+              flexShrink: 0,
+              height: '48px',
+              boxSizing: 'border-box',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '0 14px',
+              background: theme.colors.bg.secondary,
+              borderBottom: `1px solid ${theme.colors.border.light}`,
+            }}
+          >
+            <button
+              ref={burgerRef}
+              type="button"
+              data-testid="shell-burger"
+              aria-label={t('nav.openMenu')}
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
+              style={{
+                width: 36,
+                height: 36,
+                display: 'grid',
+                placeItems: 'center',
+                background: 'transparent',
+                border: 'none',
+                borderRadius: theme.borderRadius.md,
+                color: theme.colors.text.primary,
+                cursor: 'pointer',
+              }}
+            >
+              <MenuIcon size={22} />
+            </button>
+            <span
+              data-testid="shell-bar-name"
+              style={{ fontWeight: theme.typography.fontWeight.semibold, color: theme.colors.text.primary }}
+            >
+              {instanceName}
+            </span>
+          </div>
+          <SidebarDrawer open={drawerOpen} onClose={closeDrawer} returnFocusRef={burgerRef}>
+            {sidebar}
+          </SidebarDrawer>
+        </>
+      )}
+
+      {/* Phone header — unchanged by #1097; the phone work is #1103 */}
+      {isMobile && (
+        <header
           style={{
+            flexShrink: 0,
+            background: theme.colors.bg.secondary,
+            borderBottom: `1px solid ${theme.colors.border.light}`,
+            padding: `${theme.spacing.sm} ${theme.spacing.sm}`,
             display: 'flex',
+            flexDirection: 'column',
+            gap: theme.spacing.md,
             alignItems: 'center',
-            gap: theme.spacing.xl,
-            width: isMobile ? '100%' : 'auto',
-            justifyContent: isMobile ? 'space-between' : 'flex-start',
           }}
         >
-          <Link
-            to="/"
-            data-testid="header-logo-link"
+          {/* Logo + Nav */}
+          <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: theme.spacing.md,
-              textDecoration: 'none',
+              gap: theme.spacing.xl,
+              width: '100%',
+              justifyContent: 'space-between',
             }}
           >
-            <img
-              src="/logo.svg"
-              alt="Club Bar Logo"
-              data-testid="header-logo"
+            <Link
+              to="/"
+              data-testid="header-logo-link"
               style={{
-                width: '60px',
-                height: '60px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: theme.spacing.md,
+                textDecoration: 'none',
               }}
-            />
-            <div>
-              <h1
-                data-testid="header-brand-name"
+            >
+              <img
+                src="/logo.svg"
+                alt="Club Bar Logo"
+                data-testid="header-logo"
                 style={{
-                  margin: 0,
-                  fontSize: theme.typography.fontSize.lg,
-                  fontWeight: theme.typography.fontWeight.semibold,
-                  color: theme.colors.text.primary,
+                  width: '60px',
+                  height: '60px',
                 }}
-              >
-                {instanceName}
-              </h1>
-              <p
-                data-testid="header-brand-subtitle"
-                style={{
-                  margin: 0,
-                  fontSize: theme.typography.fontSize.xs,
-                  color: theme.colors.text.secondary,
-                }}
-              >
-                Admin
-              </p>
-            </div>
-          </Link>
+              />
+              <div>
+                <h1
+                  data-testid="header-brand-name"
+                  style={{
+                    margin: 0,
+                    fontSize: theme.typography.fontSize.lg,
+                    fontWeight: theme.typography.fontWeight.semibold,
+                    color: theme.colors.text.primary,
+                  }}
+                >
+                  {instanceName}
+                </h1>
+                <p
+                  data-testid="header-brand-subtitle"
+                  style={{
+                    margin: 0,
+                    fontSize: theme.typography.fontSize.xs,
+                    color: theme.colors.text.secondary,
+                  }}
+                >
+                  Admin
+                </p>
+              </div>
+            </Link>
 
-          {/* User Badge on mobile - show logout icon next to logo */}
-          {isMobile && (
+            {/* User Badge on mobile - show logout icon next to logo */}
             <button
               data-testid="header-logout-button-mobile"
               onClick={handleLogout}
@@ -161,108 +236,9 @@ export function MainLayout({ children }: MainLayoutProps) {
               <LogoutIcon size={20} />
               {!isSmallMobile && <span>{t('nav.logout')}</span>}
             </button>
-          )}
-        </div>
-
-        {/*
-          Nav Tabs.
-
-          Overflow lives in DesktopNav (#742): entries that do not fit move
-          into a "More" menu instead of being scrolled off the end of a row
-          whose scrollbar had been styled away. On mobile the nav is not
-          rendered at all — BottomTabBar is the navigation there, and it has
-          carried its own "More" since #138.
-        */}
-        {!isMobile && (
-          <DesktopNav items={navItems} iconOnly={isTablet} isActive={isActive} />
-        )}
-
-        {/* User Badge + Logout - Desktop & Tablet only */}
-        {!isMobile && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              justifyContent: 'flex-end',
-              flexShrink: 0,
-            }}
-          >
-            {/*
-              User Badge - the only route to /profile between 769px and 1500px:
-              the nav has no profile entry and BottomTabBar renders on mobile
-              only. Tablet keeps the badge but drops the name, matching the
-              icon-only nav tabs at that width.
-            */}
-            <Link
-              to="/profile"
-              data-testid="header-user-badge"
-              title={isTablet ? t('nav.profile') : undefined}
-              aria-label={isTablet ? t('nav.profile') : undefined}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                padding: `${theme.spacing.sm} ${theme.spacing.md}`,
-                background: isActive('/profile') ? theme.activeTint.profileActive : theme.activeTint.primary,
-                border: `1px solid rgba(59, 130, 246, 0.3)`,
-                borderRadius: theme.borderRadius.full,
-                fontSize: theme.typography.fontSize.sm,
-                color: theme.colors.semantic.primary,
-                whiteSpace: 'nowrap',
-                textDecoration: 'none',
-                cursor: 'pointer',
-                transition: `all ${theme.transitions.default}`,
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = theme.activeTint.profileActive
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = isActive('/profile') ? theme.activeTint.profileActive : theme.activeTint.primary
-              }}
-            >
-              <UserIcon size={20} data-testid="header-user-icon" />
-              {!isTablet && (displayName || 'Admin')}
-            </Link>
-
-            {/* Logout Button */}
-            <button
-              data-testid="header-logout-button"
-              onClick={handleLogout}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                padding: `${theme.spacing.sm} ${theme.spacing.md}`,
-                background: theme.badges.danger.bg,
-                border: `1px solid ${theme.badges.danger.border}`,
-                borderRadius: theme.borderRadius.md,
-                fontSize: theme.typography.fontSize.sm,
-                color: theme.colors.semantic.danger,
-                cursor: 'pointer',
-                transition: `all ${theme.transitions.default}`,
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = theme.badges.danger.strong
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = theme.badges.danger.bg
-              }}
-            >
-              <LogoutIcon size={20} />
-              <span>{t('nav.logout')}</span>
-            </button>
           </div>
-        )}
-      </header>
-
-      {/*
-        The scheduler gate (#405). Above the content and below the header, so
-        it is the first thing on every page until a drain run has been
-        observed — the state in which finalizing a collection is refused.
-        Renders nothing at all once verified, which is permanent.
-      */}
-      <SchedulerBanner />
+        </header>
+      )}
 
       {/*
         Main Content.
@@ -283,6 +259,7 @@ export function MainLayout({ children }: MainLayoutProps) {
       <main
         style={{
           flex: 1,
+          minWidth: 0,
           overflowY: 'auto',
           overflowX: 'hidden',
           width: '100%',
@@ -299,38 +276,15 @@ export function MainLayout({ children }: MainLayoutProps) {
             boxSizing: 'border-box',
           }}
         >
+          {/*
+            The scheduler gate (#405). Inside the scrolling column since #1097,
+            so it scrolls away with the page instead of being pinned above it.
+            Renders nothing at all once verified, which is permanent.
+          */}
+          <SchedulerBanner />
           {children}
         </div>
       </main>
-
-      {/* Footer */}
-      {!isMobile && (
-        <footer
-          data-testid="app-footer"
-          style={{
-            flexShrink: 0,
-            background: theme.colors.bg.secondary,
-            borderTop: `1px solid ${theme.colors.border.light}`,
-            padding: theme.spacing.lg,
-            textAlign: 'center',
-            fontSize: theme.typography.fontSize.xs,
-            color: theme.colors.text.secondary,
-          }}
-        >
-          {instanceName} Admin &copy; 2026 — Open Source POS System
-          {' · '}
-          <span data-testid="app-version">{import.meta.env.VITE_APP_VERSION || 'dev'}</span>
-          {' · '}
-          <a
-            href="https://github.com/dgloeckner/clubbar"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ color: 'inherit', opacity: 0.5, textDecoration: 'none' }}
-          >
-            github.com/dgloeckner/clubbar
-          </a>
-        </footer>
-      )}
 
       {isMobile && <BottomTabBar pendingRegistrations={pendingRegistrations} />}
     </div>

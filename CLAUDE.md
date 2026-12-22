@@ -231,6 +231,10 @@ Reference admin frontend patterns in `admin-frontend/patterns/` directory:
   - Claim the signal before a search debounce, one slot per independent stream
   - Spinner ownership when a mutation reload supersedes a loader effect
   - On a list page `useListQuery` already owns this slot; use `useLatestRequest` directly for a page's other streams (a second fetch, an interval, a tab switch)
+- **Shell Pattern**: the frame every page sits in (`admin-frontend/patterns/shell.md`, #1097)
+  - Fixed 212px sidebar from 1100px, burger + drawer from 769px, bottom tab bar below — `shellModeFor()` holds the thresholds
+  - No header or footer bar; only the sidebar is pinned; brand at its top, name/sign-out/version at its foot
+  - Grouped entries from `NAV_SECTIONS` via `sidebarBlocks`; a group with nothing permitted is not rendered
 - **Role-Aware Navigation Pattern**: show each admin office only the sections it can open (ADR-0044)
   - `SECTION_ROLES` in `src/utils/adminRoles.ts` — section→roles, default-deny
   - Per-role landing, and the named `insufficient_role` refusal screen

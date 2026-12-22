@@ -54,18 +54,24 @@ Sub-routes inherit their section: `/members/excluded` is covered by
    the refusal screen for a caller whose roles do not cover it.
 2. **Add one entry to `NAV_SECTIONS`** in
    `src/components/layout/navSections.tsx`. Both navigations render that table
-   — `DesktopNav` in the header, `BottomTabBar` on a phone — so a section
+   — `Sidebar` from 769px (fixed or as a drawer), `BottomTabBar` on a phone —
+   so a section
    cannot arrive on one surface and be missing from the other. It used to be
    two literal lists, and `/registrations` reached the header alone: classified,
    routed, permitted, and on a phone reachable by nothing but typing the URL.
    Neither component may name a `path:` of its own; `navSections.test.ts` fails
    if one does.
+   - `group` puts it under a sidebar heading (`masterData`, `cash`,
+     `system`); only Dashboard and the profile are `null`, and the test fails
+     for any other section without one. A heading with nothing permitted
+     under it is not rendered (`sidebarBlocks`), so an office never sees an
+     empty "System". See [shell.md](./shell.md).
    - `mobile: 'primary'` is a tab in the bar, `'more'` is its popup. The bar
      holds a handful of icons; everything else is one tap further in.
    - `shortLabelKey` is for the bar's 9px labels — an abbreviation beats an
      ellipsis in the middle of a German compound.
-   - `desktop: false` is for `/profile` only: the header reaches it through the
-     user badge, and a nav entry would be a second door to the same page.
+   - `desktop: false` is for `/profile` only: the sidebar reaches it through
+     the admin's name at its foot, and a nav entry would be a second door to the same page.
 3. **Add the path to `SECTION_ROLES`.** `navSections.test.ts` and
    `adminRoles.test.ts` check the table both ways — a section in `NAV_SECTIONS`
    that nothing classifies, and a classified section no navigation reaches —

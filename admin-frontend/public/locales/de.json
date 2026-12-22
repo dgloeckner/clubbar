@@ -17,7 +17,16 @@
     "notifications": "Benachrichtigungen",
     "backups": "Datensicherungen",
     "registrations": "Anmeldungen",
-    "registrationsShort": "Anmeld."
+    "registrationsShort": "Anmeld.",
+    "groups": {
+      "masterData": "Stammdaten",
+      "cash": "Kasse",
+      "system": "System"
+    },
+    "openMenu": "Menü öffnen",
+    "closeMenu": "Menü schließen",
+    "mainNavigation": "Hauptnavigation",
+    "version": "Version {{version}}"
   },
   "common": {
     "save": "Speichern",

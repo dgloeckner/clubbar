@@ -316,7 +316,9 @@ test.describe('Mobile Responsive Layout', () => {
       await page.goto('/members')
       await page.getByTestId('bottom-tab-bar').waitFor({ state: 'visible', timeout: 10000 })
 
-      // Footer should not exist in the DOM on mobile (conditionally rendered)
+      // There is no footer bar at any width since #1097; on a phone the
+      // sidebar is not rendered either, the bottom tab bar is the navigation.
+      await expect(page.getByTestId('sidebar')).toHaveCount(0)
       const footer = page.getByTestId('app-footer')
       await expect(footer).toHaveCount(0)
     })

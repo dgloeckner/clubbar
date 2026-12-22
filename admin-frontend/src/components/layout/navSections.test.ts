@@ -3,11 +3,14 @@ import { describe, it, expect } from 'vitest'
 // needs no filesystem types and breaks loudly if a file is ever renamed.
 import mainLayoutSource from './MainLayout.tsx?raw'
 import bottomTabBarSource from './BottomTabBar.tsx?raw'
+import sidebarSource from './Sidebar.tsx?raw'
 import de from '../../../public/locales/de.json'
 import en from '../../../public/locales/en.json'
 import {
   NAV_SECTIONS,
+  NAV_GROUPS,
   desktopSections,
+  sidebarBlocks,
   mobilePrimarySections,
   mobileMoreSections,
   permittedSections,
@@ -37,8 +40,27 @@ describe('NAV_SECTIONS', () => {
     }
   })
 
-  // /profile is the one deliberate exception, and the header reaches it through
-  // the user badge instead — asserting the exception by name is what keeps a
+  // #1097: the sidebar is grouped, and a section added without a group would
+  // land in the ungrouped head beside Dashboard without anybody deciding so.
+  it('names a group for every section except Dashboard and the profile', () => {
+    const ungrouped = NAV_SECTIONS.filter((section) => section.group === null).map((s) => s.path)
+
+    expect(ungrouped).toEqual(['/dashboard', '/profile'])
+    for (const section of NAV_SECTIONS.filter((s) => s.group !== null)) {
+      expect(NAV_GROUPS.map((g) => g.key), section.path).toContain(section.group)
+    }
+  })
+
+  it('groups the sections as the layout review decided', () => {
+    const inGroup = (key: string) => NAV_SECTIONS.filter((s) => s.group === key).map((s) => s.id)
+
+    expect(inGroup('masterData')).toEqual(['members', 'registrations', 'products'])
+    expect(inGroup('cash')).toEqual(['journal', 'settlements', 'reports'])
+    expect(inGroup('system')).toEqual(['settings', 'notifications', 'backups', 'audit-log'])
+  })
+
+  // /profile is the one deliberate exception, and the sidebar reaches it through
+  // the admin's name at its foot instead — asserting the exception by name is what keeps a
   // second one from being added silently.
   it('lists every section in the header nav except the profile', () => {
     const missing = NAV_SECTIONS.filter((section) => !section.desktop).map((s) => s.path)
@@ -56,6 +78,12 @@ describe('NAV_SECTIONS', () => {
         expect(lookup(en, key), `${key} missing from en.json`).toBeTruthy()
       }
     }
+    for (const group of NAV_GROUPS) {
+      for (const key of [group.labelKey]) {
+        expect(lookup(de, key), `${key} missing from de.json`).toBeTruthy()
+        expect(lookup(en, key), `${key} missing from en.json`).toBeTruthy()
+      }
+    }
   })
 })
 
@@ -68,6 +96,7 @@ describe('the navigation components hold no list of their own', () => {
   for (const [name, source] of Object.entries({
     'MainLayout.tsx': mainLayoutSource,
     'BottomTabBar.tsx': bottomTabBarSource,
+    'Sidebar.tsx': sidebarSource,
   })) {
     it(`${name} names no section path`, () => {
       expect([...source.matchAll(/path: '(\/[^']*)'/g)].map((m) => m[1])).toEqual([])
@@ -109,6 +138,23 @@ describe('role filtering', () => {
     for (const roles of ALL_ROLES) {
       expect(desktopSections(roles).length, roles.join('+')).toBeGreaterThan(0)
       expect(mobilePrimarySections(roles).length, roles.join('+')).toBeGreaterThan(0)
+    }
+  })
+
+  it('renders a group only when something under it is permitted', () => {
+    const groupsOf = (roles: AdminRole[]) => sidebarBlocks(roles).map((b) => b.group?.key ?? null)
+
+    expect(groupsOf(['admin'])).toEqual([null, 'masterData', 'cash', 'system'])
+    // Products and Reports only: no Dashboard head, no System heading.
+    expect(groupsOf(['getraenkewart'])).toEqual(['masterData', 'cash'])
+    for (const roles of ALL_ROLES) {
+      for (const block of sidebarBlocks(roles)) {
+        expect(block.sections.length, roles.join('+')).toBeGreaterThan(0)
+      }
+      // Every entry the sidebar shows is exactly the permitted desktop set.
+      expect(sidebarBlocks(roles).flatMap((b) => b.sections).map((s) => s.path).sort()).toEqual(
+        desktopSections(roles).map((s) => s.path).sort()
+      )
     }
   })
 

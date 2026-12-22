@@ -62,6 +62,15 @@ const list = useListQuery<Item, ItemFilters, ItemSortKey>({
 })
 ```
 
+### [Shell](./shell.md)
+**Purpose**: the frame every page sits in — sidebar, drawer, phone bar
+
+- ✅ Fixed 212px sidebar from 1100px; burger + drawer from 769px; bottom tab bar below
+- ✅ Grouped entries from `NAV_SECTIONS`; empty groups not rendered
+- ✅ No header or footer bar; only the sidebar is pinned
+
+**When to use**: when touching the layout, the navigation or anything pinned
+
 ### [Role-Aware Navigation](./role-visibility.md)
 **Purpose**: show each admin office only the sections it can open (ADR-0044)
 
@@ -232,7 +241,8 @@ To add a new pattern:
 | [Table Implementation](./table-implementation.md) | 2.0 | Active | 2026-01-26 |
 | [Components](./components.md) | 1.0 | Active | 2026-01-26 |
 | [Data Fetching](./data-fetching.md) | 1.0 | Active | 2026-08-08 |
-| [Role-Aware Navigation](./role-visibility.md) | 1.0 | Active | 2026-08-19 |
+| [Role-Aware Navigation](./role-visibility.md) | 1.1 | Active | 2026-08-19 |
+| [Shell](./shell.md) | 1.0 | Active | 2026-12-22 |
 | [Date Field](./date-field.md) | 1.0 | Active | 2026-08-21 |
 | [Money Field](./money-field.md) | 1.0 | Active | 2026-09-09 |
 | [Volume Select](./volume-select.md) | 2.0 | Active | 2026-09-11 |
