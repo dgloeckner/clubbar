@@ -530,8 +530,8 @@ test.describe('Admin Frontend - Products Page', () => {
     await authenticatedProductsPage.fillProductForm(productName, productPrice)
     await authenticatedProductsPage.submitProductForm()
 
-    // Wait for submission
-    await authenticatedProductsPage.waitForDebounce(1000)
+    // Wait for the result, not for a second
+    await authenticatedProductsPage.expectProductInTable(productName)
   })
 
   test('should search products', async ({ authenticatedProductsPage }) => {

@@ -151,9 +151,6 @@ test.describe('SEPA Configuration Settings', () => {
     // Act: Save configuration
     await authenticatedSettingsPage.save()
 
-    // Wait a bit for API response
-    await authenticatedSettingsPage.page.waitForTimeout(500)
-
     // Assert: Success message appears
     await authenticatedSettingsPage.expectSuccessMessage()
 
@@ -210,9 +207,6 @@ test.describe('SEPA Configuration Settings', () => {
     // Act: Try to save with incomplete data
     await authenticatedSettingsPage.save()
 
-    // Wait a bit for validation
-    await authenticatedSettingsPage.page.waitForTimeout(300)
-
     // Assert: Form is still visible (form validation prevented API call)
     await authenticatedSettingsPage.expectFormVisible()
 
@@ -228,10 +222,8 @@ test.describe('SEPA Configuration Settings', () => {
     // Try saving again with complete data
     await authenticatedSettingsPage.save()
 
-    // Wait for API response
-    await authenticatedSettingsPage.page.waitForTimeout(500)
-
     // Should show success (form validation passed this time)
+    await authenticatedSettingsPage.expectSuccessMessage()
     await authenticatedSettingsPage.expectFormVisible() // Form should still be visible
   })
 
@@ -478,12 +470,11 @@ test.describe('SEPA Configuration Settings', () => {
     // Act: Click cancel
     await authenticatedSettingsPage.cancel()
 
-    // Wait a bit for potential state update
-    await authenticatedSettingsPage.page.waitForTimeout(300)
-
     // Assert: Form is reset to original values
-    expect(await authenticatedSettingsPage.getCreditorNameValue()).toBe(originalName)
-    expect(await authenticatedSettingsPage.getCityValue()).toBe(originalCity)
+    await authenticatedSettingsPage.expectSepaFormValues({
+      creditor_name: originalName,
+      creditor_address_city: originalCity,
+    })
   })
 
   /**

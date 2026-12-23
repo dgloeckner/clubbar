@@ -437,7 +437,7 @@ When writing or reviewing flow-based tests, verify:
 - [ ] Sections are marked with `// ── Section Name ──────` comments
 - [ ] Test name uses `domain: action sequence` format
 - [ ] Setup is via API; verification is via UI
-- [ ] No `waitForTimeout()` calls (use condition-based waiting instead)
+- [ ] No `waitForTimeout()` calls (use condition-based waiting instead) — `npm run lint` enforces it, see Pattern 008
 - [ ] Flow phases are logically ordered (setup → action → verify → next action → verify)
 - [ ] File header documents the flows and patterns used
 - [ ] Test passes with 4 workers (parallel safe)

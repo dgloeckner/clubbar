@@ -552,6 +552,10 @@ export class SettingsPage {
     await this.page.getByTestId('settings-admin-create-cancel-button').click()
   }
 
+  async expectCreateAdminModalHidden() {
+    await expect(this.page.getByTestId('settings-admin-create-modal')).toBeHidden()
+  }
+
   /**
    * What the create admin modal currently holds — a cancelled entry must not
    * still be sitting there when it is opened again (#131)
@@ -1226,6 +1230,25 @@ export class SettingsPage {
   }
 
   /**
+   * Expect this admin's active switch to read `status`. Polls, because the
+   * switch is redrawn from the list reload that follows the toggle (#1076).
+   */
+  async expectAdminUserStatus(email: string, status: 'active' | 'inactive') {
+    await expect
+      .poll(async () => await this.getAdminUserStatus(email), { timeout: 10000 })
+      .toBe(status)
+  }
+
+  /**
+   * Expect the SEPA form to show these values — after a cancel the form is
+   * reset from what was last loaded, which lands a render later (#1076).
+   */
+  async expectSepaFormValues(values: { creditor_name: string; creditor_address_city: string }) {
+    await expect.poll(async () => await this.getCreditorNameValue()).toBe(values.creditor_name)
+    await expect.poll(async () => await this.getCityValue()).toBe(values.creditor_address_city)
+  }
+
+  /**
    * Get admin user status by email
    */
   async getAdminUserStatus(email: string): Promise<string | null> {
@@ -1388,6 +1411,10 @@ export class SettingsPage {
    */
   async closeCreateTerminalModal() {
     await this.page.getByTestId('settings-terminal-create-cancel-button').click()
+  }
+
+  async expectCreateTerminalModalHidden() {
+    await expect(this.page.getByTestId('settings-terminal-create-modal')).toBeHidden()
   }
 
   /**

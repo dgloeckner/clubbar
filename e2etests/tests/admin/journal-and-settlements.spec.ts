@@ -78,15 +78,18 @@ test.describe('Journal & Settlements', () => {
     // on related_transaction_id), so member A ends up with 6 transactions total.
     const purchaseA1 = await testTransactions.createSyncTransaction(memberA.id, 500, `${prefix} purchase-for-corr1`)
     await testTransactions.createStorno(memberA.id, 500, `${prefix} corr1`, purchaseA1)
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision; the date sort needs distinct seconds
     await page.waitForTimeout(1100)
     const purchaseA2 = await testTransactions.createSyncTransaction(memberA.id, 2500, `${prefix} purchase-for-corr2`)
     await testTransactions.createStorno(memberA.id, 2500, `${prefix} corr2`, purchaseA2)
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision; the date sort needs distinct seconds
     await page.waitForTimeout(1100)
     const purchaseA3 = await testTransactions.createSyncTransaction(memberA.id, 1000, `${prefix} purchase-for-corr3`)
     // The assertion below reads row 0 as "the newest transaction", so the last
     // storno must be strictly newer than the purchase it reverses — without
     // this wait the two share a second and the default date-desc sort may put
     // either first.
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision (see above)
     await page.waitForTimeout(1100)
     const txToSettle = await testTransactions.createStorno(memberA.id, 1000, `${prefix} corr3`, purchaseA3)
 
@@ -204,6 +207,7 @@ test.describe('Journal & Settlements', () => {
     const purchaseForCorr = await testTransactions.createSyncTransaction(memberCorr.id, 4250, `${prefix} purchase-for-modal-corr`)
     // Same second-precision tie as above: row 0 is only reliably the storno if
     // it is written a full second after the purchase it reverses.
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision (see above)
     await page.waitForTimeout(1100)
     const corrResp = await authenticatedRequest.post(
       `http://localhost:8080/api/admin/transactions/${purchaseForCorr}/storno`,

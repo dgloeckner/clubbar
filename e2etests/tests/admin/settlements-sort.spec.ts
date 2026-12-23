@@ -93,6 +93,7 @@ test.describe('Settlements list sort order', () => {
     settlementFactory,
   }) => {
     const older = await settlementFactory.create()
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision; the two rows must not share one
     await page.waitForTimeout(ONE_SECOND_APART)
     const newer = await settlementFactory.create()
 

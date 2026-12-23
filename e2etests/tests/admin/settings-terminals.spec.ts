@@ -311,10 +311,7 @@ test.describe('Terminal Devices Management', () => {
     expect(modalVisible).toBe(true)
 
     await authenticatedSettingsPage.closeCreateTerminalModal()
-    await authenticatedSettingsPage.page.waitForTimeout(300)
-
-    const stillVisible = await authenticatedSettingsPage.isCreateTerminalModalVisible()
-    expect(stillVisible).toBe(false)
+    await authenticatedSettingsPage.expectCreateTerminalModalHidden()
 
     const newCount = await authenticatedSettingsPage.getTerminalCount()
     expect(newCount).toBe(initialCount)

@@ -408,7 +408,7 @@ test('login error', async ({ page }) => {
 
 Before committing E2E tests, verify:
 
-- [ ] **🚨 NO ARBITRARY `waitForTimeout()` CALLS** - Every `.waitForTimeout()` must have an explicit expectation immediately after
+- [ ] **🚨 NO ARBITRARY `waitForTimeout()` CALLS** - `npm run lint` fails on every one (`clubbar/no-wait-for-timeout`, #1076); the rare wait for time itself carries a next-line disable naming why
 - [ ] No page objects expose `isVisible()` or `isElementVisible()` helper methods
 - [ ] All visibility/state checks use `await expect(locator).toBeVisible()`
 - [ ] No try-catch wrapped `isVisible()` calls in test code
@@ -478,17 +478,31 @@ await page.waitForURL('**/members', { timeout: 5000 })  // ← Verify redirect h
 
 ---
 
+### Enforced by lint
+
+`e2etests/eslint-rules/no-wait-for-timeout.js` (`clubbar/no-wait-for-timeout`) reports every
+`waitForTimeout()` in specs, page objects and fixtures, and `npm run lint` — the `lint-e2e` CI
+job — fails on it (#1076). The prose above is what the rule checks; the rule is what makes a
+new test remember it.
+
 ## When to Use Manual Waits (Rare Cases)
 
 **Manual waits ONLY appear in these specific cases:**
 
-1. **Waiting for a specific millisecond delay** (e.g., debounce, animation)
+1. **Waiting for time itself** — not for the app, which always has a condition to wait on.
+   Each one carries a next-line directive whose ` -- ` reason names what it waits for; a
+   directive without a reason is itself a lint error:
    ```typescript
-   // ✅ OK: Explicit delay for debounce
-   await loginPage.search('query')
-   await page.waitForTimeout(500)  // ← Documented debounce time, with comment explaining why
-   await expect(page.locator('[data-testid="results"]')).toBeVisible()  // ← Then verify
+   // ✅ OK: the database clock, not the page, is what has to move
+   // eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision
+   await page.waitForTimeout(1100)
    ```
+   The suite's cases: `created_at` second precision, the next TOTP window after a refused
+   code, a window for a request that must *not* be sent, and the walkthrough recording's
+   dwell time (its `pause()` fixture). A debounce is **not** one of them — wait for the
+   request it fires (`waitForResponse()`), then assert. Use the next-line form:
+   `eslint-disable-line` and a block `/* eslint-disable */` cover their own line, so the rule
+   cannot see a missing reason there.
 
 2. **Waiting for external system** (API, WebSocket, etc.)
    ```typescript

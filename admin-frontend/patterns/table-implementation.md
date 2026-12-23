@@ -683,8 +683,14 @@ export class ItemsPage extends BasePage {
 
   // SEMANTIC METHODS (high-level, not raw locators)
   async search(query: string) {
+    // Wait for the request the debounce fires — never for the debounce's
+    // length (`clubbar/no-wait-for-timeout` refuses that, #1076)
+    const searched = this.page.waitForResponse(
+      (resp) => resp.url().includes('/api/admin/items') &&
+        new URL(resp.url()).searchParams.get('search') === query
+    )
     await this.searchInput().fill(query)
-    await this.waitForDebounce(500)
+    await searched
   }
 
   async setStatusFilter(status: 'all' | 'active' | 'inactive') {

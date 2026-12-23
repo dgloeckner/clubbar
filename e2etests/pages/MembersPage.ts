@@ -402,21 +402,32 @@ export class MembersPage extends BasePage {
   }
 
   async submitForm() {
-    // Wait for the API response (POST 201 for create, PATCH 200 for edit).
-    // This prevents race conditions where the subsequent search fires before
-    // the backend has committed the new/updated member.
-    // Uses Promise.race with a 1s timeout to handle client-side validation
-    // that blocks the API call (e.g., invalid IBAN) — in that case no network
-    // request is made and we return after the timeout instead of waiting 15s.
-    const responsePromise = this.page.waitForResponse(
-      (resp) =>
-        resp.url().includes('/api/admin/members') &&
-        (resp.request().method() === 'POST' || resp.request().method() === 'PATCH') &&
-        (resp.status() === 200 || resp.status() === 201),
-      { timeout: 15000 }
-    )
+    // Wait for whichever outcome the submit produces, so the caller's next step
+    // never races it (#1076):
+    // - the API answered (POST for create, PATCH for edit — any status: a 422 is
+    //   an outcome the caller goes on to assert), so a following search sees the
+    //   committed member; or
+    // - client-side validation refused the save and named a field (every
+    //   `*-error` in the modal), in which case no request is ever sent.
+    const answered = this.page
+      .waitForResponse(
+        (resp) =>
+          resp.url().includes('/api/admin/members') &&
+          (resp.request().method() === 'POST' || resp.request().method() === 'PATCH'),
+        { timeout: 15000 }
+      )
+      .then(() => undefined)
     await this.formSubmitBtn().click()
-    await Promise.race([responsePromise, this.page.waitForTimeout(1000)])
+    // Only after the click: the submit handler clears the previous attempt's
+    // errors first, and a stale one must not count as this attempt's refusal.
+    const refused = this.formModal()
+      .locator('[data-testid$="-error"]')
+      .first()
+      .waitFor({ state: 'visible', timeout: 15000 })
+    await Promise.race([answered, refused])
+    // The loser is still pending; it must not surface as an unhandled rejection.
+    answered.catch(() => {})
+    refused.catch(() => {})
   }
 
   async cancelForm() {
@@ -1209,8 +1220,9 @@ export class MembersPage extends BasePage {
     await expect(option).toBeVisible()
     await option.click()
 
-    // Wait for React to process the change
-    await this.page.waitForTimeout(300)
+    // The same click handler applies the choice and closes the list, so a
+    // closed list means the change has rendered.
+    await expect(this.page.getByTestId('members-form-language-select-dropdown')).toBeHidden()
   }
 
   async getFormLanguageValue(): Promise<string> {
@@ -1402,21 +1414,6 @@ export class MembersPage extends BasePage {
 
   async setStatusFilter(filterOption: 'all' | 'active' | 'inactive') {
     await this.pickFilter('status', filterOption)
-  }
-
-  async setSortBy(sortValue: string) {
-    // Click the trigger button to open dropdown
-    const trigger = this.page.getByTestId('members-sort-trigger')
-    await expect(trigger).toBeVisible()
-    await trigger.click()
-
-    // Click the option in the dropdown
-    const option = this.page.getByTestId(`members-sort-option-${sortValue}`)
-    await expect(option).toBeVisible()
-    await option.click()
-
-    // Wait for React to process the change
-    await this.page.waitForTimeout(300)
   }
 
   async getStatusFilterValue(): Promise<'all' | 'active' | 'inactive'> {

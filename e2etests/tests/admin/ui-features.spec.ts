@@ -69,6 +69,7 @@ test.describe('User Badge & Logout', () => {
       if (outcome === 'success' || attempt === MAX_MFA_ATTEMPTS) break
       const msUntilNextStep = 30_000 - (Date.now() % 30_000)
       const jitter = Math.floor(Math.random() * 30_000)
+      // eslint-disable-next-line clubbar/no-wait-for-timeout -- the next TOTP window: a refused code can only be retried once the 30 s step has turned
       await page.waitForTimeout(msUntilNextStep + jitter + 250)
     }
 
