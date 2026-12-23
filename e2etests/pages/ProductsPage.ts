@@ -845,8 +845,6 @@ export class ProductsPage extends BasePage {
    */
   async search(term: string) {
     await this.searchInput().clear()
-    // Wait for any pending requests to settle
-    await this.page.waitForTimeout(100)
     const responsePromise = this.page.waitForResponse(
       (resp) => {
         if (!resp.url().includes('/api/admin/products')) return false

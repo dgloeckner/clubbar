@@ -179,6 +179,7 @@ test.describe('Notifications — the mail queue', () => {
     await notifications.expectPageVisible()
 
     const afterLoad = listRequests
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- a window for a re-read that must not happen; there is no event to wait on
     await page.waitForTimeout(3000)
 
     expect(

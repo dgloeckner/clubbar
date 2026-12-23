@@ -213,9 +213,10 @@ test.describe('Admin Users Management', () => {
     await authenticatedSettingsPage.clickCreateAdminConfirm()
     await authenticatedSettingsPage.waitForInvitationModal()
     await authenticatedSettingsPage.closeInvitationModal()
-    await authenticatedSettingsPage.page.waitForTimeout(300)
+    await authenticatedSettingsPage.expectInvitationModalHidden()
 
     // Verify admin was created
+    await authenticatedSettingsPage.expectAdminUserPresent(initialData.email)
     const createdAdmin = await authenticatedSettingsPage.getAdminUserByEmail(initialData.email)
     expect(createdAdmin).not.toBeNull()
 
@@ -231,9 +232,9 @@ test.describe('Admin Users Management', () => {
       display_name: newDisplayName,
     })
 
-    // Save changes
+    // Save changes (waits for the list reload that follows)
     await authenticatedSettingsPage.clickEditAdminConfirm()
-    await authenticatedSettingsPage.page.waitForTimeout(500)
+    await authenticatedSettingsPage.expectAdminUserPresent(initialData.email)
 
     // Assert: Admin should still appear in table (possibly with updated display name)
     const updatedAdmin = await authenticatedSettingsPage.getAdminUserByEmail(initialData.email)
@@ -508,24 +509,20 @@ test.describe('Admin Users Management', () => {
     await adminUsersLoaded
 
     // Verify admin is active
-    let status = await authenticatedSettingsPage.getAdminUserStatus(testData.email)
+    const status = await authenticatedSettingsPage.getAdminUserStatus(testData.email)
     expect(status?.toLowerCase()).toContain('active')
 
     // Act: Deactivate
     await authenticatedSettingsPage.clickDeactivateButton(testData.email)
-    await authenticatedSettingsPage.page.waitForTimeout(500)
 
     // Assert: Status should be inactive
-    status = await authenticatedSettingsPage.getAdminUserStatus(testData.email)
-    expect(status?.toLowerCase()).toContain('inactive')
+    await authenticatedSettingsPage.expectAdminUserStatus(testData.email, 'inactive')
 
     // Act: Reactivate
     await authenticatedSettingsPage.clickReactivateButton(testData.email)
-    await authenticatedSettingsPage.page.waitForTimeout(500)
 
     // Assert: Status should be active again
-    status = await authenticatedSettingsPage.getAdminUserStatus(testData.email)
-    expect(status?.toLowerCase()).toContain('active')
+    await authenticatedSettingsPage.expectAdminUserStatus(testData.email, 'active')
   })
 
   /**
@@ -561,11 +558,9 @@ test.describe('Admin Users Management', () => {
 
     // Close without filling/submitting
     await authenticatedSettingsPage.closeCreateAdminModal()
-    await authenticatedSettingsPage.page.waitForTimeout(300)
 
     // Assert: Modal should be closed
-    const stillVisible = await authenticatedSettingsPage.isCreateAdminModalVisible()
-    expect(stillVisible).toBe(false)
+    await authenticatedSettingsPage.expectCreateAdminModalHidden()
 
     // Assert: No POST request was made to create an admin (parallel-safe)
     expect(createRequestFired).toBe(false)
@@ -599,9 +594,10 @@ test.describe('Admin Users Management', () => {
 
     // Try to submit
     await authenticatedSettingsPage.clickCreateAdminConfirm()
-    await authenticatedSettingsPage.page.waitForTimeout(300)
 
-    // Assert: Modal should still be visible (validation prevented submission)
+    // Assert: the empty name is refused beside its field, and the modal stays
+    // open (validation prevented submission)
+    await authenticatedSettingsPage.expectCreateAdminFieldError('display-name')
     const modalStillVisible = await authenticatedSettingsPage.isCreateAdminModalVisible()
     expect(modalStillVisible).toBe(true)
 

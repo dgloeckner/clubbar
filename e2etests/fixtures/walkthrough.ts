@@ -126,13 +126,13 @@ export const test = pomTest.extend<{
    * yellow dot is visible in the video BEFORE the actual click happens.
    * Call this before .click() on important interactive elements.
    */
-  showCursor: async ({ page }, use) => {
+  showCursor: async ({ page, pause }, use) => {
     await use(async (target) => {
       await target.scrollIntoViewIfNeeded();
       const box = await target.boundingBox();
       if (box) {
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await page.waitForTimeout(300);
+        await pause(300);
       }
     });
   },
@@ -234,12 +234,17 @@ export const test = pomTest.extend<{
   },
 
   // ─── Timing fixtures ───
-  // With slowMo: 300ms on every Playwright action, we need much less
-  // manual pausing. These are just "dwell time" for the viewer to absorb.
+  // Dwell time for whoever watches the recording: a scene held long enough to
+  // read, a chart that has finished drawing itself in. The walkthrough records a
+  // demo rather than asserting on the app, so these are the one place in the
+  // suite where waiting for time itself is the point. Anything that waits for
+  // the *app* — a response, a row, a closed modal — waits on that condition
+  // instead, as everywhere else (#1076).
 
-  pause: async ({}, use) => {
+  pause: async ({ page }, use) => {
     await use(async (ms = 600) => {
-      await new Promise(resolve => setTimeout(resolve, ms))
+      // eslint-disable-next-line clubbar/no-wait-for-timeout -- on-camera dwell time for the recording's viewer, not a wait for the app
+      await page.waitForTimeout(ms)
     })
   },
 

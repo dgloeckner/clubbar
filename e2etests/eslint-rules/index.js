@@ -5,5 +5,6 @@
 module.exports = {
   rules: {
     'no-data-dependent-skip': require('./no-data-dependent-skip'),
+    'no-wait-for-timeout': require('./no-wait-for-timeout'),
   },
 }

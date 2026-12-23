@@ -163,6 +163,7 @@ test.describe('Profile credential changes (UI)', () => {
     await profilePage.fillStepUpTotpCode(generateTotp(secret))
     // Nothing to await — the assertion is that no request happens, so give the
     // page a beat in which one could have.
+    // eslint-disable-next-line clubbar/no-wait-for-timeout -- a window for a PATCH that must not be sent; there is no event to wait on
     await page.waitForTimeout(1000)
 
     expect(patches).toBe(0)

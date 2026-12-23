@@ -37,25 +37,25 @@ test.describe('Admin Panel Walkthrough', () => {
   });
 
   test('03 — Members: browse, search, filter', async ({
-    page, authenticatedMembersPage, capture,
+    page, pause, authenticatedMembersPage, capture,
   }) => {
     await authenticatedMembersPage.expectPageVisible();
     await authenticatedMembersPage.expectTableVisible();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Members Overview');
 
     await authenticatedMembersPage.search('Thomas');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Search Members: "Thomas"');
 
     await authenticatedMembersPage.clearSearch();
     await authenticatedMembersPage.setSepaFilter('missing');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Filter: SEPA Missing');
 
     await authenticatedMembersPage.setSepaFilter('all');
     await authenticatedMembersPage.setStatusFilter('inactive');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Filter: Inactive Members');
 
     await authenticatedMembersPage.setStatusFilter('all');
@@ -69,7 +69,7 @@ test.describe('Admin Panel Walkthrough', () => {
   });
 
   test('04 — Members: create a new member', async ({
-    page, authenticatedMembersPage, capture,
+    page, pause, authenticatedMembersPage, capture,
   }) => {
     const testId = Date.now().toString().slice(-6);
     await authenticatedMembersPage.expectPageVisible();
@@ -89,43 +89,43 @@ test.describe('Admin Panel Walkthrough', () => {
 
     await authenticatedMembersPage.submitForm();
     await authenticatedMembersPage.expectFormModalHidden();
-    await page.waitForTimeout(500);
+    await pause(500);
 
     await authenticatedMembersPage.search('Demo');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('New Member Created');
 
     await authenticatedMembersPage.clearSearch();
   });
 
   test('05 — Products: browse, filter, sort', async ({
-    page, authenticatedProductsPage, capture,
+    page, pause, authenticatedProductsPage, capture,
   }) => {
     await authenticatedProductsPage.expectPageVisible();
     await authenticatedProductsPage.expectTableVisible();
     await capture('Product Catalog');
 
     await authenticatedProductsPage.sortBy('price');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Sort Products by Price');
 
     await authenticatedProductsPage.sortBy('name');
 
     await authenticatedProductsPage.search('Weizen');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Search Products: "Weizen"');
 
     await authenticatedProductsPage.clearSearch();
 
     await authenticatedProductsPage.filterByStatus('inactive');
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Filter: Inactive Products');
 
     await authenticatedProductsPage.filterByStatus('all');
   });
 
   test('06 — Products: create with multilingual name and icon', async ({
-    page, authenticatedProductsPage, capture,
+    page, pause, authenticatedProductsPage, capture,
   }) => {
     await authenticatedProductsPage.expectPageVisible();
 
@@ -149,12 +149,12 @@ test.describe('Admin Panel Walkthrough', () => {
     await capture('Product Name: English');
 
     await authenticatedProductsPage.selectIcon('beer-pils');
-    await page.waitForTimeout(300);
+    await pause(300);
     await capture('Icon Selection & Terminal Preview');
 
     await authenticatedProductsPage.submitForm();
     await authenticatedProductsPage.expectFormModalHidden();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('New Product Created');
   });
 
@@ -167,7 +167,7 @@ test.describe('Admin Panel Walkthrough', () => {
   });
 
   test('08 — Journal: transactions and filters', async ({
-    page, authenticatedJournalPage, capture,
+    page, pause, authenticatedJournalPage, capture,
   }) => {
     await authenticatedJournalPage.waitForPageLoad();
     await authenticatedJournalPage.waitForTableToLoad();
@@ -177,34 +177,34 @@ test.describe('Admin Panel Walkthrough', () => {
     await page.getByTestId('journal-filter-status').click();
     await page.getByTestId('journal-filter-status-option-open').click();
     await page.waitForResponse(resp => resp.url().includes('/api/') && resp.status() === 200);
-    await page.waitForTimeout(300);
+    await pause(300);
     await capture('Filter: Open Transactions');
 
     // Reset settlement filter
     await page.getByTestId('journal-filter-status-clear').click();
     await page.waitForResponse(resp => resp.url().includes('/api/') && resp.status() === 200);
-    await page.waitForTimeout(300);
+    await pause(300);
 
     const headerAmount = page.getByTestId('journal-header-amount');
     await headerAmount.click();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Sort by Amount');
 
     const headerDate = page.getByTestId('journal-header-date');
     await headerDate.click();
-    await page.waitForTimeout(500);
+    await pause(500);
 
     const searchInput = page.getByTestId('journal-search-input');
     await searchInput.fill('Thomas');
     await page.waitForResponse(resp => resp.url().includes('/api/') && resp.status() === 200);
-    await page.waitForTimeout(300);
+    await pause(300);
     await capture('Search Transactions: "Thomas"');
 
     await searchInput.clear();
   });
 
   test('09 — New Settlement: create a run by selecting members', async ({
-    page, capture,
+    page, pause, capture,
   }) => {
     // The run picks members, not transactions, and lives on its own screen
     // (ADR-0030). Every eligible member is selected on arrival, so the default
@@ -220,12 +220,12 @@ test.describe('Admin Panel Walkthrough', () => {
     await capture('New Settlement — run summary');
 
     await newSettlement.create();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Settlement Created');
   });
 
   test('10 — Settlements: view and SEPA export', async ({
-    page, authenticatedSettlementsPage, capture,
+    page, pause, authenticatedSettlementsPage, capture,
   }) => {
     await authenticatedSettlementsPage.waitForPageLoad();
     await capture('Settlements Overview');
@@ -245,45 +245,45 @@ test.describe('Admin Panel Walkthrough', () => {
     );
     const response = await authenticatedSettlementsPage.submitExportSepaDialog();
     expect(response.status()).toBe(200);
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('SEPA XML Exported');
   });
 
   test('11 — Reports: the club at a glance', async ({
-    page, reportsPage, capture,
+    page, pause, reportsPage, capture,
   }) => {
     await reportsPage.goto();
     // The charts draw themselves in; the picture is worth taking afterwards.
-    await page.waitForTimeout(2500);
+    await pause(2500);
     await capture('Reports');
 
     await page.getByTestId('report-calendar').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Every Booking and Every Day of Use');
 
     await page.getByTestId('report-participation').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Revenue Race and Participation');
   });
 
   test('12 — Settings: admin users, SEPA, terminals', async ({
-    page, authenticatedSettingsPage, capture,
+    page, pause, authenticatedSettingsPage, capture,
   }) => {
     await authenticatedSettingsPage.expectPageVisible();
 
     await authenticatedSettingsPage.clickAdminUsersTab();
     await authenticatedSettingsPage.expectAdminUsersTabVisible();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Admin Users');
 
     await authenticatedSettingsPage.clickSepaTab();
     await authenticatedSettingsPage.expectSepaTabVisible();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('SEPA Configuration');
 
     await authenticatedSettingsPage.clickTerminalsTab();
     await authenticatedSettingsPage.expectTerminalsTabVisible();
-    await page.waitForTimeout(500);
+    await pause(500);
     await capture('Terminal Management');
   });
 
@@ -313,7 +313,7 @@ test.describe('Admin Panel Walkthrough', () => {
 
     const logoutBtn = page.locator('[data-testid="header-logout-button"]');
     await logoutBtn.click();
-    await page.waitForTimeout(800);
+    await page.waitForURL('**/login');
     await capture('Session Logout');
   });
 

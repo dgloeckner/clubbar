@@ -73,8 +73,12 @@ export class ProductsPage {
   }
 
   async search(term: string) {
+    // Wait for the request the debounce fires, not for the debounce's length
+    const searched = this.page.waitForResponse(
+      (resp) => new URL(resp.url()).searchParams.get('search') === term
+    )
     await this.searchInput().fill(term)
-    await this.page.waitForTimeout(500) // Wait for debounce
+    await searched
   }
 
   async isTableVisible(): Promise<boolean> {
@@ -316,7 +320,7 @@ export class LoginPage {
     await this.loginBtn().click()
 
     // Wait for navigation (client-side routing)
-    await this.page.waitForTimeout(1000)
+    await this.page.waitForURL('**/dashboard')
   }
 
   async getErrorMessage(): Promise<string | null> {

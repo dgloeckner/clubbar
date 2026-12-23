@@ -15,7 +15,7 @@ Source: `e2etests/patterns/` (Patterns 008, 009).
 
 ## Core Rules
 
-1. **Avoid `waitForTimeout()`** — a wait should name what it is waiting for; the one exception is a documented debounce followed by an assertion (see below)
+1. **No `waitForTimeout()`** — a wait names what it is waiting for. `npm run lint` enforces this (`clubbar/no-wait-for-timeout`, #1076); a wait that really is for time itself carries a next-line disable naming why (see below)
 2. **No try-catch for visibility checks** — `await expect(locator).toBeVisible()` fails with a message that names the locator
 3. **No `waitForLoadState('networkidle')`** — React's `useEffect` fires API calls after the network goes idle, so the page looks loaded before its data arrives
 4. **Use `expect.poll()` for count assertions** after search/filter operations
@@ -121,12 +121,27 @@ await loginBtn.click()
 await expect(page.getByTestId('success-message')).toBeVisible()
 ```
 
-**Only acceptable `waitForTimeout()` use** — documented debounce with immediate assertion after:
+**A debounce is a condition too** — wait for the request it fires, not for its length:
 ```typescript
+const searched = page.waitForResponse((r) => new URL(r.url()).searchParams.get('search') === 'query')
 await searchInput.fill('query')
-await page.waitForTimeout(500)  // Debounce (documented)
-await expect(page.getByTestId('results')).toBeVisible()  // Must verify
+await searched
+await expect(page.getByTestId('results')).toBeVisible()
 ```
+
+**The lint rule.** `clubbar/no-wait-for-timeout` (`e2etests/eslint-rules/`) fails `npm run lint`
+on every `waitForTimeout()`. The few waits that are for *time itself* stay, each with a
+next-line directive whose ` -- ` reason names what it waits for — a directive without one is
+reported too:
+```typescript
+// eslint-disable-next-line clubbar/no-wait-for-timeout -- created_at has second precision
+await page.waitForTimeout(1100)
+```
+The cases in the suite: a row's `created_at` has one-second precision; a refused TOTP code can
+only be retried in the next 30 s window; a test proving a request does *not* happen gives it a
+window in which it could have; and the walkthrough's on-camera dwell time (its `pause()`
+fixture). Use the next-line form: `eslint-disable-line` and a block `/* eslint-disable */`
+cover their own line, so the rule cannot see a missing reason there.
 
 ---
 
@@ -247,7 +262,7 @@ Each flow covers one coherent user story. Split when:
 
 Before committing E2E tests:
 
-- [ ] No `waitForTimeout()` outside a documented debounce (use condition-based waiting)
+- [ ] No `waitForTimeout()` without a next-line disable naming why (`npm run lint` checks it)
 - [ ] No `waitForLoadState('networkidle')` (use `waitForResponse()`)
 - [ ] No try-catch visibility checks (use `await expect(locator).toBeVisible()`)
 - [ ] No page objects exposing `isVisible()` helpers

@@ -27,13 +27,6 @@ export abstract class BasePage {
   }
 
   /**
-   * Debounced wait (useful after typing/filtering to allow API debounce)
-   */
-  async waitForDebounce(ms = 500) {
-    await this.page.waitForTimeout(ms)
-  }
-
-  /**
    * Get current URL
    */
   getCurrentUrl(): string {
