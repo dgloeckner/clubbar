@@ -84,6 +84,9 @@ env:
   #
   # The fix (flutter/flutter#196945, cherry-picked to stable as #197353) is in
   # 3.50.2, whose release notes list #196529; that is what lifted the hold.
+  # Neither 3.50.3 nor 3.50.4 lists another change to that rendering path:
+  # 3.50.3 fixes Wayland display scaling (flutter/flutter#196476), 3.50.4
+  # carries no Linux rendering, GTK or Wayland entry at all (Dart 3.14.4).
   #
   # `build-terminal` now runs the bundle on a headless labwc
   # (terminal-frontend/tool/wayland-smoke), which reaches that deadlock: 3.50.1
@@ -102,7 +105,7 @@ env:
   # it names the upstream issue being waited for, and while it is set
   # `flutter-sdk-lag` labels its issue `blocked-upstream`, tells nobody to
   # bump, and asks of each new stable release whether it carries the fix.
-  FLUTTER_VERSION: '3.50.3'
+  FLUTTER_VERSION: '3.50.4'
 
 # Superseded runs on the same branch are pointless — cancel them. main is
 # exempt because its runs deploy, and a half-finished deploy is worse than a
