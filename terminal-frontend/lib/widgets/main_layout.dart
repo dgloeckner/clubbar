@@ -198,8 +198,9 @@ class _TimeoutWarningOverlay extends StatelessWidget {
                 l10n.sessionTimeoutWarningTitle,
                 style: TextStyle(
                   color: AppColors.ink,
-                  fontSize: AppFontSizes.xxl,
-                  fontWeight: FontWeight.w600,
+                  fontFamily: AppFonts.condensed,
+                  fontSize: AppFontSizes.display,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -207,24 +208,19 @@ class _TimeoutWarningOverlay extends StatelessWidget {
                 l10n.sessionTimeoutWarningBody(secondsLeft),
                 style: TextStyle(
                   color: AppColors.inkSecondary,
-                  fontSize: AppFontSizes.lg,
+                  fontSize: AppFontSizes.xxxl,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
+              const SizedBox(height: AppSpacing.xxl),
               FilledButton(
                 key: const Key('session-timeout-continue'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.accent,
-                  foregroundColor: AppColors.onAccent,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.xl,
-                    vertical: AppSpacing.lg,
-                  ),
+                  minimumSize: const Size(320, 72),
                 ),
                 onPressed: onContinue,
                 child: Text(
                   l10n.sessionTimeoutContinue,
-                  style: TextStyle(fontSize: AppFontSizes.lg),
+                  style: TextStyle(fontSize: AppFontSizes.xl),
                 ),
               ),
             ],

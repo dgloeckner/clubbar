@@ -10,10 +10,10 @@ import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/transaction_history_service.dart';
 import 'package:clubbar_terminal/services/network_service.dart';
 import 'package:clubbar_terminal/utils/formatters.dart';
-import 'package:clubbar_terminal/utils/icon_registry.dart';
 import 'package:clubbar_terminal/utils/transaction_grouping.dart';
 import 'package:clubbar_terminal/utils/app_logger.dart';
 import 'package:clubbar_terminal/database/database.dart';
+import 'package:clubbar_terminal/widgets/coaster_disc.dart';
 
 /// Show member details modal as a bottom sheet
 void showMemberDetailsModal(BuildContext context) {
@@ -21,6 +21,9 @@ void showMemberDetailsModal(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    // Material stops a sheet at 640; at this type size a product's name and
+    // its amount need the room.
+    constraints: const BoxConstraints(maxWidth: 800),
     builder: (context) => const MemberDetailsModal(),
   );
 }
@@ -143,21 +146,20 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
     final screenHeight = MediaQuery.of(context).size.height;
 
     return SizedBox(
-      height: screenHeight * 0.75,
+      height: screenHeight * 0.85,
       child: Container(
         decoration: BoxDecoration(
-            // Was #1e293b — off-token surface next to bgCard #1a2744 (#302).
             color: AppColors.surface,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(16),
-              topRight: Radius.circular(16),
+              topLeft: Radius.circular(AppBorderRadius.lg),
+              topRight: Radius.circular(AppBorderRadius.lg),
             ),
           ),
           child: Column(
             children: [
               // Header
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(24, 8, 12, 8),
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
@@ -173,13 +175,14 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                       l10n.myPurchases,
                       style: TextStyle(
                         color: AppColors.ink,
-                        fontSize: AppFontSizes.xxl,
-                        fontWeight: FontWeight.w600,
+                        fontFamily: AppFonts.condensed,
+                        fontSize: AppFontSizes.xxxl,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: Icon(Icons.close, color: AppColors.ink),
+                      icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
@@ -187,18 +190,15 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
 
               // Member Info Section
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
                 child: Row(
                   children: [
-                    // Avatar — gradient keyed off the member id so the same
-                    // member always gets the same colours everywhere their
-                    // avatar appears (#302).
                     Container(
-                      width: 48,
-                      height: 48,
+                      width: 60,
+                      height: 60,
                       decoration: BoxDecoration(
                         color: AppColors.ink,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(30),
                       ),
                       child: Center(
                         child: Text(
@@ -220,7 +220,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                           '$firstName $lastName',
                           style: TextStyle(
                             color: AppColors.ink,
-                            fontSize: AppFontSizes.xl,
+                            fontSize: AppFontSizes.xxl,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -231,7 +231,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                               balanceCents,
                               warnAtCents: warnAtCents,
                             ),
-                            fontSize: AppFontSizes.base,
+                            fontSize: AppFontSizes.xl,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -243,7 +243,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
 
               // Transactions Section Header
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -298,7 +298,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
   /// two lines the list gets back.
   Widget _languageFooter(AppLocalizations l10n, String locale) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(
@@ -494,7 +494,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
 
     return ListView.builder(
       controller: _listScrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       itemCount: rows.length,
       itemBuilder: (context, index) => rows[index],
     );
@@ -538,7 +538,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
   /// Explains, above the list, that this is only what the terminal itself saw.
   Widget _offlineBanner(AppLocalizations l10n) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.well,
@@ -562,7 +562,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
     );
   }
 
-  /// One product line: `4 x Helles` with what one costs beneath it, and the
+  /// One product line: `4 × Helles` with what one costs beneath it, and the
   /// line's total on the right.
   ///
   /// The date that used to sit under every name has moved into the day heading,
@@ -574,22 +574,8 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          // Icon
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.well,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Center(
-              child: getProductIcon(
-                group.productIcon,
-                size: 27,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
+          CoasterDisc(iconName: group.productIcon, size: 48),
+          const SizedBox(width: 16),
           // Name, with its count, and what one of them cost
           Expanded(
             child: Column(
@@ -597,7 +583,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
               children: [
                 Row(
                   children: [
-                    // A count only when there is one to state. A leading "1 x"
+                    // A count only when there is one to state. A leading "1 ×"
                     // on every single line is the noise this screen was
                     // redesigned to remove.
                     if (group.isMultiple) ...[
@@ -605,13 +591,13 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                         '${group.count}',
                         style: TextStyle(
                           color: AppColors.ink,
-                          fontSize: AppFontSizes.base,
+                          fontSize: AppFontSizes.xl,
                           fontFamily: AppFonts.condensed,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
-                        ' x ',
+                        ' × ',
                         style: TextStyle(
                           color: AppColors.inkSecondary,
                           fontSize: AppFontSizes.sm,
@@ -625,8 +611,8 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: AppColors.ink,
-                          fontSize: AppFontSizes.base,
-                          fontWeight: FontWeight.w500,
+                          fontSize: AppFontSizes.xl,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -652,8 +638,10 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
             formatPrice(group.totalCents, locale),
             style: TextStyle(
               color: transactionAmountColor(group.totalCents),
-              fontSize: AppFontSizes.lg,
-              fontWeight: FontWeight.w600,
+              fontFamily: AppFonts.condensed,
+              fontFeatures: AppFonts.tabularFigures,
+              fontSize: AppFontSizes.xxl,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(width: 12),
@@ -683,7 +671,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
         break;
     }
 
-    return Icon(icon, color: color, size: 20);
+    return Icon(icon, color: color, size: 24);
   }
 
   Widget _languageButton(String code, String label, bool isSelected) {
@@ -694,14 +682,16 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
       // bookings they were part-way through reading. Selecting the current
       // language is now the no-op it looks like.
       onTap: isSelected ? null : () => _updateLanguage(code),
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppBorderRadius.md),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        height: 64,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.activeChip
               : AppColors.surface,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppBorderRadius.md),
           border: Border.all(
             color: isSelected
                 ? AppColors.activeChip
@@ -715,7 +705,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
             // #a1a1aa on #334155 was 4.0:1; this is a tappable language
             // label, so it needs to clear AA like any other text (#41).
             color: isSelected ? AppColors.onActiveChip : AppColors.ink,
-            fontSize: AppFontSizes.base,
+            fontSize: AppFontSizes.lg,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
         ),

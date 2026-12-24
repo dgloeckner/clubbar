@@ -30,6 +30,7 @@ class PairingMismatchBanner extends StatelessWidget {
         onTap: () => showPairingMismatchModal(context, sync),
         child: Container(
           width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
@@ -37,7 +38,11 @@ class PairingMismatchBanner extends StatelessWidget {
           color: AppColors.dangerFill,
           child: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.onDangerFill),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.onDangerFill,
+                size: 28,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -106,13 +111,9 @@ class _PairingMismatchDialogState extends State<_PairingMismatchDialog> {
 
     return AlertDialog(
       key: const Key('pairing-mismatch-dialog'),
-      backgroundColor: AppColors.surface,
-      title: Text(
-        l10n.pairingMismatchTitle,
-        style: TextStyle(color: AppColors.ink),
-      ),
+      title: Text(l10n.pairingMismatchTitle),
       content: SizedBox(
-        width: 480,
+        width: 680,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +121,6 @@ class _PairingMismatchDialogState extends State<_PairingMismatchDialog> {
             Text(
               l10n.pairingMismatchInstruction(
                   widget.sync.pairingMismatchTransactionCount),
-              style: TextStyle(color: AppColors.inkSecondary),
             ),
             if (_failed) ...[
               const SizedBox(height: AppSpacing.md),

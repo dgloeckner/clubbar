@@ -34,14 +34,6 @@ class DispenserErrorDialog extends StatelessWidget {
         : l10n.dispenserOfflineMessage;
 
     return AlertDialog(
-      backgroundColor: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppBorderRadius.lg),
-        side: BorderSide(
-          color: AppColors.border,
-          width: 1,
-        ),
-      ),
       title: Row(
         children: [
           Icon(
@@ -49,17 +41,12 @@ class DispenserErrorDialog extends StatelessWidget {
                 ? Icons.hourglass_empty
                 : Icons.wifi_off,
             color: AppColors.warning,
-            size: 28,
+            size: 40,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               title,
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: AppFontSizes.xl,
-                fontWeight: FontWeight.w600,
-              ),
             ),
           ),
         ],
@@ -70,10 +57,6 @@ class DispenserErrorDialog extends StatelessWidget {
         children: [
           Text(
             message,
-            style: TextStyle(
-              color: AppColors.inkSecondary,
-              fontSize: AppFontSizes.lg,
-            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Container(
@@ -91,7 +74,7 @@ class DispenserErrorDialog extends StatelessWidget {
                 Icon(
                   Icons.info_outline,
                   color: AppColors.inkSecondary,
-                  size: 20,
+                  size: 28,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -99,7 +82,7 @@ class DispenserErrorDialog extends StatelessWidget {
                     l10n.dispenserBuyWithoutTokensHint,
                     style: TextStyle(
                       color: AppColors.inkSecondary,
-                      fontSize: AppFontSizes.base,
+                      fontSize: AppFontSizes.lg,
                     ),
                   ),
                 ),

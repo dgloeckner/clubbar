@@ -183,3 +183,105 @@ Every surface of the real app at 1280 × 800 with the production type scale, ren
 | Login, before | Login, after |
 |---|---|
 | ![1129-login-dark-before](1129-login-dark-before.png) | ![1129-login-dark-after](1129-login-dark-after.png) |
+
+## #1130 Sheets, dialogs, banners and overlays
+
+### Dark
+
+| Member sheet, before | Member sheet, after |
+|---|---|
+| ![1130-member-sheet-dark-before](1130-member-sheet-dark-before.png) | ![1130-member-sheet-dark-after](1130-member-sheet-dark-after.png) |
+
+| Status sheet, before | Status sheet, after |
+|---|---|
+| ![1130-status-sheet-dark-before](1130-status-sheet-dark-before.png) | ![1130-status-sheet-dark-after](1130-status-sheet-dark-after.png) |
+
+| Status sheet, dispenser tab, before | Status sheet, dispenser tab, after |
+|---|---|
+| ![1130-status-dispenser-dark-before](1130-status-dispenser-dark-before.png) | ![1130-status-dispenser-dark-after](1130-status-dispenser-dark-after.png) |
+
+| Error, before | Error, after |
+|---|---|
+| ![1130-dialog-error-dark-before](1130-dialog-error-dark-before.png) | ![1130-dialog-error-dark-after](1130-dialog-error-dark-after.png) |
+
+| Dispenser offline, before | Dispenser offline, after |
+|---|---|
+| ![1130-dialog-dispenser-offline-dark-before](1130-dialog-dispenser-offline-dark-before.png) | ![1130-dialog-dispenser-offline-dark-after](1130-dialog-dispenser-offline-dark-after.png) |
+
+| Dispensing, before | Dispensing, after |
+|---|---|
+| ![1130-dialog-dispensing-dark-before](1130-dialog-dispensing-dark-before.png) | ![1130-dialog-dispensing-dark-after](1130-dialog-dispensing-dark-after.png) |
+
+| Partly dispensed, before | Partly dispensed, after |
+|---|---|
+| ![1130-dialog-dispensed-partial-dark-before](1130-dialog-dispensed-partial-dark-before.png) | ![1130-dialog-dispensed-partial-dark-after](1130-dialog-dispensed-partial-dark-after.png) |
+
+| Failed sales, before | Failed sales, after |
+|---|---|
+| ![1130-dialog-failed-sales-dark-before](1130-dialog-failed-sales-dark-before.png) | ![1130-dialog-failed-sales-dark-after](1130-dialog-failed-sales-dark-after.png) |
+
+| Credential expired, before | Credential expired, after |
+|---|---|
+| ![1130-dialog-credential-dark-before](1130-dialog-credential-dark-before.png) | ![1130-dialog-credential-dark-after](1130-dialog-credential-dark-after.png) |
+
+| Pairing mismatch, before | Pairing mismatch, after |
+|---|---|
+| ![1130-dialog-pairing-mismatch-dark-before](1130-dialog-pairing-mismatch-dark-before.png) | ![1130-dialog-pairing-mismatch-dark-after](1130-dialog-pairing-mismatch-dark-after.png) |
+
+| Loading, before | Loading, after |
+|---|---|
+| ![1130-overlay-loading-dark-before](1130-overlay-loading-dark-before.png) | ![1130-overlay-loading-dark-after](1130-overlay-loading-dark-after.png) |
+
+| Session timeout, before | Session timeout, after |
+|---|---|
+| ![1130-overlay-timeout-dark-before](1130-overlay-timeout-dark-before.png) | ![1130-overlay-timeout-dark-after](1130-overlay-timeout-dark-after.png) |
+
+### Light
+
+| Member sheet, before | Member sheet, after |
+|---|---|
+| ![1130-member-sheet-light-before](1130-member-sheet-light-before.png) | ![1130-member-sheet-light-after](1130-member-sheet-light-after.png) |
+
+| Status sheet, before | Status sheet, after |
+|---|---|
+| ![1130-status-sheet-light-before](1130-status-sheet-light-before.png) | ![1130-status-sheet-light-after](1130-status-sheet-light-after.png) |
+
+| Status sheet, dispenser tab, before | Status sheet, dispenser tab, after |
+|---|---|
+| ![1130-status-dispenser-light-before](1130-status-dispenser-light-before.png) | ![1130-status-dispenser-light-after](1130-status-dispenser-light-after.png) |
+
+| Error, before | Error, after |
+|---|---|
+| ![1130-dialog-error-light-before](1130-dialog-error-light-before.png) | ![1130-dialog-error-light-after](1130-dialog-error-light-after.png) |
+
+| Dispenser offline, before | Dispenser offline, after |
+|---|---|
+| ![1130-dialog-dispenser-offline-light-before](1130-dialog-dispenser-offline-light-before.png) | ![1130-dialog-dispenser-offline-light-after](1130-dialog-dispenser-offline-light-after.png) |
+
+| Dispensing, before | Dispensing, after |
+|---|---|
+| ![1130-dialog-dispensing-light-before](1130-dialog-dispensing-light-before.png) | ![1130-dialog-dispensing-light-after](1130-dialog-dispensing-light-after.png) |
+
+| Partly dispensed, before | Partly dispensed, after |
+|---|---|
+| ![1130-dialog-dispensed-partial-light-before](1130-dialog-dispensed-partial-light-before.png) | ![1130-dialog-dispensed-partial-light-after](1130-dialog-dispensed-partial-light-after.png) |
+
+| Failed sales, before | Failed sales, after |
+|---|---|
+| ![1130-dialog-failed-sales-light-before](1130-dialog-failed-sales-light-before.png) | ![1130-dialog-failed-sales-light-after](1130-dialog-failed-sales-light-after.png) |
+
+| Credential expired, before | Credential expired, after |
+|---|---|
+| ![1130-dialog-credential-light-before](1130-dialog-credential-light-before.png) | ![1130-dialog-credential-light-after](1130-dialog-credential-light-after.png) |
+
+| Pairing mismatch, before | Pairing mismatch, after |
+|---|---|
+| ![1130-dialog-pairing-mismatch-light-before](1130-dialog-pairing-mismatch-light-before.png) | ![1130-dialog-pairing-mismatch-light-after](1130-dialog-pairing-mismatch-light-after.png) |
+
+| Loading, before | Loading, after |
+|---|---|
+| ![1130-overlay-loading-light-before](1130-overlay-loading-light-before.png) | ![1130-overlay-loading-light-after](1130-overlay-loading-light-after.png) |
+
+| Session timeout, before | Session timeout, after |
+|---|---|
+| ![1130-overlay-timeout-light-before](1130-overlay-timeout-light-before.png) | ![1130-overlay-timeout-light-after](1130-overlay-timeout-light-after.png) |

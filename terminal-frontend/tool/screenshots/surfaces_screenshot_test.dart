@@ -46,6 +46,8 @@ import 'package:clubbar_terminal/screens/product_selection_screen.dart';
 import 'package:clubbar_terminal/screens/shopping_cart_screen.dart';
 import 'package:clubbar_terminal/services/cart_service.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
+import 'package:clubbar_terminal/services/dispenser_client.dart';
+import 'package:clubbar_terminal/services/dispenser_health_service.dart';
 import 'package:clubbar_terminal/services/rfid_reader_health_service.dart';
 import 'package:clubbar_terminal/services/sound_service.dart';
 import 'package:clubbar_terminal/services/sync_service.dart';
@@ -240,6 +242,8 @@ Future<void> _addHistory(ClubBarDatabase db) async {
 class _MockSync extends Mock implements SyncProvider {}
 
 class _MockReader extends Mock implements RfidReaderHealthService {}
+
+class _MockDispenserHealth extends Mock implements DispenserHealthService {}
 
 class _MockConfig extends Mock implements ConfigService {}
 
@@ -659,6 +663,53 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('status dispenser', (tester) async {
+    await boot(tester, reader: _reader(RfidReaderStatus.connected));
+    final health = _MockDispenserHealth();
+    when(() => health.addListener(any())).thenReturn(null);
+    when(() => health.removeListener(any())).thenReturn(null);
+    when(() => health.checkNow()).thenAnswer((_) async {});
+    when(() => health.currentHealth).thenReturn(DispenserHealth.fromJson({
+      'status': 'ok',
+      'uptime': 93784,
+      'firmware': '1.4.2',
+      'dispenser': 'idle',
+      'metrics': {
+        'total_dispenses': 128,
+        'successful': 124,
+        'jams': 3,
+        'partial': 1,
+        'failures': 1,
+      },
+      'wifi': {'rssi': -61, 'ip': '192.168.1.42', 'ssid': 'Clubhaus'},
+      'error_history': [
+        {'code': 3, 'type': 'JAM', 'timestamp': 5400000, 'cleared': true},
+        {'code': 7, 'type': 'EMPTY', 'timestamp': 91800000, 'cleared': false},
+      ],
+    }));
+    const under = Key('under-the-health-service');
+    BuildContext inside() => tester.element(find.byKey(under));
+    unawaited(showDialog<void>(
+      context: tester.element(find.byType(Scaffold).first),
+      barrierColor: Colors.transparent,
+      builder: (_) => ChangeNotifierProvider<DispenserHealthService>.value(
+        value: health,
+        child: const SizedBox.shrink(key: under),
+      ),
+    ));
+    await frames(tester);
+    showStatusInfoModal(inside());
+    await io(tester, 100);
+    await frames(tester);
+    await tester.tap(find.text('Ausgabegerät-Status'));
+    await frames(tester);
+    await shoot(tester, 'status-dispenser');
+    Navigator.of(inside()).pop();
+    Navigator.of(inside()).pop();
+    await frames(tester);
+    await done(tester);
+  });
+
   testWidgets('dialogs', (tester) async {
     await boot(tester);
     await scan(tester, 'card-jane');
@@ -766,7 +817,11 @@ void main() {
     entry.remove();
     entry.dispose();
 
+    // The scan ran outside the test's clock and so did the timer it started;
+    // a touch starts one that this clock can reach.
+    shell(tester).read<SessionController>().recordActivity();
     await tester.pump(AppConfig.inactivityTimeout);
+    expect(shell(tester).read<SessionController>().showTimeoutWarning, isTrue);
     await frames(tester, 5);
     await shoot(tester, 'overlay-timeout');
     await done(tester);

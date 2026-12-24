@@ -34,6 +34,7 @@ class FailedSalesBanner extends StatelessWidget {
         onTap: () => showFailedSalesModal(context, quarantine.failedSales),
         child: Container(
           width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
@@ -41,7 +42,11 @@ class FailedSalesBanner extends StatelessWidget {
           color: AppColors.dangerFill,
           child: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: AppColors.onDangerFill),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.onDangerFill,
+                size: 28,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -82,20 +87,15 @@ class _FailedSalesDialog extends StatelessWidget {
 
     return AlertDialog(
       key: const Key('failed-sales-dialog'),
-      backgroundColor: AppColors.surface,
-      title: Text(
-        l10n.failedSalesTitle,
-        style: TextStyle(color: AppColors.ink),
-      ),
+      title: Text(l10n.failedSalesTitle),
       content: SizedBox(
-        width: 520,
+        width: 760,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               l10n.failedSalesInstruction,
-              style: TextStyle(color: AppColors.inkSecondary),
             ),
             const SizedBox(height: AppSpacing.lg),
             Flexible(
@@ -116,15 +116,28 @@ class _FailedSalesDialog extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       sale.memberName ?? l10n.failedSalesUnknownMember,
-                      style: TextStyle(color: AppColors.ink),
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: AppFontSizes.xl,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     subtitle: Text(
                       formatDateTime(sale.occurredAt, locale),
-                      style: TextStyle(color: AppColors.inkSecondary),
+                      style: TextStyle(
+                        color: AppColors.inkSecondary,
+                        fontSize: AppFontSizes.base,
+                      ),
                     ),
                     trailing: Text(
                       formatPrice(sale.amountCents, locale),
-                      style: TextStyle(color: AppColors.ink),
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontFamily: AppFonts.condensed,
+                        fontFeatures: AppFonts.tabularFigures,
+                        fontSize: AppFontSizes.xxl,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   );
                 },

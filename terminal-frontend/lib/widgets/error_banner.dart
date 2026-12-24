@@ -46,14 +46,14 @@ class ErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.error, color: danger),
+          Icon(Icons.error, color: danger, size: 28),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               message!,
               style: TextStyle(
                 color: AppColors.ink,
-                fontSize: AppFontSizes.base,
+                fontSize: AppFontSizes.lg,
               ),
             ),
           ),

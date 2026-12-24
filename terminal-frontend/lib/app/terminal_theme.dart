@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 
+/// The least a button may measure in either direction (#1130).
+const Size _touchTarget = Size(56, 56);
+
 /// The terminal's [ThemeData] (#301).
 ///
 /// Before this, every visible control was hand-painted except where one
@@ -46,6 +49,7 @@ ThemeData buildTerminalTheme() {
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.onAccent,
+        minimumSize: _touchTarget,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xl,
           vertical: AppSpacing.md,
@@ -60,9 +64,39 @@ ThemeData buildTerminalTheme() {
         ),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.accent,
+        foregroundColor: AppColors.onAccent,
+        disabledBackgroundColor: AppColors.disabledFill,
+        disabledForegroundColor: AppColors.inkSecondary,
+        minimumSize: _touchTarget,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppBorderRadius.md),
+        ),
+        textStyle: TextStyle(
+          fontFamily: AppFonts.label,
+          fontSize: AppFontSizes.lg,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        minimumSize: _touchTarget,
+        iconSize: 32,
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.inkSecondary,
+        minimumSize: _touchTarget,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppBorderRadius.md),
+        ),
         // A button's text style replaces the theme's rather than merging with
         // it, so the family has to be named here too.
         textStyle: TextStyle(
@@ -86,6 +120,28 @@ ThemeData buildTerminalTheme() {
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppBorderRadius.lg),
+        side: BorderSide(color: AppColors.border),
+      ),
+      // Material sets a dialog's text at 14, which on this panel is smaller
+      // than anything else the terminal prints.
+      titleTextStyle: TextStyle(
+        color: AppColors.ink,
+        fontFamily: AppFonts.condensed,
+        fontSize: AppFontSizes.xxxl,
+        fontWeight: FontWeight.w700,
+      ),
+      contentTextStyle: TextStyle(
+        color: AppColors.inkSecondary,
+        fontFamily: AppFonts.label,
+        fontSize: AppFontSizes.lg,
+        fontWeight: FontWeight.w500,
+        height: 1.35,
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.sm,
+        AppSpacing.xl,
+        AppSpacing.xl,
       ),
     ),
   );

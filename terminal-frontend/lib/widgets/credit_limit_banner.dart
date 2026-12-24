@@ -126,7 +126,7 @@ class CreditLimitBanner extends StatelessWidget {
                   amounts,
                   style: TextStyle(
                     color: AppColors.inkSecondary,
-                    fontSize: AppFontSizes.base,
+                    fontSize: AppFontSizes.lg,
                   ),
                 ),
               ),

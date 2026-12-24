@@ -318,8 +318,11 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
   }) {
     return GestureDetector(
       onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        height: 56,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         decoration: BoxDecoration(
           color: isActive ? AppColors.activeChip : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
@@ -413,7 +416,6 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
     final health = _effectiveHealth();
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           maxWidth: 910,
@@ -431,7 +433,7 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                   Icon(
                     _statusIcon(health),
                     color: _statusColor(health),
-                    size: 32,
+                    size: 40,
                   ),
                   const SizedBox(width: 12),
                   Text(
@@ -446,7 +448,6 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                   IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () => Navigator.of(context).pop(),
-                    iconSize: 20,
                   ),
                 ],
               ),
@@ -604,9 +605,9 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
             () => _showTechnicalDetails = !_showTechnicalDetails,
           ),
           child: Padding(
-            // Vertical padding, not a fixed height: this is a 44 px touch
-            // target for the same fingers that had to hit the pill.
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            // Vertical padding, not a fixed height: a touch target for the
+            // same fingers that had to hit the pill.
+            padding: const EdgeInsets.symmetric(vertical: 18),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -811,7 +812,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                     '${_formatClockTime(event.at)}  ${event.summary}',
                     style: TextStyle(
                       fontSize: AppFontSizes.xs,
-                      fontFamily: 'monospace',
+                      fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                       color: event.kind.isSilentLoss
                           ? AppColors.danger
                           : AppColors.inkSecondary,
@@ -951,7 +953,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
       child: Text(
         _translateMachineState(status, l10n).toUpperCase(),
         style: TextStyle(
-          fontFamily: 'monospace',
+          fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
           fontSize: AppFontSizes.xs,
           fontWeight: FontWeight.w600,
           color: text,
@@ -992,7 +995,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
               Text(
                 uptimeFormatted,
                 style: TextStyle(
-                  fontFamily: 'monospace',
+                  fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                   fontSize: AppFontSizes.xl,
                   fontWeight: FontWeight.w600,
                   color: AppColors.success,
@@ -1004,7 +1008,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
           Text(
             'fw $firmware',
             style: TextStyle(
-              fontFamily: 'monospace',
+              fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
               fontSize: AppFontSizes.xs,
               color: AppColors.inkSecondary,
             ),
@@ -1042,39 +1047,44 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
             ],
           ),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricCard(
-                  label: l10n.dispenserDispensed,
-                  value: health.dispensedTokens ?? health.totalDispenses,
+          // One label takes two lines and its neighbour one: the boxes still
+          // end level.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildMetricCard(
+                    label: l10n.dispenserDispensed,
+                    value: health.dispensedTokens ?? health.totalDispenses,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMetricCard(
-                  label: l10n.dispenserSuccess,
-                  value: health.requestedTokens ?? health.successful,
-                  accentColor: AppColors.success,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMetricCard(
+                    label: l10n.dispenserSuccess,
+                    value: health.requestedTokens ?? health.successful,
+                    accentColor: AppColors.success,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMetricCard(
-                  label: l10n.dispenserJams,
-                  value: health.jams,
-                  accentColor: AppColors.warning,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMetricCard(
+                    label: l10n.dispenserJams,
+                    value: health.jams,
+                    accentColor: AppColors.warning,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildMetricCard(
-                  label: l10n.dispenserFailures,
-                  value: failures,
-                  accentColor: AppColors.danger,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildMetricCard(
+                    label: l10n.dispenserFailures,
+                    value: failures,
+                    accentColor: AppColors.danger,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -1107,7 +1117,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
             Text(
               l10n.dispenserNetworkNotAvailable,
               style: TextStyle(
-                fontFamily: 'monospace',
+                fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                 fontSize: AppFontSizes.xs,
                 color: AppColors.inkSecondary,
               ),
@@ -1153,7 +1164,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                       Text(
                         wifi.ssid,
                         style: TextStyle(
-                          fontFamily: 'monospace',
+                          fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                           fontSize: AppFontSizes.base,
                           fontWeight: FontWeight.w600,
                           color: AppColors.ink,
@@ -1162,7 +1174,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                       Text(
                         '${wifi.rssi} dBm · $wifiPercent%',
                         style: TextStyle(
-                          fontFamily: 'monospace',
+                          fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                           fontSize: AppFontSizes.xs,
                           color: AppColors.inkSecondary,
                         ),
@@ -1180,7 +1193,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                 child: Text(
                   wifi.ip,
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     fontSize: AppFontSizes.xs,
                     color: AppColors.inkSecondary,
                   ),
@@ -1221,7 +1235,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
               ? Text(
                   l10n.dispenserNoErrors,
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     fontSize: AppFontSizes.xs,
                     color: AppColors.inkSecondary,
                   ),
@@ -1256,12 +1271,10 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Center(
-              child: Text(
-                error.cleared ? '✓' : '⚠',
-                style: TextStyle(
-                  fontSize: AppFontSizes.base,
-                  color: error.cleared ? AppColors.success : AppColors.danger,
-                ),
+              child: Icon(
+                error.cleared ? Icons.check : Icons.warning_amber_rounded,
+                size: 24,
+                color: error.cleared ? AppColors.success : AppColors.danger,
               ),
             ),
           ),
@@ -1273,7 +1286,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                 Text(
                   'E${error.code} · ${error.type}',
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     fontSize: AppFontSizes.xs,
                     fontWeight: FontWeight.w600,
                     color: error.cleared ? AppColors.inkSecondary : AppColors.danger,
@@ -1283,7 +1297,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                 Text(
                   '${_formatErrorTimestamp(error.timestamp)}${error.cleared ? " · ${l10n.dispenserErrorCleared}" : ""}',
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     fontSize: AppFontSizes.xs,
                     color: AppColors.inkSecondary,
                   ),
@@ -1317,7 +1332,7 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
               if (notFound.isNotEmpty)
                 Padding(
                   padding: EdgeInsets.only(right: 6),
-                  child: Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 14),
+                  child: Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 24),
                 ),
               Text(
                 l10n.dispenserLocalTransactionLog.toUpperCase(),
@@ -1386,7 +1401,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                 Text(
                   shortId,
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     fontSize: AppFontSizes.xs,
                     color: AppColors.inkSecondary,
                   ),
@@ -1398,7 +1414,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                     op.createdAt.substring(0, 10),
                   ),
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     fontSize: AppFontSizes.xs,
                     color: AppColors.inkSecondary,
                   ),
@@ -1416,7 +1433,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
             child: Text(
               stateLabel,
               style: TextStyle(
-                fontFamily: 'monospace',
+                fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                 fontSize: AppFontSizes.xs,
                 fontWeight: FontWeight.w600,
                 color: stateColor,
@@ -1499,7 +1517,8 @@ class _StatusInfoDialogState extends State<_StatusInfoDialog> {
                   version,
                   style: TextStyle(
                     fontSize: AppFontSizes.xs,
-                    fontFamily: 'monospace',
+                    fontFamily: AppFonts.condensed,
+ fontFeatures: AppFonts.tabularFigures,
                     color: AppColors.inkSecondary,
                   ),
                 ),
