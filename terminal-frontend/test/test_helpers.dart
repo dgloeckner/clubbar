@@ -139,8 +139,23 @@ Rect paintedScrollbarThumb(WidgetTester tester, {required Finder within}) {
   return thumbs.single.outerRect.shift(box.localToGlobal(Offset.zero));
 }
 
-/// Load Roboto and the Material icon font from the Flutter SDK's cache, so a
-/// test measures text the way the terminal renders it.
+/// Lay out on the terminal's 1280 × 800 panel instead of the 800 × 600 window
+/// `flutter test` opens, for the rest of the test. Call from `setUp`.
+///
+/// The bars are drawn for that panel, and the test renderer's placeholder font
+/// is about twice as wide as the one they are drawn in — together, a bar that
+/// fits the terminal with room to spare overflows a window nobody runs.
+void useKioskPanel() {
+  final view =
+      TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+  view.physicalSize = const Size(1280, 800);
+  view.devicePixelRatio = 1.0;
+  addTearDown(view.reset);
+}
+
+/// Load the bundled Barlow families, plus Roboto and the Material icon font
+/// from the Flutter SDK's cache, so a test measures text the way the terminal
+/// renders it.
 ///
 /// `flutter test` ships a placeholder font that draws every glyph one em
 /// wide and one em tall. That is fine for "is the text there", and wrong for
@@ -174,6 +189,16 @@ Future<void> loadRealFonts() async {
     ..addFont(read('$fonts/Roboto-Medium.ttf'))
     ..addFont(read('$fonts/Roboto-Bold.ttf'));
   await roboto.load();
+
+  // The families pubspec.yaml bundles, by the names it declares them under.
+  final label = FontLoader('Barlow')
+    ..addFont(read('assets/fonts/Barlow-Medium.ttf'))
+    ..addFont(read('assets/fonts/Barlow-SemiBold.ttf'));
+  await label.load();
+  final condensed = FontLoader('Barlow Semi Condensed')
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-SemiBold.ttf'))
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-Bold.ttf'));
+  await condensed.load();
 
   final icons = FontLoader('MaterialIcons')
     ..addFont(read('$fonts/MaterialIcons-Regular.otf'));

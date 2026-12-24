@@ -14,10 +14,13 @@ void showErrorModal(
       icon: Icon(
         Icons.error_outline,
         color: Theme.of(context).colorScheme.error,
-        size: 32,
+        size: 56,
       ),
       title: Text(l10n.errorTitle),
-      content: Text(message),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Text(message, textAlign: TextAlign.center),
+      ),
       actions: [
         TextButton(
           onPressed: () {
@@ -26,7 +29,7 @@ void showErrorModal(
           child: Text(l10n.dismiss),
         ),
         if (onRetry != null)
-          TextButton(
+          FilledButton(
             onPressed: () {
               Navigator.of(context).pop();
               onRetry();

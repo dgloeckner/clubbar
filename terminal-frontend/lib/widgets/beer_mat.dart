@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/tally.dart';
 
 /// The club's Bierdeckel: a cardboard coaster with a printed tally motif and,
@@ -92,6 +93,37 @@ class BeerMat extends StatefulWidget {
     return starts;
   }
 
+  /// How often any mat has painted, counted in debug builds only.
+  ///
+  /// The mat is the most expensive thing on the receipt to paint, and what
+  /// matters is that nothing *beside* it makes it paint. That is not visible
+  /// from outside, so the tests read it here.
+  @visibleForTesting
+  static int debugPaintCount = 0;
+
+  /// The ring the pencil stays inside, and where in the mat it draws — in the
+  /// 240 design space.
+  @visibleForTesting
+  static const double innerRingRadius = 84;
+  @visibleForTesting
+  static const Rect pencilArea = _pencilArea;
+  @visibleForTesting
+  static const double pencilWidth = 6.5;
+
+  /// How far to either side a stroke's ends may stand off the straight.
+  @visibleForTesting
+  static const double pencilWobble = 1.2;
+
+  /// The rim text as it is laid out: how far round the mat it runs, in
+  /// radians, and how close its glyphs come to the middle.
+  @visibleForTesting
+  static ({double arc, double innermost}) rimTextExtent(String text) {
+    final rim = _RimText(text);
+    final extent = (arc: rim.arc, innermost: _rimRadius - rim.height / 2);
+    rim.dispose();
+    return extent;
+  }
+
   /// Below this edge length the rim text is dropped.
   static const double _rimTextMinSize = 140;
 
@@ -113,6 +145,25 @@ class BeerMat extends StatefulWidget {
 class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
   AnimationController? _controller;
 
+  /// The club's name, laid out once per name rather than once per frame: the
+  /// pencil repaints the mat for up to six seconds.
+  _RimText? _rim;
+
+  void _layOutRim() {
+    final text = widget.size >= BeerMat._rimTextMinSize
+        ? (widget.rimText?.trim() ?? '')
+        : '';
+    if (text == (_rim?.text ?? '')) return;
+    _rim?.dispose();
+    _rim = text.isEmpty ? null : _RimText(text);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _layOutRim();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -122,6 +173,7 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(BeerMat oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _layOutRim();
     if (oldWidget.strokes != widget.strokes) {
       _controller?.dispose();
       _controller = null;
@@ -146,6 +198,7 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
   @override
   void dispose() {
     _controller?.dispose();
+    _rim?.dispose();
     super.dispose();
   }
 
@@ -155,12 +208,10 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
     _BeerMatPainter painterFor(double t) => _BeerMatPainter(
           strokes: widget.strokes,
           progress: t,
-          rimText: widget.size >= BeerMat._rimTextMinSize
-              ? widget.rimText?.trim()
-              : null,
+          rim: _rim,
         );
 
-    return SizedBox(
+    final mat = SizedBox(
       width: widget.size,
       height: widget.size,
       child: controller == null
@@ -173,6 +224,64 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
               ),
             ),
     );
+
+    // A layer of its own for as long as there is a pencil: neither the balance
+    // counting up beside the mat nor the dwell bar may repaint it, and its own
+    // frames may not repaint them. The bare mat on the member bar never moves
+    // and needs none.
+    return widget.strokes > 0 ? RepaintBoundary(child: mat) : mat;
+  }
+}
+
+/// The club's name around the top of the rim, laid out one glyph at a time.
+///
+/// Curved type has no shortcut in Flutter: each character is its own layout
+/// and the canvas is rotated under it. A name too long for the rim is set
+/// smaller, so it never meets its own beginning.
+class _RimText {
+  _RimText(this.text) {
+    _layOut(1);
+    if (arc > _maxArc) {
+      final factor = _maxArc / arc;
+      dispose();
+      _layOut(factor);
+    }
+  }
+
+  final String text;
+  final List<TextPainter> glyphs = [];
+  double arc = 0;
+
+  /// Three quarters of the way round.
+  static const double _maxArc = 1.5 * math.pi;
+
+  double get height => glyphs.fold(0, (h, g) => math.max(h, g.height));
+
+  void _layOut(double factor) {
+    final style = TextStyle(
+      color: _matRimText,
+      fontFamily: AppFonts.condensed,
+      fontSize: 13 * factor,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 3.2 * factor,
+      height: 1,
+    );
+    arc = 0;
+    for (final char in text.toUpperCase().characters) {
+      final glyph = TextPainter(
+        text: TextSpan(text: char, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      glyphs.add(glyph);
+      arc += glyph.width / _rimRadius;
+    }
+  }
+
+  void dispose() {
+    for (final glyph in glyphs) {
+      glyph.dispose();
+    }
+    glyphs.clear();
   }
 }
 
@@ -193,7 +302,14 @@ const Color _matRimText = Color(0xff8a7448);
 /// scaled to the widget, so the design's proportions survive any size.
 const double _designSize = 240;
 const Rect _printArea = Rect.fromLTRB(58, 60, 182, 106);
-const Rect _pencilArea = Rect.fromLTRB(56, 118, 184, 196);
+
+/// The middle of the band between the dashed guide and the inner ring, where
+/// the club's name runs.
+const double _rimRadius = 96;
+
+/// Where the pencil draws. As wide as it can be with two groups side by side
+/// still inside the inner ring, pencil thickness and wobble included.
+const Rect _pencilArea = Rect.fromLTRB(65, 118, 175, 190);
 
 /// The printed motif: a closed gate and three more uprights — a Deckel
 /// somebody else has been keeping, which is what a coaster's artwork is.
@@ -203,24 +319,28 @@ class _BeerMatPainter extends CustomPainter {
   _BeerMatPainter({
     required this.strokes,
     required this.progress,
-    required this.rimText,
+    required this.rim,
   });
 
   final int strokes;
 
   /// 0 → 1 across the whole staggered draw.
   final double progress;
-  final String? rimText;
+  final _RimText? rim;
 
   @override
   void paint(Canvas canvas, Size size) {
+    assert(() {
+      BeerMat.debugPaintCount++;
+      return true;
+    }());
     final scale = size.shortestSide / _designSize;
     canvas.save();
     canvas.scale(scale);
 
     const centre = Offset(_designSize / 2, _designSize / 2);
     _paintCardboard(canvas, centre);
-    if (rimText != null && rimText!.isNotEmpty) _paintRimText(canvas, centre);
+    if (rim != null) _paintRimText(canvas, centre, rim!);
     _paintTally(
       canvas,
       tallyStrokes(_printStrokes, into: _printArea),
@@ -264,7 +384,7 @@ class _BeerMatPainter extends CustomPainter {
 
     canvas.drawCircle(
       centre,
-      84,
+      BeerMat.innerRingRadius,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
@@ -272,49 +392,20 @@ class _BeerMatPainter extends CustomPainter {
     );
   }
 
-  /// The club's name around the top of the rim, one glyph at a time.
-  ///
-  /// Curved type has no shortcut in Flutter: each character is laid out on
-  /// its own and the canvas rotated under it. A club name is short and the
-  /// mat repaints only while the pencil runs, so the cost is bounded — but
-  /// this is why [BeerMat._rimTextMinSize] exists, rather than doing it for
-  /// a 20 px glyph nobody can read.
-  void _paintRimText(Canvas canvas, Offset centre) {
-    final text = rimText!.toUpperCase();
-    const radius = 103.0;
-    const style = TextStyle(
-      color: _matRimText,
-      fontSize: 10.5,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 3.2,
-      height: 1,
-    );
-
-    final painters = <TextPainter>[];
-    var arc = 0.0;
-    for (final char in text.characters) {
-      final tp = TextPainter(
-        text: TextSpan(text: char, style: style),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      painters.add(tp);
-      arc += tp.width / radius;
-    }
-    if (painters.isEmpty) return;
-
+  void _paintRimText(Canvas canvas, Offset centre, _RimText rim) {
     canvas.save();
     canvas.translate(centre.dx, centre.dy);
-    // With the canvas unrotated, `translate(0, -radius)` is top dead centre
+    // With the canvas unrotated, `translate(0, -_rimRadius)` is top dead centre
     // and a glyph painted there stands upright, base towards the middle of
     // the mat. Rotating the canvas by a positive angle walks that point
     // clockwise on screen (y grows downwards), so the word is centred on the
     // top and read left to right by starting half its arc anticlockwise.
-    canvas.rotate(-arc / 2);
-    for (final tp in painters) {
-      final step = tp.width / radius;
+    canvas.rotate(-rim.arc / 2);
+    for (final tp in rim.glyphs) {
+      final step = tp.width / _rimRadius;
       canvas.rotate(step / 2);
       canvas.save();
-      canvas.translate(0, -radius);
+      canvas.translate(0, -_rimRadius);
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
       canvas.rotate(step / 2);
@@ -334,7 +425,7 @@ class _BeerMatPainter extends CustomPainter {
       canvas,
       drawn,
       colour: _matPencil,
-      width: 6.5,
+      width: BeerMat.pencilWidth,
       jitter: true,
       fraction: (i) {
         final t = (elapsed - starts[i]).inMicroseconds /
@@ -368,7 +459,7 @@ class _BeerMatPainter extends CustomPainter {
       final t = fraction(i);
       if (t <= 0) continue;
       final stroke = strokes[i];
-      final wobble = jitter ? Offset(((i * 7) % 5 - 2) * 0.6, 0) : Offset.zero;
+      final wobble = jitter ? Offset(((i * 7) % 5 - 2) / 2 * BeerMat.pencilWobble, 0) : Offset.zero;
       final start = stroke.start + wobble;
       final end = stroke.end - wobble;
       canvas.drawLine(start, Offset.lerp(start, end, t)!, paint);
@@ -379,5 +470,5 @@ class _BeerMatPainter extends CustomPainter {
   bool shouldRepaint(_BeerMatPainter old) =>
       old.strokes != strokes ||
       old.progress != progress ||
-      old.rimText != rimText;
+      old.rim != rim;
 }

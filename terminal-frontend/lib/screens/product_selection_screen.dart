@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -5,7 +7,6 @@ import 'package:collection/collection.dart';
 import 'dart:convert';
 import 'package:clubbar_terminal/controllers/checkout_action.dart';
 import 'package:clubbar_terminal/utils/age.dart';
-import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/l10n/terminal_error_messages.dart';
@@ -23,7 +24,6 @@ import 'package:clubbar_terminal/widgets/cart_summary_bar.dart';
 import 'package:clubbar_terminal/widgets/credit_limit_banner.dart';
 import 'package:clubbar_terminal/widgets/error_banner.dart';
 import 'package:clubbar_terminal/widgets/loading_overlay.dart';
-import 'package:clubbar_terminal/widgets/member_bar.dart';
 import 'package:clubbar_terminal/widgets/scroll_more_hint.dart';
 import 'package:clubbar_terminal/widgets/staggered_entry.dart';
 import 'package:clubbar_terminal/widgets/styled_components/product_card.dart';
@@ -102,8 +102,8 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
   //    "Alkoholfreies" needs ~190 px at the shipped `xxxl`; at the scale a
   //    production terminal runs it needs ~226 in a 208 px line, and Flutter
   //    splits it mid-word with no hyphen. The solver measures every word of
-  //    the category and chooses a column count and size at which every name
-  //    wraps at spaces into two lines with every word whole.
+  //    the category and chooses a column count — three at most (#1127) — and
+  //    a size at which every name fits its one line.
   //  * One size per category: the largest at which *every* name fits.
   //  * `fontSizes.productNameMin` is the floor — the size the club wants at
   //    minimum — and `fontSizes.productNameMax` the ceiling. A sparse
@@ -141,9 +141,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
   /// sub-pixel precision at the sizes the grid actually renders.
   static const double _measureFontSize = 100.0;
 
-  /// Measures text in [weight] — w700 for a name and a volume, w900 for a
-  /// price, which are the weights the card draws them in.
-  WordWidth _emWidthIn(BuildContext context, FontWeight weight) {
+  /// Measures text in [ProductCard.textStyle], the family and weight the card
+  /// draws a name, a price and a volume in.
+  WordWidth _emWidth(BuildContext context) {
     final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
     if (base != _measuredBase || scaler != _measuredScaler) {
@@ -151,13 +151,12 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
       _measuredBase = base;
       _measuredScaler = scaler;
     }
-    final style = base.merge(TextStyle(
+    final style = base.merge(ProductCard.textStyle.copyWith(
       fontSize: _measureFontSize,
-      fontWeight: weight,
       height: ProductCard.textLineHeight,
     ));
     return (String word) =>
-        _wordWidths.putIfAbsent('${weight.value}:$word', () {
+        _wordWidths.putIfAbsent(word, () {
           final painter = TextPainter(
             text: TextSpan(text: word, style: style),
             textDirection: TextDirection.ltr,
@@ -171,7 +170,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
   }
 
   static const double _gridSpacing = 12.0;
-  static const double _horizontalPadding = 16.0;
+  static const double _horizontalPadding = AppSpacing.screenMargin;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +185,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           return Center(
             child: Text(
               l10n.noCategories,
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.ink),
             ),
           );
         }
@@ -209,29 +208,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
         // it can now be started from this screen too (#34).
         final isCheckoutInFlight = cartProvider.isLoading;
 
-        // Body content only - MainLayout provides Scaffold and header
+        // Body content only — MainLayout provides the Scaffold and the top bar.
         return Column(
             children: [
-              // Member bar
-              if (selectedMember != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _horizontalPadding,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: MemberBar(
-                    member: selectedMember,
-                    deckelCents: membersProvider.memberDeckel,
-                    onLogoutPressed: () {
-                      // ADR-0027: all session ends go through endSession(),
-                      // which refuses to run mid-checkout (rule 7).
-                      if (context.read<SessionController>().endSession()) {
-                        context.go('/idle');
-                      }
-                    },
-                  ),
-                ),
-
               // A stale product list is worth telling the member about, but
               // not worth blocking on — everything already cached still sells.
               if (productsProvider.lastError != null)
@@ -266,7 +245,12 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
               // up to three short chips still stretch edge to edge as before,
               // and anything wider scrolls instead of overflowing.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+                padding: const EdgeInsets.fromLTRB(
+                  _horizontalPadding,
+                  AppSpacing.xs,
+                  _horizontalPadding,
+                  0,
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
@@ -317,7 +301,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: _gridSpacing),
 
               // Product grid — constant tile size, scrolls past the fold.
               //
@@ -329,16 +313,11 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
               Expanded(
                 child: LoadingOverlay(
                   isLoading: isCheckoutInFlight,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _horizontalPadding,
-                    ),
-                    child: _buildProductGrid(
-                      context,
-                      categories[_selectedCategoryIndex],
-                      productsProvider,
-                      cartProvider,
-                    ),
+                  child: _buildProductGrid(
+                    context,
+                    categories[_selectedCategoryIndex],
+                    productsProvider,
+                    cartProvider,
                   ),
                 ),
               ),
@@ -355,7 +334,8 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
                 landingSignal: _landingSignal,
                 totalCents: cartProvider.total,
                 locale: locale,
-                isCartEmpty: cartProvider.items.isEmpty,
+                itemCount: cartProvider.items
+                    .fold(0, (sum, item) => sum + item.quantity),
                 isCheckoutInFlight: isCheckoutInFlight,
                 isBlockedByLimit: limitCheck.blocksCheckout,
                 // Watched rather than read: the block has to appear the
@@ -394,7 +374,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
       return Center(
         child: Text(
           l10n.noProductsInCategory,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.inkSecondary),
         ),
       );
     }
@@ -406,13 +386,13 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bold = _emWidthIn(context, FontWeight.w700);
-        final black = _emWidthIn(context, FontWeight.w900);
+        final emWidth = _emWidth(context);
+        final available = constraints.maxWidth - 2 * _horizontalPadding;
         final geometry = _gridLayout.solve(
           names: names,
-          width: constraints.maxWidth,
+          width: available,
           height: constraints.maxHeight,
-          wordWidth: bold,
+          wordWidth: emWidth,
           floor: AppFontSizes.productNameFloor,
           ceiling: AppFontSizes.productNameCeiling,
           minimum: AppFontSizes.xxl,
@@ -422,13 +402,16 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           tags: [
             for (final product in products)
               PriceTag(
-                priceEm: black(formatPrice(product.priceCents, memberLang)),
+                priceEm: emWidth(formatPrice(product.priceCents, memberLang)),
                 volumeEm: product.volumeMl == null
                     ? null
-                    : bold(formatVolume(product.volumeMl!, memberLang)),
+                    : emWidth(formatVolume(product.volumeMl!, memberLang)),
               ),
           ],
         );
+
+        final margin = _horizontalPadding +
+            math.max(0.0, available - geometry.usedWidth(_gridSpacing)) / 2;
 
         final grid = GridView.builder(
           // A flat `md`, not `CartSummaryBar.height` (#369). #293 reserved a
@@ -439,7 +422,13 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           // overlap. The 93 px was dead scroll at the end of the list. What
           // #293 actually wanted — the last row visibly clearing the bar's
           // top border — is 12.
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          //
+          // The side margins are the grid's own, not a box around it: the
+          // scrollbar is painted over the viewport's edge, and this way that
+          // edge is the screen's rather than the last tile's. Where the tile
+          // cap bit — two products are two capped tiles, not two billboards —
+          // the margins take up the rest and centre the grid.
+          padding: EdgeInsets.fromLTRB(margin, 0, margin, AppSpacing.md),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: geometry.columns,
             // A pinned height, rather than an aspect ratio: the card's
@@ -471,19 +460,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           ),
         );
 
-        // The tile cap bit: two products on a wide screen are two tiles of
-        // the capped width, centred, rather than two billboards.
         // A row under the summary bar must read as "more below", not as
         // nothing there.
-        final hinted = ScrollMoreHint(child: grid);
-        final usedWidth = geometry.usedWidth(_gridSpacing);
-        if (usedWidth < constraints.maxWidth - 0.5) {
-          return Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(width: usedWidth, child: hinted),
-          );
-        }
-        return hinted;
+        return ScrollMoreHint(child: grid);
       },
     );
   }
@@ -534,7 +513,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
       // solved from, so the card has to draw at exactly them (ADR-0056).
       priceFontSize: geometry.priceFontSize,
       volumeFontSize: geometry.volumeFontSize,
-      iconSize: geometry.iconSize,
+      discSize: geometry.discSize,
       quantity: quantity,
       enabled: sellable,
       unavailableNote: sellable

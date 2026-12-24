@@ -34,22 +34,27 @@ class FailedSalesBanner extends StatelessWidget {
         onTap: () => showFailedSalesModal(context, quarantine.failedSales),
         child: Container(
           width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
-          color: AppColors.dangerStrong,
+          color: AppColors.dangerFill,
           child: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.white),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.onDangerFill,
+                size: 28,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   l10n.failedSalesWarning(count),
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.onDangerFill,
                     fontSize: AppFontSizes.lg,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -82,20 +87,15 @@ class _FailedSalesDialog extends StatelessWidget {
 
     return AlertDialog(
       key: const Key('failed-sales-dialog'),
-      backgroundColor: AppColors.borderDark,
-      title: Text(
-        l10n.failedSalesTitle,
-        style: const TextStyle(color: Colors.white),
-      ),
+      title: Text(l10n.failedSalesTitle),
       content: SizedBox(
-        width: 520,
+        width: 760,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               l10n.failedSalesInstruction,
-              style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.lg),
             Flexible(
@@ -109,22 +109,35 @@ class _FailedSalesDialog extends StatelessWidget {
                 ),
                 itemCount: sales.length,
                 separatorBuilder: (_, _) =>
-                    const Divider(color: AppColors.borderLight),
+                    Divider(color: AppColors.border),
                 itemBuilder: (context, index) {
                   final sale = sales[index];
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       sale.memberName ?? l10n.failedSalesUnknownMember,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: AppFontSizes.xl,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     subtitle: Text(
                       formatDateTime(sale.occurredAt, locale),
-                      style: const TextStyle(color: AppColors.textSecondary),
+                      style: TextStyle(
+                        color: AppColors.inkSecondary,
+                        fontSize: AppFontSizes.base,
+                      ),
                     ),
                     trailing: Text(
                       formatPrice(sale.amountCents, locale),
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontFamily: AppFonts.condensed,
+                        fontFeatures: AppFonts.tabularFigures,
+                        fontSize: AppFontSizes.xxl,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   );
                 },

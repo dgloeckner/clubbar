@@ -59,6 +59,8 @@ MembersCacheData _member(String id, String cardUid, String firstName) =>
     );
 
 void main() {
+  setUp(useKioskPanel);
+
   /// Resolved once so the assertions below track the ARB, not a copied literal.
   late String unknownCardCopy;
 

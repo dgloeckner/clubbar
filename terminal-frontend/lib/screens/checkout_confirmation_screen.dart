@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
+import 'dart:math' as math;
+import 'package:clubbar_terminal/app/kiosk_scroll_behavior.dart';
 import 'package:clubbar_terminal/config/app_config.dart';
 import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
@@ -13,10 +15,11 @@ import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/utils/deckel_sendoff.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/formatters.dart';
-import 'package:clubbar_terminal/utils/icon_registry.dart';
 import 'package:clubbar_terminal/utils/tally.dart';
 import 'package:clubbar_terminal/widgets/beer_mat.dart';
+import 'package:clubbar_terminal/widgets/coaster_disc.dart';
 import 'package:clubbar_terminal/widgets/counting_amount.dart';
+import 'package:clubbar_terminal/widgets/scroll_more_hint.dart';
 
 /// What a session bought, read back from the rows the checkout wrote.
 class _Receipt {
@@ -77,29 +80,22 @@ class CheckoutConfirmationScreen extends StatefulWidget {
 ///
 /// Multiples of the configured scale rather than fixed numbers, so a terminal
 /// that raises `fontSizes` in its config.json (a production terminal runs
-/// `xxxl` at 31, not the compiled-in 26) keeps the same hierarchy: the title a
-/// step above the lines, the total a clear step above them, the balance — the
-/// number the member walks away with — above everything. On the production
-/// scale these come to 40, 36 and 48 (docs/font-sizes.md).
-double get _receiptTitleSize => AppFontSizes.xxxl * 1.3;
-double get _receiptTotalSize => AppFontSizes.xxl * 1.35;
+/// `xxxl` at 31, not the compiled-in 26) keeps the same hierarchy. On the
+/// production scale these come to 71, 32, 47 and 48 (docs/font-sizes.md).
+double get _receiptTitleSize => AppFontSizes.xxxl * 2.3;
+double get _receiptLineSize => AppFontSizes.xxl * 1.2;
+double get _receiptTotalSize => AppFontSizes.xxl * 1.75;
 double get _receiptBalanceSize => AppFontSizes.xxxl * 1.55;
 
-/// The coaster on the receipt, and the smaller one a long round leaves room
-/// for. Fixed pixels rather than a multiple of the font scale: this is an
-/// object on the screen, not type, and it has to stay clear of the lines
-/// beside it at every configured scale.
-const double _matSize = 260;
-const double _matSizeCompact = 200;
+/// The Bierdeckel on the receipt, and the smaller one beside a long round,
+/// whose names get the width instead (#1129). Fixed pixels rather than a
+/// multiple of the font scale: this is an object on the screen, not type. A
+/// window narrower than the panel shrinks it.
+const double _matSize = 470;
+const double _matSizeCompact = 360;
 
-/// How wide the two-column receipt may grow. The single-column variants —
-/// the partial dispense and the #16 fallback — keep the 720 they had.
-const double _wideReceiptWidth = 980;
-const double _receiptWidth = 720;
-
-/// Above this many lines the rows tighten up, so a table's round still fits a
-/// 1280×800 terminal at the production scale without scrolling — a receipt a
-/// member has to scroll is one they do not read.
+/// Above this many lines the rows tighten up and the mat gives way, so a
+/// table's round still fits the 1280×800 panel without scrolling.
 const int _compactAbove = 4;
 
 /// How long the receipt card takes to scale in — and therefore how long the
@@ -279,81 +275,41 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
 
         final compact = receipt.lines.length > _compactAbove;
 
-        // What was booked — the lines the member put in the cart, so the
-        // receipt reads like the cart they just confirmed.
-        final booked = <Widget>[
-          for (final line in receipt.lines) _lineRow(line, compact: compact),
-          _totalRow(
+        return _receiptFrame(
+          compact: compact,
+          picture: receipt.isPartial
+              // An attention receipt keeps the warning triangle it has always
+              // had. The mat is a send-off, and a short dispense is not the
+              // moment for one.
+              ? _attentionPicture(
+                  Icons.warning_amber_rounded,
+                  ink: AppColors.warning,
+                  fill: AppColors.warningTint,
+                )
+              : _mat(l10n, receipt.lines, compact: compact),
+          heading: receipt.isPartial
+              ? _heading(
+                  l10n.checkoutPartialSuccess(receipt.dispensedCount ?? 0),
+                  memberName: true,
+                )
+              // The send-off, by name — what a bartender says, in place of
+              // "Buchung erfolgreich!" (#929).
+              : _heading(
+                  _sendOffText(l10n, receipt.lines),
+                  key: const Key('receipt-sendoff'),
+                ),
+          // What was booked — the lines the member put in the cart, so the
+          // receipt reads like the cart they just confirmed.
+          lines: [
+            for (final line in receipt.lines) _lineRow(line, compact: compact),
+          ],
+          total: _totalRow(
             l10n,
             billedCents: receipt.billedCents,
             originalTotalCents: receipt.originalTotalCents,
+            compact: compact,
           ),
-        ];
-
-        if (receipt.isPartial) {
-          // An attention receipt keeps the warning triangle it has always
-          // had, and stays a single column. The mat is a send-off, and a
-          // short dispense is not the moment for one.
-          return _receiptFrame(
-            children: [
-              ..._receiptHeader(
-                icon: Icons.warning_amber_rounded,
-                iconColor: AppColors.semanticWarning,
-                title: l10n.checkoutPartialSuccess(receipt.dispensedCount ?? 0),
-                compact: compact,
-              ),
-              ...booked,
-              SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xxl),
-              ..._balanceBlock(
-                l10n,
-                compact: compact,
-                billedCents: receipt.billedCents,
-              ),
-            ],
-          );
-        }
-
-        return _receiptFrame(
-          maxWidth: _wideReceiptWidth,
-          children: [
-            // The send-off, by name — what a bartender says, in place of
-            // "Buchung erfolgreich!" (#929).
-            Text(
-              _sendOffText(l10n, receipt.lines),
-              key: const Key('receipt-sendoff'),
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: _receiptTitleSize,
-                fontWeight: FontWeight.w700,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xxl),
-
-            // The Deckel on the left, tonight's lines on the right — the
-            // arrangement the 1280×800 panel has the width for, and the
-            // reason a round of five still needs no scrolling.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _mat(l10n, receipt.lines, compact: compact),
-                const SizedBox(width: AppSpacing.xxxl),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: booked,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xxl),
-
-            ..._balanceBlock(
-              l10n,
-              compact: compact,
-              billedCents: receipt.billedCents,
-            ),
-          ],
+          balance: _balanceBlock(l10n, billedCents: receipt.billedCents),
         );
       },
     );
@@ -373,33 +329,28 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
   /// the amount the checkout billed — with a note about what is missing.
   Widget _buildFallbackReceipt(AppLocalizations l10n) {
     return _receiptFrame(
-      children: [
-        // The booking itself did go through — lead with that.
-        ..._receiptHeader(
-          icon: Icons.check_circle,
-          iconColor: AppColors.semanticSuccess,
-          title: l10n.checkoutSuccess,
-        ),
-
-        // What is missing, so the thinner receipt is not a mystery
+      // The booking itself did go through — lead with that.
+      picture: _attentionPicture(
+        Icons.check_circle,
+        ink: AppColors.success,
+        fill: AppColors.accentTint,
+      ),
+      heading: _heading(l10n.checkoutSuccess, memberName: true),
+      lines: [
+        // What is missing, so the thinner receipt is not a mystery.
         Text(
           l10n.checkoutReceiptUnavailable,
           style: TextStyle(
-            // Secondary, not muted: this explains why the receipt is thin, so
-            // it is text the member has to be able to read (#41).
-            color: AppColors.textSecondary,
+            color: AppColors.inkSecondary,
             fontSize: AppFontSizes.xl,
           ),
-          textAlign: TextAlign.center,
         ),
-        const SizedBox(height: AppSpacing.lg),
-
-        // Billed amount, absent only for a zero-total checkout
-        if (_lastBilledCents > 0) _totalRow(l10n, billedCents: _lastBilledCents),
-        const SizedBox(height: AppSpacing.xxl),
-
-        ..._balanceBlock(l10n),
       ],
+      // Billed amount, absent only for a zero-total checkout.
+      total: _lastBilledCents > 0
+          ? _totalRow(l10n, billedCents: _lastBilledCents)
+          : null,
+      balance: _balanceBlock(l10n),
     );
   }
 
@@ -420,10 +371,15 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
       image: true,
       label: l10n.receiptMatLabel(strokes),
       child: ExcludeSemantics(
-        child: BeerMat(
-          size: compact ? _matSizeCompact : _matSize,
-          strokes: strokes,
-          rimText: _clubName,
+        child: LayoutBuilder(
+          builder: (context, constraints) => BeerMat(
+            size: math.min(
+              compact ? _matSizeCompact : _matSize,
+              constraints.biggest.shortestSide,
+            ),
+            strokes: strokes,
+            rimText: _clubName,
+          ),
         ),
       ),
     );
@@ -450,63 +406,88 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
     }
   }
 
-  /// Icon, headline and member name — the top of every receipt variant.
-  ///
-  /// [compact] gives a long receipt's lines the room: a smaller icon and less
-  /// air under the name, the type itself unchanged.
-  List<Widget> _receiptHeader({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    bool compact = false,
+  /// The picture of a receipt that needs reading: its icon on a disc, where
+  /// an ordinary one has the Bierdeckel.
+  Widget _attentionPicture(
+    IconData icon, {
+    required Color ink,
+    required Color fill,
   }) {
-    return [
-      Icon(icon, size: compact ? 48 : 64, color: iconColor),
-      const SizedBox(height: AppSpacing.md),
-      Text(
-        title,
-        style: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: _receiptTitleSize,
-          fontWeight: FontWeight.w700,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size =
+            math.min(_matSizeCompact, constraints.biggest.shortestSide);
+        return Container(
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+          child: Icon(icon, size: size * 0.5, color: ink),
+        );
+      },
+    );
+  }
+
+  /// The headline, on one line however long the name in it is, and on the
+  /// receipts that do not greet by name the member's name under it.
+  Widget _heading(String title, {Key? key, bool memberName = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            title,
+            key: key,
+            maxLines: 1,
+            style: TextStyle(
+              color: AppColors.ink,
+              fontSize: _receiptTitleSize,
+              fontFamily: AppFonts.condensed,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+            ),
+          ),
         ),
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: AppSpacing.xs),
-      Text(
-        _memberName,
-        style: TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: AppFontSizes.xl,
-        ),
-        textAlign: TextAlign.center,
-      ),
-      SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
-    ];
+        if (memberName)
+          Text(
+            _memberName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppColors.inkSecondary,
+              fontSize: AppFontSizes.xxl,
+            ),
+          ),
+      ],
+    );
   }
 
   /// One booked line: icon, "2 ×", name, what it came to.
   ///
-  /// [compact] is the long-receipt row: less air and a smaller icon, the type
+  /// [compact] is the long-receipt row: less air and a smaller disc, the type
   /// unchanged — a line is still read from across the counter.
   Widget _lineRow(ReceiptLine line, {required bool compact}) {
     return Padding(
       padding: EdgeInsets.symmetric(
-        vertical: compact ? AppSpacing.xs : AppSpacing.md,
+        vertical: compact ? 2 : AppSpacing.sm,
       ),
       child: Row(
         children: [
-          getProductIcon(line.iconName, size: compact ? 32 : 44),
-          const SizedBox(width: AppSpacing.lg),
-          SizedBox(
-            width: 52,
+          CoasterDisc(iconName: line.iconName, size: compact ? 40 : 50),
+          const SizedBox(width: AppSpacing.md),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 46),
             child: Text(
               '${line.quantity} ×',
-              textAlign: TextAlign.right,
+              maxLines: 1,
               style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: AppFontSizes.xxl,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                color: AppColors.inkSecondary,
+                fontFamily: AppFonts.condensed,
+                fontSize: _receiptLineSize,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                fontFeatures: AppFonts.tabularFigures,
               ),
             ),
           ),
@@ -519,9 +500,11 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: AppFontSizes.xxl,
-                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+                fontFamily: AppFonts.condensed,
+                fontSize: _receiptLineSize,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -529,9 +512,12 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
           Text(
             formatPrice(line.totalCents, _locale),
             style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: AppFontSizes.xxl,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              color: AppColors.ink,
+              fontFamily: AppFonts.condensed,
+              fontSize: _receiptLineSize,
+                height: 1.2,
+              fontWeight: FontWeight.w600,
+              fontFeatures: AppFonts.tabularFigures,
             ),
           ),
         ],
@@ -545,12 +531,16 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
     AppLocalizations l10n, {
     required int billedCents,
     int? originalTotalCents,
+    bool compact = false,
   }) {
     return Container(
-      margin: const EdgeInsets.only(top: AppSpacing.md),
-      padding: const EdgeInsets.only(top: AppSpacing.lg),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.borderLight)),
+      margin: EdgeInsets.only(top: compact ? AppSpacing.xs : AppSpacing.md),
+      padding: EdgeInsets.only(
+        top: compact ? AppSpacing.xs : AppSpacing.md,
+        right: KioskScrollBehavior.thumbGutter,
+      ),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
@@ -558,7 +548,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             child: Text(
               l10n.cartTotal,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontSize: AppFontSizes.xxl,
               ),
             ),
@@ -567,10 +557,12 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             Text(
               formatPrice(originalTotalCents, _locale),
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
+                fontFamily: AppFonts.condensed,
                 fontSize: AppFontSizes.xxl,
+                fontWeight: FontWeight.w600,
                 decoration: TextDecoration.lineThrough,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                fontFeatures: AppFonts.tabularFigures,
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -579,10 +571,12 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             formatPrice(billedCents, _locale),
             key: const Key('receipt-total'),
             style: TextStyle(
-              color: AppColors.semanticInfo,
+              color: AppColors.ink,
               fontSize: _receiptTotalSize,
+              fontFamily: AppFonts.condensed,
               fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              fontFeatures: AppFonts.tabularFigures,
+              height: 1.15,
             ),
           ),
         ],
@@ -601,84 +595,143 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
   int _balanceBeforeCents(int? billedCents) =>
       _balanceCents - (billedCents ?? _lastBilledCents);
 
-  /// The tab as it stands now — the number the member walks away with —
-  /// and, under it, the bar that drains while the receipt is on screen.
+  /// The tab as it stands now — the number the member walks away with, in a
+  /// block of its own.
   ///
   /// No session reference here (#25): a raw UUID means nothing to the member
   /// it is shown to, and the transaction is looked up from the local database
   /// or the backend when staff actually need it.
-  List<Widget> _balanceBlock(
-    AppLocalizations l10n, {
-    bool compact = false,
-    int? billedCents,
-  }) {
-    return [
-      Text(
-        l10n.receiptBalanceLabel,
-        style: TextStyle(
-          color: AppColors.textSecondary,
-          fontSize: AppFontSizes.xl,
-        ),
-        textAlign: TextAlign.center,
+  Widget _balanceBlock(AppLocalizations l10n, {int? billedCents}) {
+    return Container(
+      key: const Key('receipt-tab'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xl,
+        vertical: AppSpacing.md,
       ),
-      const SizedBox(height: AppSpacing.xs),
-      // The balance counts from what it was *before* this checkout to what
-      // it is now (#921), starting once the receipt has finished scaling in
-      // so the number is legible before it moves. While it runs, the total
-      // above it and the balance below it add up — which is the whole point:
-      // the member sees their tab absorb what they just bought.
-      CountingAmount(
-        cents: _balanceCents,
-        startCents: _balanceBeforeCents(billedCents),
-        duration: AppAnimations.balanceCountUp,
-        delay: _receiptScaleIn,
-        format: (cents) => formatBalance(cents, l10n, _locale),
-        // Per value, not fixed: a count that crosses zero crosses from the
-        // "open tab" colour to the "credit" one with it.
-        styleFor: (cents) => TextStyle(
-          color: balanceColor(cents, warnAtCents: _warnAtCents),
-          fontSize: _receiptBalanceSize,
-          fontWeight: FontWeight.w700,
-        ),
-        textKey: const Key('receipt-balance'),
-        textAlign: TextAlign.center,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppBorderRadius.lg),
+        border: Border.all(color: AppColors.border),
       ),
-      SizedBox(height: compact ? AppSpacing.md : AppSpacing.xxl),
-      _DwellBar(
-        fraction: _dwell.inSeconds == 0 ? 0 : _secondsRemaining / _dwell.inSeconds,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.receiptBalanceLabel,
+            style: TextStyle(
+              color: AppColors.inkSecondary,
+              fontSize: AppFontSizes.xl,
+            ),
+          ),
+          // The balance counts from what it was *before* this checkout to
+          // what it is now (#921), starting once the receipt has finished
+          // scaling in so the number is legible before it moves. While it
+          // runs, the total above it and the balance below it add up — which
+          // is the whole point: the member sees their tab absorb what they
+          // just bought.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: CountingAmount(
+              cents: _balanceCents,
+              startCents: _balanceBeforeCents(billedCents),
+              duration: AppAnimations.balanceCountUp,
+              delay: _receiptScaleIn,
+              format: (cents) => formatBalance(cents, l10n, _locale),
+              // Per value, not fixed: a count that crosses zero crosses from
+              // the "open tab" colour to the "credit" one with it.
+              styleFor: (cents) => TextStyle(
+                color: balanceColor(cents, warnAtCents: _warnAtCents),
+                fontSize: _receiptBalanceSize,
+                fontFamily: AppFonts.condensed,
+                fontFeatures: AppFonts.tabularFigures,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+              ),
+              textKey: const Key('receipt-balance'),
+            ),
+          ),
+        ],
       ),
-    ];
+    );
   }
 
-  /// The scale-in card every receipt variant is painted into.
+  /// The arrangement every receipt variant shares: a picture on the left, and
+  /// on the right the heading, the lines, the total, the tab and the bar that
+  /// drains while the receipt is on screen.
+  ///
+  /// Only the [lines] scroll, and only where they do not fit: the total and
+  /// the tab never leave the screen.
   ///
   /// The whole body takes the dismissing tap, not a control inside it: there
   /// is nothing to find and nothing to aim for.
   Widget _receiptFrame({
-    required List<Widget> children,
-    double maxWidth = _receiptWidth,
+    required Widget picture,
+    required Widget heading,
+    required List<Widget> lines,
+    required Widget balance,
+    Widget? total,
+    bool compact = false,
   }) {
     return GestureDetector(
       key: const Key('receipt'),
       behavior: HitTestBehavior.opaque,
       onTap: _endSessionAndReturnToIdle,
-      child: Center(
-        child: ScaleTransition(
-          scale: _scaleAnimation,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.xl,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: children,
-              ),
-            ),
+      child: ScaleTransition(
+        scale: _scaleAnimation,
+        child: LayoutBuilder(builder: (context, constraints) => Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 56,
+            vertical: AppSpacing.md,
           ),
-        ),
+          child: Row(
+            children: [
+              // Two fifths at most, so a window narrower than the panel still
+              // has room for the lines.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.min(
+                    compact ? _matSizeCompact : _matSize,
+                    constraints.maxWidth * 0.41,
+                  ),
+                ),
+                child: picture,
+              ),
+              const SizedBox(width: 64),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    heading,
+                    SizedBox(height: compact ? AppSpacing.xs : AppSpacing.md),
+                    Flexible(
+                      child: ScrollMoreHint(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.only(
+                            right: KioskScrollBehavior.thumbGutter,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: lines,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ?total,
+                    SizedBox(height: compact ? AppSpacing.sm : AppSpacing.lg),
+                    balance,
+                    SizedBox(height: compact ? AppSpacing.md : AppSpacing.xl),
+                    _DwellBar(
+                      fraction: _dwell.inSeconds == 0
+                          ? 0
+                          : _secondsRemaining / _dwell.inSeconds,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        )),
       ),
     );
   }
@@ -702,12 +755,11 @@ class _DwellBar extends StatelessWidget {
       key: const Key('receipt-dwell'),
       value: fraction.toStringAsFixed(2),
       child: SizedBox(
-        width: 240,
-        height: 5,
+        height: 6,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppBorderRadius.full),
           child: ColoredBox(
-            color: AppColors.borderLight,
+            color: AppColors.border,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: fraction.clamp(0.0, 1.0)),
               duration: const Duration(milliseconds: 600),
@@ -716,7 +768,7 @@ class _DwellBar extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: value,
-                  child: const ColoredBox(color: AppColors.textSecondary),
+                  child: ColoredBox(color: AppColors.inkSecondary),
                 ),
               ),
             ),

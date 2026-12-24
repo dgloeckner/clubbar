@@ -63,6 +63,8 @@ final _member = MembersCacheData(
 );
 
 void main() {
+  setUp(useKioskPanel);
+
   setUpAll(() {
     registerFallbackValue(FakeMembersCacheData());
   });

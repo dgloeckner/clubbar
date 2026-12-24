@@ -1,5 +1,11 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/utils/formatters.dart';
 import 'package:clubbar_terminal/utils/product_grid_layout.dart';
+import 'package:clubbar_terminal/widgets/styled_components/product_card.dart';
+
+import '../test_helpers.dart';
 
 /// A stand-in for the text engine: every glyph 0.6 em wide, a space 0.3 em —
 /// close to Roboto Bold's averages, and exact enough for the solver, which
@@ -34,10 +40,10 @@ void main() {
   const layout = ProductGridLayout();
   const metrics = ProductTileMetrics();
 
-  // The 1280x800 kiosk: 1248 wide inside the screen padding, and what is left
-  // under header, member bar, category bar and summary bar.
-  const kioskWidth = 1248.0;
-  const kioskHeight = 550.0;
+  // The 1280x800 kiosk: 1240 wide inside the screen margins, and what is left
+  // between the category chips and the summary bar (#1126).
+  const kioskWidth = 1240.0;
+  const kioskHeight = 548.0;
 
   ProductGridGeometry solve(
     List<String> names, {
@@ -87,15 +93,23 @@ void main() {
 
   group('ProductTileMetrics', () {
     test('matches the card the grid sizes by hand', () {
-      // 8 + 24 + 8 + 8 + 4 of chrome plus the price pill's own 10 (padding
-      // and border, top and bottom), a 52 px icon at the shipped 26, and the
-      // pinned 1.2 line height over ONE line of name and one of price (#878).
-      // No volume row: the size shares the price's pill.
-      expect(metrics.fixedHeight, 62);
-      expect(metrics.iconSize(26, 26), 52);
-      expect(metrics.horizontalInset, 32);
-      expect(metrics.tileHeight(26, 22, 26),
-          closeTo(62 + 52 + 1.2 * (26 + 23.4), 1e-9));
+      // 12 of padding, 4 + 4 of gaps and 2 of slack plus the price pill's own
+      // 6 (padding and border, top and bottom), a 46 px disc, and the pinned
+      // 1.2 line height over ONE line of name and one of price (#878). No
+      // volume row: the size shares the price's pill.
+      expect(metrics.fixedHeight, 28);
+      expect(metrics.discSize(40, 40), 46);
+      expect(metrics.iconSize(40, 40), closeTo(34, 1e-9));
+      expect(metrics.horizontalInset, 24);
+      expect(metrics.tileHeight(40, 27, 40),
+          closeTo(28 + 46 + 1.2 * (40 + 33), 1e-9));
+    });
+
+    test('three tiles at the floor and part of a fourth fill the kiosk', () {
+      final tile = metrics.tileHeight(40, 27, 40);
+      expect(tile, closeTo(162, 1));
+      final fourthRowTop = 3 * (tile + layout.spacing);
+      expect(kioskHeight - fourthRowTop, inInclusiveRange(20, tile / 2));
     });
 
     test('the name takes one line, because the size has left it (#878)', () {
@@ -110,10 +124,10 @@ void main() {
       // padding either side of it, 17.
       expect(metrics.pillChromeWidth(withVolume: false), 26);
       expect(metrics.pillChromeWidth(withVolume: true), 43);
-      // At 26 the price sits on its 24 floor; the volume is 0.6 x 26.
+      // At 26 the price sits on its 24 floor; the volume is 0.675 x 26.
       expect(metrics.pillWidth(priceOnly, 26, 24), closeTo(26 + 3 * 24, 1e-9));
       expect(metrics.pillWidth(withVolume, 26, 24),
-          closeTo(43 + 3 * 24 + 2 * 0.6 * 26, 1e-9));
+          closeTo(43 + 3 * 24 + 2 * 0.675 * 26, 1e-9));
     });
 
     /// The volume is set in the pill, beside the price, and still under it:
@@ -140,41 +154,36 @@ void main() {
 
     test('a pill without a volume is bounded only by its growing price', () {
       const tag = PriceTag(priceEm: 3);
-      // Above the knee the price is 0.9 x the name: 26 + 2.7 n <= 120.
-      expect(metrics.maxNameForPill(tag, 120, 24), closeTo(94 / 2.7, 1e-9));
+      // Above the knee the price is 0.825 x the name: 26 + 2.475 n <= 120.
+      expect(metrics.maxNameForPill(tag, 120, 24), closeTo(94 / 2.475, 1e-9));
       // A line of 100 holds the 98 px pill at the price floor, and the price
       // stops growing with the name below the knee — so the bound sits at the
       // name size where it would start to.
-      expect(metrics.maxNameForPill(tag, 100, 24), closeTo(74 / 2.7, 1e-9));
+      expect(metrics.maxNameForPill(tag, 100, 24), closeTo(74 / 2.475, 1e-9));
       expect(metrics.maxNameForPill(tag, 60, 24), lessThan(0),
           reason: 'the price floor alone is wider than the line');
     });
 
-    /// The recommendation the plan makes and #878 left open: the height the
-    /// dropped second name line freed goes to the price, at the larger of the
-    /// price floor and 0.9 x the name — so the price is loud without a new
-    /// config key, and without being enormous at the bottom of the range or a
-    /// fixed 27 at the top.
-    test('the price is the larger of its floor and 0.9 x the name', () {
+    /// The pill follows the name (#1127): 33 and 27 under a name at 40.
+    test('the price is the larger of its floor and 0.825 x the name', () {
       expect(metrics.priceFontSize(26, 27), 27, reason: 'below the knee');
-      expect(metrics.priceFontSize(30, 27), 27, reason: 'still below the knee');
-      expect(metrics.priceFontSize(46.5, 27), closeTo(41.85, 1e-9));
-      // At the production floor the price already matches the name closely,
-      // which is the prototype's proportion.
-      expect(metrics.priceFontSize(31, 27), closeTo(27.9, 1e-9));
+      expect(metrics.priceFontSize(32, 27), 27, reason: 'still below the knee');
+      expect(metrics.priceFontSize(40, 27), closeTo(33, 1e-9));
+      expect(metrics.priceFontSize(60, 27), closeTo(49.5, 1e-9));
+      expect(metrics.volumeFontSize(40), closeTo(27, 1e-9));
     });
 
-    test('at the floor the icon is 52 whatever the scale (#369)', () {
-      // A club that raised `xxxl` raised the text. The icon growing with it
-      // is what would push the kiosk's second row under the summary bar.
-      expect(metrics.iconSize(31, 31), 52);
-      expect(metrics.tileHeight(31, 27, 31),
-          closeTo(62 + 52 + 1.2 * (31 + 27.9), 1e-9));
+    test('at the floor the disc is 46 whatever the floor is (#369)', () {
+      // A club that raised its floor raised the text. The disc growing with it
+      // is what would push the kiosk's third row under the summary bar.
+      expect(metrics.discSize(31, 31), 46);
+      expect(metrics.discSize(48, 48), 46);
     });
 
-    test('the icon grows with the room a category has', () {
-      expect(metrics.iconSize(39, 26), 78);
-      expect(metrics.iconSize(23, 26), 46);
+    test('the disc and its icon grow with the room a category has', () {
+      expect(metrics.discSize(60, 40), 86);
+      expect(metrics.discSize(37, 40), 40);
+      expect(metrics.iconSize(60, 40), closeTo(86 * 34 / 46, 1e-9));
     });
 
     /// The height is piecewise linear, because the price stops at its floor
@@ -184,7 +193,7 @@ void main() {
         () {
       for (final floor in [26.0, 31.0]) {
         for (final priceFloor in [22.0, 27.0]) {
-          for (final size in [20.0, 22.0, 26.0, 31.0, 39.0, 46.5]) {
+          for (final size in [20.0, 22.0, 26.0, 31.0, 39.0, 60.0]) {
             expect(
                 metrics.nameFontSizeFor(
                     metrics.tileHeight(size, priceFloor, floor),
@@ -250,10 +259,9 @@ void main() {
 
       expect(g.nameFontSize, 26);
       expect(g.scrolls, isTrue);
-      // Five columns of 240, as the kiosk has always had. Six would leave
-      // 165 px inside a tile for a name that needs 195 at the floor.
-      expect(g.columns, 5);
-      expect(g.tileWidth, closeTo(240, 1e-9));
+      // Three columns, where the words alone would have allowed five (#1127).
+      expect(g.columns, 3);
+      expect(g.tileWidth, closeTo((kioskWidth - 2 * 12) / 3, 1e-9));
       expectAllWhole(g, names);
     });
 
@@ -264,10 +272,10 @@ void main() {
     /// category in the issue's third screenshot is exactly that move).
     test('a long two-word name costs columns rather than a mid-word split', () {
       final names = List.generate(40, (i) => 'Alkoholfreies Bier $i');
-      final g = solve(names);
+      final g = solve(names, floor: 40, ceiling: 60, minimum: 27);
 
       expect(g.wordsBroken, isFalse);
-      expect(g.columns, lessThan(5));
+      expect(g.columns, lessThan(3));
       expectAllWhole(g, names);
     });
 
@@ -276,7 +284,7 @@ void main() {
 
       expect(g.nameFontSize, 39);
       expect(g.scrolls, isFalse);
-      expect(g.iconSize, 78);
+      expect(g.discSize, metrics.discSize(39, 26));
       expect(g.tileHeight, closeTo(metrics.tileHeight(39, 22, 26), 1e-9));
     });
 
@@ -390,7 +398,7 @@ void main() {
 
       expect(g.scrolls, isTrue);
       expect(g.nameFontSize, 26);
-      expect(g.columns, 5);
+      expect(g.columns, 3);
     });
 
     test('a narrow screen still lays out, one column at worst', () {
@@ -419,7 +427,7 @@ void main() {
 
       expect(g.tileHeight,
           closeTo(metrics.tileHeight(g.nameFontSize, 27, 31), 1e-9));
-      expect(g.iconSize, metrics.iconSize(g.nameFontSize, 31));
+      expect(g.discSize, metrics.discSize(g.nameFontSize, 31));
     });
 
     /// `0,5 l │ 12,50 €` can be wider than a short name, so the pill bounds
@@ -454,6 +462,96 @@ void main() {
 
       expect(g.pillsOverflow, isTrue);
       expect(g.nameFontSize, 22, reason: 'never below the minimum');
+    });
+  });
+
+  /// The acceptance criteria of #1127 in the family the tile is drawn in, at
+  /// the scale the production terminal runs: `xxl` 27, no `productNameMin`.
+  group('on the kiosk, measured in the bundled family', () {
+    setUpAll(loadRealFonts);
+
+    double em(String text) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: ProductCard.textStyle.copyWith(fontSize: 100),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final width = painter.width / 100;
+      painter.dispose();
+      return width;
+    }
+
+    PriceTag tag(int cents, int? ml) => PriceTag(
+          priceEm: em(formatPrice(cents, 'de')),
+          volumeEm: ml == null ? null : em(formatVolume(ml, 'de')),
+        );
+
+    ProductGridGeometry onKiosk(
+      List<String> names, {
+      double floor = AppFontSizes.productNameDefault,
+      List<PriceTag> tags = const [],
+    }) =>
+        layout.solve(
+          names: names,
+          width: kioskWidth,
+          height: kioskHeight,
+          wordWidth: em,
+          floor: floor,
+          ceiling: floor * 1.5,
+          minimum: 27,
+          priceFloor: 27,
+          tags: tags,
+        );
+
+    const drinks = [
+      'Alkoholfreies Weizen', 'Aperol Spritz', 'Apfelschorle', 'Cola-Mix',
+      'Helles', 'Kaffee', 'Pils', 'Radler', 'Tee', 'Wasser', 'Weizen',
+      'Wein',
+    ];
+
+    test('twelve drinks: three columns, names at 40, whole, scrolling', () {
+      final g = onKiosk(drinks, tags: [for (final _ in drinks) tag(350, 500)]);
+
+      expect(g.columns, 3);
+      expect(g.nameFontSize, 40);
+      expect(g.priceFontSize, closeTo(33, 1e-9));
+      expect(g.volumeFontSize, closeTo(27, 1e-9));
+      expect(g.namesEllipsized, isFalse);
+      expect(g.wordsBroken, isFalse);
+      expect(g.scrolls, isTrue);
+    });
+
+    test('twelve short names do not buy a fourth column', () {
+      expect(onKiosk(List.filled(12, 'Tee')).columns, 3);
+    });
+
+    test('three names fill the width without scrolling', () {
+      final g = onKiosk(['Brezel', 'Chips', 'Bratwurst']);
+
+      expect(g.columns, lessThanOrEqualTo(3));
+      expect(g.scrolls, isFalse);
+      expect(g.nameFontSize, lessThanOrEqualTo(60));
+    });
+
+    test('a club\'s own productNameMin wins over the new default', () {
+      addTearDown(() => AppFontSizes.productNameMin = null);
+      AppFontSizes.applyConfig(const {'productNameMin': 31});
+
+      final g = onKiosk(drinks, floor: AppFontSizes.productNameFloor);
+      expect(AppFontSizes.productNameFloor, 31);
+      expect(g.nameFontSize, 31);
+    });
+
+    test('the widest pill the data allows fits its tile at the floor', () {
+      final widest = tag(1250, 750);
+      final g = onKiosk(drinks, tags: [for (final _ in drinks) widest]);
+
+      expect(g.nameFontSize, 40);
+      expect(g.pillsOverflow, isFalse);
+      expect(metrics.pillWidth(widest, 40, 27),
+          lessThanOrEqualTo(metrics.innerWidth(g.tileWidth)));
     });
   });
 }

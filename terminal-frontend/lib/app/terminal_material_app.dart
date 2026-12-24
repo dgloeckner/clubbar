@@ -6,11 +6,13 @@ import 'package:provider/provider.dart';
 import 'package:clubbar_terminal/app/terminal_theme.dart';
 import 'package:clubbar_terminal/config/app_config.dart';
 import 'package:clubbar_terminal/config/app_router.dart';
+import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/providers/locale_provider.dart';
 import 'package:clubbar_terminal/providers/members_provider.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/display_power.dart';
+import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/kiosk_touch.dart';
 import 'package:clubbar_terminal/widgets/screen_blanker.dart';
 
@@ -39,6 +41,7 @@ class TerminalMaterialApp extends StatefulWidget {
 
 class _TerminalMaterialAppState extends State<TerminalMaterialApp> {
   late final GoRouter _router;
+  late final SessionController _session;
 
   /// Null when the terminal only paints black rather than powering the panel
   /// down — see [ConfigService.screenBlankingPowersOutput].
@@ -51,6 +54,10 @@ class _TerminalMaterialAppState extends State<TerminalMaterialApp> {
       membersProvider: context.read<MembersProvider>(),
       configService: widget.configService,
     );
+    _session = context.read<SessionController>();
+    _followSession();
+    _session.addListener(_followSession);
+    AppColors.inForce.addListener(_repaintInNewPalette);
     if (widget.configService.screenBlankingPowersOutput) {
       _displayPower = WlopmDisplayPower(
         output: widget.configService.screenBlankingOutput!,
@@ -60,8 +67,36 @@ class _TerminalMaterialAppState extends State<TerminalMaterialApp> {
 
   @override
   void dispose() {
+    _session.removeListener(_followSession);
+    AppColors.inForce.removeListener(_repaintInNewPalette);
     _router.dispose();
     super.dispose();
+  }
+
+  /// Puts the palette the session asks for in force (#1131). The one place
+  /// that writes it: a [ValueNotifier] says nothing when the value is the one
+  /// it already has, so an ordinary session event repaints nothing.
+  void _followSession() {
+    AppColors.inForce.value =
+        _session.lightPalette ? AppPalette.light : AppPalette.dark;
+  }
+
+  /// Rebuilds everything on screen after [AppColors.inForce] changed.
+  ///
+  /// `setState` alone would not do: it hands down a new theme, which reaches
+  /// only the widgets that depend on it. Most of the terminal reads
+  /// [AppColors] directly, and a route, a sheet or an identical child widget
+  /// is skipped by an ordinary rebuild — leaving a screen in two palettes at
+  /// once. So every element below is marked, the way a hot reload does it.
+  /// State, scroll positions and open routes are untouched: elements are
+  /// rebuilt, not replaced.
+  void _repaintInNewPalette() {
+    void mark(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(mark);
+    }
+
+    mark(context as Element);
   }
 
   @override

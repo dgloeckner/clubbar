@@ -233,18 +233,6 @@ abstract class AppLocalizations {
   /// **'Gesamt'**
   String get cartTotal;
 
-  /// Projected open tab after checkout
-  ///
-  /// In de, this message translates to:
-  /// **'Neuer offener Betrag: {amount}'**
-  String newBalanceOpenTab(String amount);
-
-  /// Projected credit after checkout
-  ///
-  /// In de, this message translates to:
-  /// **'Neues Guthaben: {amount}'**
-  String newBalanceCredit(String amount);
-
   /// Unit price label
   ///
   /// In de, this message translates to:
@@ -754,6 +742,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Bevorzugte Sprache'**
   String get preferredLanguage;
+
+  /// Button in the member sheet: the dark colours, for the rest of this session
+  ///
+  /// In de, this message translates to:
+  /// **'Dunkel'**
+  String get paletteDark;
+
+  /// Button in the member sheet: the light colours, for the rest of this session
+  ///
+  /// In de, this message translates to:
+  /// **'Hell'**
+  String get paletteLight;
 
   /// Header for recent transactions list
   ///
@@ -1286,7 +1286,7 @@ abstract class AppLocalizations {
   /// Explains why sales are disabled and what an administrator has to do
   ///
   /// In de, this message translates to:
-  /// **'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen → Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.'**
+  /// **'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen › Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.'**
   String get credentialExpiredInstruction;
 
   /// Checkout button label while the terminal credential has expired

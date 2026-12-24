@@ -22,7 +22,7 @@ Member scans RFID card
 5. Member taps product tile to add to cart
 6. Product tile shows quantity badge (1)
 7. Summary bar appears at the bottom of the product view with the running total and a "Buy" button
-8. Balance preview updates to reflect cart contents
+8. Summary bar shows the running total of the cart
 9. Member taps same or different products to add more; the running total grows with each tap
 10. Member taps "Buy" in the summary bar to confirm purchase
 11. System creates transactions for all cart items
@@ -66,7 +66,7 @@ Only **active products in active categories** are shown.
 
 | State | Display |
 |-------|---------|
-| Not in cart | Product name (one line), size badge, price |
+| Not in cart | Product name (one line), size and price in one pill |
 | In cart (qty > 0) | The same, plus a quantity badge |
 | Inactive product | Hidden |
 | Product in inactive category | Hidden |
@@ -77,12 +77,12 @@ Only **active products in active categories** are shown.
    the largest at which every name fits its tile with every word whole. One line
    is affordable because the size is no longer inside the name; a name still too
    wide for its tile is ellipsised, never broken mid-word.
-2. **The size, as a badge beneath it**, in the member's own notation — `0,5 l`
-   in German, `0.5 l` in English, `20 ml` below 100 ml. A product with no size
-   draws no badge, **but the row keeps its height**: that is what holds every
-   price on a grid row at the same height.
-3. **The price, in a pill**, and it is the most prominent number on the tile.
-   The member picks by name and then checks the price.
+2. **The price, in a pill** beneath the name. The member picks by name and then
+   checks the price, so it is the second largest thing on the tile.
+3. **The size, in the same pill**, left of the price behind a hairline, in the
+   member's own notation — `0,5 l` in German, `0.5 l` in English, `20 ml` below
+   100 ml. A product with no size shows the price alone; the pill is one line
+   tall either way, which holds every price on a grid row at the same height.
 
 The cart, the checkout receipt and the terminal's own booking history print the
 same string the tile does — the name, then the size.
@@ -94,7 +94,7 @@ same string the tile does — the name, then the size.
 | Product tile | Add to cart / increment quantity |
 | Cart button | Navigate to shopping cart view |
 | Cart badge | Shows total items in cart |
-| Balance display | Shows current + preview balance |
+| Balance display | Shows the current tab balance |
 
 ### Summary Bar
 
@@ -106,7 +106,6 @@ are about to spend without leaving the grid.
 |---------|-------------|
 | Total label | "Total" |
 | Running total | Sum of all line items, updated on every tap |
-| New balance | Current tab + running total (preview) |
 | View cart | Secondary button; opens the cart view for review and removal |
 | Buy button | Primary button; confirms the purchase from here (same three states as the cart view's — normal, processing, blocked by limit) |
 
@@ -187,13 +186,13 @@ are about to spend without leaving the grid.
 5. Summary bar shows the reduced total
 
 ## UI Requirements
-- Touch-optimized: minimum 48x48px tap targets
+- Touch-optimized: minimum 56x56px tap targets
 - Visual feedback on tap (highlight/animation)
 - Price visible on each tile
 - Product name in member's preferred language
-- Quantity badge: small circle with number (top-right of tile)
+- Quantity badge: `2×` in the accent colour (top-right of tile)
 - Category tabs: horizontally scrollable if many categories
-- Balance preview updates immediately on each add
+- Running total updates immediately on each add
 
 ## Error Cases
 
@@ -248,10 +247,10 @@ are about to spend without leaving the grid.
 - One more round: checkout, scan the same card on the receipt, verify a fresh session with an empty cart and cleared badges
 - New user clears cart: user A adds items, user B scans, verify cart flushed
 - Timeout without checkout: add items, wait for timeout, verify no transactions
-- Balance preview: add items, verify preview = current balance + cart total
+- Running total: add items, verify the summary bar shows their sum and the balance stays as it was
 - Product language: verify names display in member's preferred language
-- Size badge: a product with a volume shows it under its name, in the member's
-  notation; one without shows no badge
+- Size: a product with a volume shows it beside its price, in the member's
+  notation; one without shows the price alone
 - Prices stay level: a row mixing sized and unsized products has every price at
   the same height
 - The cart and the receipt name a booking the way the tile did — name, then size

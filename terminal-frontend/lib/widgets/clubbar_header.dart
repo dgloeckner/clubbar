@@ -6,14 +6,87 @@ import 'package:clubbar_terminal/providers/sync_provider.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/rfid_reader_health_service.dart';
 
-/// Minimum edge of a header pill's touch target.
+/// Height of the bar at the top of every screen (#1126), whichever of the two
+/// it is: [ClubBarHeader] while nobody is signed in and on the receipt,
+/// `MemberBar` for as long as a member is.
 ///
-/// The connection pill is the app's only persistent health indicator *and* the
-/// sole way into the diagnostics modal, so it obeys the same 44 px rule as the
-/// rest of the app instead of being the smallest thing on screen (issue #40).
-const double kHeaderPillTouchTarget = 44;
+/// One figure for both, so that signing in swaps the bar and moves nothing
+/// below it.
+const double kTopBarHeight = 80;
 
-class ClubBarHeader extends StatefulWidget implements PreferredSizeWidget {
+/// Minimum edge of anything in the top bar that takes a touch.
+///
+/// The status is the app's only persistent health indicator *and* the sole way
+/// into the diagnostics sheet, so it obeys the same rule as the buttons beside
+/// it instead of being the smallest thing on screen (issue #40).
+const double kTopBarTouchTarget = 56;
+
+/// The brand bar: the club's name, the terminal's status and the clock.
+///
+/// Shown while nobody is signed in, and on the receipt. Once a member is
+/// signed in the bar belongs to them — name, tab, the way out — and the club's
+/// name goes: whoever is standing here knows which club they are in.
+class ClubBarHeader extends StatelessWidget {
+  /// The deploying club's name shown in the header.
+  ///
+  /// Sourced by the caller via `ConfigService.displayName` (ADR-0034), whose
+  /// precedence is: a per-terminal `config.json` `displayName` override
+  /// (#297) first, then the org-wide `instance_name` reported by the
+  /// backend, then the stock "Club Bar" fallback used here by default so
+  /// existing deployments without either source configured are unaffected.
+  final String displayName;
+
+  /// The status cluster, at the right-hand edge.
+  final TerminalStatus status;
+
+  /// The palette to draw in; the one in force when not given. The start screen
+  /// is dark whatever the last member chose, and its bar with it (#1129).
+  final AppPalette? palette;
+
+  const ClubBarHeader({
+    required this.status,
+    this.palette,
+    this.displayName = ConfigService.defaultDisplayName,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = palette ?? AppColors.inForce.value;
+    return Container(
+      height: kTopBarHeight,
+      color: colours.ground,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
+      child: Row(
+        children: [
+          // Secondary and no larger than a label: the name of the member the
+          // terminal has just recognised is the loudest text a bar ever
+          // carries, and `MemberBar.nameFontSize` is what this stays below.
+          Expanded(
+            child: Text(
+              displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: colours.inkSecondary,
+                fontSize: AppFontSizes.lg,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          status,
+        ],
+      ),
+    );
+  }
+}
+
+/// The terminal's health and the time, at the right-hand edge of either bar.
+///
+/// One widget for both, so an offline reader is as loud over a member's cart
+/// as it is on the start screen (#1126).
+class TerminalStatus extends StatefulWidget {
   final ConnectionStatus connectionStatus;
 
   /// State of the RFID reader, or [RfidReaderStatus.unknown] on a terminal that
@@ -33,35 +106,38 @@ class ClubBarHeader extends StatefulWidget implements PreferredSizeWidget {
   /// real one. Null means [DateTime.now].
   final DateTime Function()? now;
 
-  /// The deploying club's name shown in the header.
-  ///
-  /// Sourced by the caller via `ConfigService.displayName` (ADR-0034), whose
-  /// precedence is: a per-terminal `config.json` `displayName` override
-  /// (#297) first, then the org-wide `instance_name` reported by the
-  /// backend, then the stock "Club Bar" fallback used here by default so
-  /// existing deployments without either source configured are unaffected.
-  final String displayName;
+  /// See [ClubBarHeader.palette].
+  final AppPalette? palette;
 
-  const ClubBarHeader({
+  const TerminalStatus({
     required this.connectionStatus,
+    this.palette,
     this.readerStatus = RfidReaderStatus.unknown,
     this.isSyncing = false,
     this.onStatusTap,
-    this.displayName = ConfigService.defaultDisplayName,
     this.now,
     super.key,
   });
 
-  @override
-  State<ClubBarHeader> createState() => _ClubBarHeaderState();
+  /// The clock's own style. Tabular figures hold it at one width as the
+  /// minutes change (#298); `bundled_fonts_test.dart` measures this very style.
+  static TextStyle get clockStyle => TextStyle(
+        color: AppColors.ink,
+        fontSize: AppFontSizes.xl,
+        fontFamily: AppFonts.condensed,
+        fontFeatures: AppFonts.tabularFigures,
+        fontWeight: FontWeight.w600,
+      );
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  State<TerminalStatus> createState() => _TerminalStatusState();
 }
 
-class _ClubBarHeaderState extends State<ClubBarHeader> {
+class _TerminalStatusState extends State<TerminalStatus> {
   late DateTime _currentTime;
   Timer? _timer;
+
+  AppPalette get _colours => widget.palette ?? AppColors.inForce.value;
 
   DateTime _now() => (widget.now ?? DateTime.now)();
 
@@ -123,28 +199,25 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
   Color _badgeColor() {
     switch (widget.connectionStatus) {
       case ConnectionStatus.online:
-        return AppColors.semanticSuccess;
+        return _colours.success;
       case ConnectionStatus.offline:
-        return AppColors.semanticDanger;
+        return _colours.danger;
       case ConnectionStatus.error:
-        return AppColors.semanticPending;
+        return _colours.warning;
     }
   }
 
-  /// Label colour for a pill tinted with [color] (#41).
+  /// Fill of a pill whose label is [color] (#41).
   ///
-  /// Green and amber clear AA at full strength on both tints this widget uses
-  /// — 15 % when quiet, 25 % when alerting. Red does not: 3.9:1 quiet, and
-  /// only 3.5:1 alerting, because the heavier fill is itself redder. So a red
-  /// pill takes the lighter [AppColors.dangerOnTint] (5.3:1 / 4.7:1). Fill and
-  /// border keep [color] either way, so the pill still reads as red.
-  ///
-  /// Lives here rather than at the call sites so every pill — connection and
-  /// reader, quiet and alerting — is legible by construction.
-  Color _pillTextColor(Color color) {
-    return color == AppColors.semanticDanger
-        ? AppColors.dangerOnTint
-        : color;
+  /// A token of its own rather than a wash of the label's colour: a red label
+  /// on 25 % of itself was 3.5:1, and the heavier the tint, the redder and the
+  /// worse. `contrast_test.dart` holds each of these pairs in both palettes.
+  /// A quiet pill has no fill — it is not asking for anything.
+  Color _pillFill(Color color, {required bool alert}) {
+    if (!alert) return _colours.ground;
+    return color == _colours.danger
+        ? _colours.dangerTint
+        : _colours.warningTint;
   }
 
   String _badgeText(BuildContext context) {
@@ -184,34 +257,25 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
     bool busy = false,
     String? semanticsLabel,
   }) {
-    // Full strength in both states (#41). Fading the label to 70 % over the
-    // pill's own tint put it at 3.6:1 green / 2.6:1 red / 3.8:1 amber — the
-    // quiet state was the unreadable one, which is most of the time. What
-    // makes an alert shout is the stronger fill, the heavier border and the
-    // larger bold type below, none of which cost legibility.
-    final foreground = _pillTextColor(color);
-
     return Semantics(
       button: true,
       label: semanticsLabel,
       child: GestureDetector(
         onTap: widget.onStatusTap,
-        // Opaque: the whole 44 px box takes the tap, not just the glyphs.
+        // Opaque: the whole box takes the tap, not just the glyphs.
         behavior: HitTestBehavior.opaque,
         child: Container(
-          constraints: const BoxConstraints(
-            minHeight: kHeaderPillTouchTarget,
-            minWidth: kHeaderPillTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          height: kTopBarTouchTarget,
+          constraints: const BoxConstraints(minWidth: kTopBarTouchTarget),
+          // An alert is a filled pill and stands off its neighbours; a quiet
+          // state is plain text and takes no more room than it needs.
+          margin: EdgeInsets.only(right: alert ? AppSpacing.sm : 0),
+          padding: EdgeInsets.symmetric(horizontal: alert ? 14 : 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: alert ? 0.25 : 0.15),
-            border: Border.all(
-              color: color.withValues(alpha: alert ? 0.6 : 0.3),
-              width: alert ? 1.5 : 1,
-            ),
-            borderRadius: BorderRadius.circular(kHeaderPillTouchTarget / 2),
+            color: _pillFill(color, alert: alert),
+            border: alert ? Border.all(color: color, width: 1.5) : null,
+            borderRadius: BorderRadius.circular(kTopBarTouchTarget / 2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -222,20 +286,20 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(foreground),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 )
               else
-                Icon(icon, size: 18, color: foreground),
+                Icon(icon, size: 18, color: color),
               const SizedBox(width: 6),
               Text(
                 text,
                 style: TextStyle(
-                  color: foreground,
+                  color: color,
                   // A step larger when something is wrong: the pill has to be
                   // read from across the room, not from the stool.
                   fontSize: alert ? AppFontSizes.lg : AppFontSizes.base,
-                  fontWeight: alert ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: alert ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ],
@@ -257,14 +321,14 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
       case RfidReaderStatus.connected:
         return _pill(
           text: l10n.statusReaderOk,
-          color: AppColors.semanticSuccess,
+          color: _colours.success,
           icon: Icons.nfc,
           alert: false,
         );
       case RfidReaderStatus.disconnected:
         return _pill(
           text: l10n.statusReaderMissing,
-          color: AppColors.semanticDanger,
+          color: _colours.danger,
           icon: Icons.sensors_off,
           alert: true,
         );
@@ -278,76 +342,24 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
     final readerPill = _readerPill(context);
     final statusText = _badgeText(context);
 
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: AppColors.bgSecondary,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.semanticPrimary.withValues(alpha: 0.2),
-            width: 1,
-          ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?readerPill,
+        _pill(
+          text: statusText,
+          color: color,
+          icon: _badgeIcon(),
+          alert: widget.connectionStatus != ConnectionStatus.online,
+          busy: widget.isSyncing,
+          semanticsLabel: widget.isSyncing
+              ? '$statusText, ${l10n.statusSyncing}'
+              : statusText,
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Left: deploying club's name (#297).
-          //
-          // Secondary and a step down from where it was — `xxl`, semi-bold,
-          // primary white — because that made it the largest bold text on the
-          // screen, directly above a member name set smaller (member
-          // feedback: "hard to spot the user name who is logged in"). A
-          // member at the bar knows which club they are in; what they need
-          // confirmed is whose tab this is. The member bar's name is the
-          // loudest text now, and `MemberBar.nameFontSize` is what this must
-          // stay below.
-          Flexible(
-            child: Text(
-              widget.displayName,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: AppFontSizes.lg,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          // Right: Reader pill, status badge and clock
-          Row(
-            children: [
-              if (readerPill != null) ...[
-                readerPill,
-                const SizedBox(width: 8),
-              ],
-              _pill(
-                text: statusText,
-                color: color,
-                icon: _badgeIcon(),
-                alert: widget.connectionStatus != ConnectionStatus.online,
-                busy: widget.isSyncing,
-                semanticsLabel: widget.isSyncing
-                    ? '$statusText, ${l10n.statusSyncing}'
-                    : statusText,
-              ),
-              const SizedBox(width: 12),
-              Text(
-                _formatTime(_currentTime),
-                style: TextStyle(
-                  // Was a hardcoded #64748b (3.5:1 here) — the clock is text
-                  // a member reads, so it gets the secondary token (#41).
-                  color: AppColors.textSecondary,
-                  fontSize: AppFontSizes.lg,
-                  fontFamily: 'JetBrains Mono',
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        const SizedBox(width: AppSpacing.sm),
+        Text(_formatTime(_currentTime),
+            style: TerminalStatus.clockStyle.copyWith(color: _colours.ink)),
+      ],
     );
   }
 }

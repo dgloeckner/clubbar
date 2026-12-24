@@ -8,6 +8,7 @@ import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/dispenser_client.dart';
 import 'package:clubbar_terminal/services/sound_service.dart';
 import 'package:clubbar_terminal/utils/app_logger.dart';
+import 'package:clubbar_terminal/utils/design_tokens.dart';
 
 /// States for the dispensing state machine
 enum DispensingState {
@@ -327,8 +328,9 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
     final isPartial = isSuccess && _dispensed < _quantity;
 
     return Dialog(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
+      child: Container(
+        width: 720,
+        padding: const EdgeInsets.all(AppSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -336,8 +338,8 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
               // Show result icon - GREEN checkmark for any success (full or partial)
               Icon(
                 isError ? Icons.error_outline : Icons.check_circle,
-                size: 48,
-                color: isError ? Colors.red : Colors.green,
+                size: 88,
+                color: isError ? AppColors.danger : AppColors.success,
               ),
               const SizedBox(height: 16),
               // Show result message - POSITIVE framing even for partial
@@ -345,7 +347,7 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
                 isError
                     ? l10n.dispensingFailed
                     : l10n.dispensingSuccess(_dispensed),
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).dialogTheme.titleTextStyle,
                 textAlign: TextAlign.center,
               ),
               if (isPartial) ...[
@@ -353,14 +355,15 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
                 Text(
                   l10n.dispensingPartialCharged(_dispensed),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey[700]),
+                  style: Theme.of(context).dialogTheme.contentTextStyle,
                 ),
                 const SizedBox(height: 8),
                 Text(
                   l10n.dispensingNeedsRefilling,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.orange[700],
+                    color: AppColors.warning,
+                    fontSize: AppFontSizes.lg,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -371,7 +374,7 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
                 _state == DispensingState.requesting
                     ? l10n.dispensingStarting
                     : l10n.dispensingTokens,
-                style: Theme.of(context).textTheme.titleLarge,
+                style: Theme.of(context).dialogTheme.titleTextStyle,
               ),
             ],
             const SizedBox(height: 24),
@@ -384,6 +387,7 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
                 _state == DispensingState.requesting
                     ? l10n.dispensingConnecting
                     : l10n.pleaseWait,
+                style: Theme.of(context).dialogTheme.contentTextStyle,
               ),
             ],
           ],
@@ -392,22 +396,21 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
     );
   }
 
+  /// One disc per token, filled once it is out. Wraps, because a cart can hold
+  /// more tokens than one row does.
   Widget _buildProgressIndicator() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(_quantity, (index) {
-        final dispensed = index < _dispensed;
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4.0),
-          child: Text(
-            dispensed ? '●' : '○',
-            style: TextStyle(
-              fontSize: 24,
-              color: dispensed ? Colors.green : Colors.grey,
-            ),
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (var i = 0; i < _quantity; i++)
+          Icon(
+            i < _dispensed ? Icons.circle : Icons.circle_outlined,
+            size: 36,
+            color: i < _dispensed ? AppColors.success : AppColors.inkSecondary,
           ),
-        );
-      }),
+      ],
     );
   }
 }

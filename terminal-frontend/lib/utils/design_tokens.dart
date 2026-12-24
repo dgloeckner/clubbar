@@ -1,143 +1,248 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-/// Design tokens and theme constants
-/// Mirrors admin-frontend design system for consistency
+/// Design tokens and theme constants.
+///
+/// The colour roles, their two sets of values and the type families come from
+/// the redesign review in `docs/reviews/2026-12-23-terminal-redesign/` (#1123).
 
-class AppColors {
-  // Background colors
-  static const Color bgPrimary = Color(0xff0a1628); // Deep navy
-  static const Color bgSecondary = Color(0xff0f1d32); // Secondary bg
-  static const Color bgTertiary = Color(0xff11233a); // Tertiary bg
-  static const Color bgCard = Color(0xff1a2744); // Card bg
-  static const Color bgInput = Color(0xff0d1829); // Input bg
-  static const Color bgHover = Color(0xff15213f); // Hover state
+/// One set of values for the terminal's colour roles.
+///
+/// Two exist, [dark] and [light], with the same roles. Neither is a tint of
+/// the other: every text and edge pairing in both is held to a contrast floor
+/// by `test/utils/contrast_test.dart`.
+///
+/// Read colours through [AppColors], which answers for the palette in force.
+/// Reaching for `AppPalette.dark` directly is for the surfaces that are dark
+/// whatever the member chose: the start screen and the login burst.
+@immutable
+class AppPalette {
+  const AppPalette._({
+    required this.brightness,
+    required this.ground,
+    required this.surface,
+    required this.well,
+    required this.bar,
+    required this.border,
+    required this.borderStrong,
+    required this.ink,
+    required this.inkSecondary,
+    required this.inkVolume,
+    required this.accent,
+    required this.onAccent,
+    required this.accentTint,
+    required this.activeChip,
+    required this.onActiveChip,
+    required this.disabledFill,
+    required this.success,
+    required this.warning,
+    required this.warningTint,
+    required this.danger,
+    required this.dangerTint,
+    required this.dangerFill,
+    required this.onDangerFill,
+    required this.coasterDrinks,
+    required this.coasterSauna,
+    required this.coasterSnacks,
+    required this.scrim,
+  });
 
-  /// Darkest surface in the palette — dispenser diagnostics code boxes.
-  static const Color bgDeep = Color(0xff0f172a);
+  final Brightness brightness;
 
-  // Semantic colors
-  static const Color semanticPrimary = Color(0xff3b82f6); // Blue - primary actions
-  static const Color semanticSuccess = Color(0xff22c55e); // Green - success
-  static const Color semanticWarning = Color(0xfff97316); // Orange - warnings
-  static const Color semanticDanger = Color(0xffef4444); // Red - errors
-  static const Color semanticInfo = Color(0xff0ea5e9); // Cyan - info/prices
+  /// Screen background.
+  final Color ground;
 
-  /// The blue a *filled* control may use when it carries white text (#41).
+  /// Tiles, cart lines, secondary buttons, sheets and dialogs.
+  final Color surface;
+
+  /// Set into a [surface]: the price pill, a quantity field, a code box.
+  final Color well;
+
+  /// The top bar and the bottom bar.
+  final Color bar;
+
+  /// The edge of something the eye is already resting on — a tile, a divider.
+  final Color border;
+
+  /// The edge of a control that has to be *found* (WCAG 1.4.11, 3:1).
   ///
-  /// [semanticPrimary] is a fine accent — as a border, an icon or text on a
-  /// dark background it clears AA comfortably. It is not a fine *fill*: white
-  /// on `#3b82f6` is only 3.7:1, below the 4.5:1 AA needs for text. This is
-  /// the same hue one step darker, where white reaches 5.2:1. Use it for
-  /// button and chip backgrounds; keep [semanticPrimary] for everything else.
-  static const Color semanticPrimaryStrong = Color(0xff2563eb);
+  /// [border] is 1.4:1 on a surface: right for a tile, which is recognised by
+  /// what is on it, and not enough to advertise a button. Members reported not
+  /// finding the sign-out control at all when it had such an edge.
+  final Color borderStrong;
 
-  /// Lighter blue accent — active-state borders and highlights that want to
-  /// read as "primary" without the strength of [semanticPrimaryStrong].
-  static const Color semanticPrimaryLight = Color(0xff60a5fa);
+  /// Names, prices, totals.
+  final Color ink;
 
-  /// Red for text sitting on a *tinted red* surface, e.g. the offline badge
-  /// (#41). [semanticDanger] on its own 15% tint is 3.9:1; this is 5.3:1.
-  static const Color dangerOnTint = Color(0xfff87171);
+  /// Labels, unit prices, hints.
+  final Color inkSecondary;
 
-  /// Cyan for a price sitting on its own *tinted cyan* pill (#878).
-  ///
-  /// The same reason [dangerOnTint] exists: [semanticInfo] reads well on the
-  /// card, and not on a wash of itself. On [bgPricePill] over [bgCard] it is
-  /// 3.4:1, under the 4.5:1 this terminal holds text to; this is 4.8:1.
-  /// `contrast_test.dart` is where that is checked rather than assumed.
-  static const Color infoOnTint = Color(0xff38bdf8);
+  /// The size in the price pill — quieter than the price beside it, still read
+  /// at a glance.
+  final Color inkVolume;
 
-  /// The price pill's fill — [semanticInfo] at 22% over the card.
-  ///
-  /// The prototype drew it at 28%, which measures 4.3:1 against
-  /// [infoOnTint] — passing AA for large text and failing the flat 4.5:1 floor
-  /// the rest of this file is held to. 22% keeps the pill unmistakably a pill
-  /// and clears the floor with margin.
-  static const Color bgPricePill = Color(0x380ea5e9);
+  /// The colour of actions, and the only accent: the pay button, the edge of a
+  /// tile in the cart, the count on it.
+  final Color accent;
 
-  /// The price pill's 1 px border — [infoOnTint] at 45%.
-  static const Color borderPricePill = Color(0x7338bdf8);
+  /// Text and glyphs on [accent].
+  final Color onAccent;
 
-  /// The volume badge's fill — [textSecondary] at 12% over the card (#878).
-  ///
-  /// Faint on purpose. The badge is what a member confirms once they have
-  /// already found the drink by name and checked the price; it must not
-  /// compete with either.
-  static const Color bgVolumeBadge = Color(0x1f94a3b8);
+  /// Fill of a tile that is in the cart.
+  final Color accentTint;
 
-  /// Stronger red fill — the failed-sales banner (#152).
-  static const Color dangerStrong = Color(0xffb91c1c);
+  /// The selected category, and the text on it.
+  final Color activeChip;
+  final Color onActiveChip;
 
-  /// Amber "needs attention" status — sync warnings, jam counters.
-  static const Color semanticPending = Color(0xfff59e0b);
+  /// Fill of a button that cannot be pressed; its label is [inkSecondary].
+  final Color disabledFill;
 
-  /// Brighter amber for icons/badges that sit on a dark fill rather than as
-  /// running text.
-  static const Color semanticWarningLight = Color(0xfffbbf24);
+  /// Credit in the member's favour (ADR-0042), and "this works" in the status
+  /// views. Not the same role as [accent], although the values meet.
+  final Color success;
 
-  /// Brighter green "active/connected" accent — status pills and metrics
-  /// that want more presence than [semanticSuccess].
-  static const Color semanticSuccessLight = Color(0xff34d399);
+  /// A tab inside its warning band (ADR-0042), and "needs attention".
+  final Color warning;
 
-  /// Indigo "idle" status text (dispenser machine-state badge).
-  static const Color semanticIdle = Color(0xff818cf8);
+  /// Fill of a warning strip; its text is [ink] and its glyph [warning].
+  final Color warningTint;
 
-  /// Teal secondary glow colour for the RFID detector button.
-  static const Color accentTeal = Color(0xff14b8a6);
+  /// Errors and deletion, as text or a glyph. Never a sign (ADR-0042).
+  final Color danger;
 
-  /// Brand accent cyan from the club bar logo (`artwork/clubbar-logo.svg`):
-  /// the logo's signature gradient runs [semanticSuccessLight] → this.
-  /// Decorative brand surfaces only — not a text colour.
-  static const Color brandCyan = Color(0xff06b6d4);
+  /// Fill of an error strip or an alert pill.
+  final Color dangerTint;
 
-  /// Beer gold from the logo's mug, the light end of its pour gradient
-  /// (`#FCD34D` → [semanticPending]). Decorative brand surfaces only.
-  static const Color brandBeerGold = Color(0xfffcd34d);
+  /// Fill of the staff banners, and the text on it.
+  final Color dangerFill;
+  final Color onDangerFill;
 
-  // Text colors — every one of these clears WCAG AA (4.5:1) on every
-  // background token above; `test/utils/contrast_test.dart` enforces it.
-  static const Color textPrimary = Color(0xfff1f5f9); // Primary text
-  static const Color textSecondary = Color(0xff94a3b8); // Secondary text
+  /// The round disc a product icon sits on.
+  final Color coasterDrinks;
+  final Color coasterSauna;
+  final Color coasterSnacks;
 
-  /// Tertiary text — timestamps, version strings, hints.
-  ///
-  /// Was `#64748b`, which is 3.8:1 on [bgPrimary] and 3.1:1 on [bgCard] —
-  /// below AA anywhere it was used (#41). Lightened so that the token is safe
-  /// by construction rather than by reviewer vigilance; it is still visibly
-  /// quieter than [textSecondary].
-  static const Color textMuted = Color(0xff8494a8);
+  /// Laid over a screen that is waiting for something in front of it.
+  final Color scrim;
 
-  /// Bright text for dark dialog surfaces — error headlines, metric values.
-  static const Color textBright = Color(0xffe2e8f0);
+  static const AppPalette dark = AppPalette._(
+    brightness: Brightness.dark,
+    ground: Color(0xff0a101b),
+    surface: Color(0xff18233a),
+    well: Color(0xff0f1828),
+    bar: Color(0xff111a2b),
+    border: Color(0xff2b3a55),
+    borderStrong: Color(0xff6f7f97),
+    ink: Color(0xfff3f5f8),
+    inkSecondary: Color(0xffa9b5c6),
+    inkVolume: Color(0xffd3dae5),
+    accent: Color(0xff34d399),
+    onAccent: Color(0xff06281c),
+    accentTint: Color(0xff143530),
+    activeChip: Color(0xfff3f5f8),
+    onActiveChip: Color(0xff0c1425),
+    disabledFill: Color(0xff222e45),
+    success: Color(0xff34d399),
+    warning: Color(0xfffbbf24),
+    warningTint: Color(0xff33280f),
+    danger: Color(0xfff87171),
+    dangerTint: Color(0xff3b1c28),
+    dangerFill: Color(0xffb91c1c),
+    onDangerFill: Color(0xffffffff),
+    coasterDrinks: Color(0xfff3e2b3),
+    coasterSauna: Color(0xffbfe5dd),
+    coasterSnacks: Color(0xfff0d2bf),
+    scrim: Color(0xe00a101b),
+  );
 
-  /// Default label colour for a neutral/disabled section title or icon.
-  static const Color textDisabled = Color(0xff64748b);
+  static const AppPalette light = AppPalette._(
+    brightness: Brightness.light,
+    ground: Color(0xffeef1f4),
+    surface: Color(0xffffffff),
+    well: Color(0xfff3f5f8),
+    bar: Color(0xffffffff),
+    border: Color(0xffd3d9e0),
+    borderStrong: Color(0xff76849a),
+    ink: Color(0xff0c1425),
+    inkSecondary: Color(0xff4b586b),
+    inkVolume: Color(0xff4b586b),
+    accent: Color(0xff0a7d57),
+    onAccent: Color(0xffffffff),
+    accentTint: Color(0xffe4f4ec),
+    activeChip: Color(0xff0c1425),
+    onActiveChip: Color(0xffffffff),
+    disabledFill: Color(0xffdee3e9),
+    success: Color(0xff0a7d57),
+    warning: Color(0xff92400e),
+    warningTint: Color(0xfffbf0d9),
+    danger: Color(0xffb91c1c),
+    dangerTint: Color(0xfffbe6e6),
+    dangerFill: Color(0xffb91c1c),
+    onDangerFill: Color(0xffffffff),
+    coasterDrinks: Color(0xfffbebc2),
+    coasterSauna: Color(0xffcfede6),
+    coasterSnacks: Color(0xfff6dccb),
+    scrim: Color(0xe0eef1f4),
+  );
+}
 
-  // Border colors
-  static const Color borderLight = Color(0xff334155); // Light border
-  static const Color borderDark = Color(0xff1e293b); // Dark border
-  static const Color borderFocus = Color(0xff3b82f6); // Focus border
+/// The colours of the palette in force — the one place a colour comes from.
+///
+/// These are getters rather than constants because the palette can change while
+/// the app runs. [inForce] is what the app listens to: `TerminalMaterialApp`
+/// repaints the whole tree when it changes, so no screen is ever left holding
+/// colours of both. Which is also why a widget must not keep a colour in a
+/// field: read it in `build`.
+abstract final class AppColors {
+  static final ValueNotifier<AppPalette> inForce =
+      ValueNotifier<AppPalette>(AppPalette.dark);
 
-  /// Muted secondary border — inactive tabs, disabled dots, quiet dividers.
-  static const Color borderMuted = Color(0xff475569);
+  static AppPalette get _p => inForce.value;
 
-  /// Border for a control that has to be *found*, not merely recognised once
-  /// found.
-  ///
-  /// WCAG 1.4.11 asks 3:1 of the boundary of an interactive element against
-  /// what is behind it. [borderMuted] is 2.0:1 on the member bar and
-  /// [borderLight] is 1.5:1 — fine for a divider between things the eye is
-  /// already resting on, not enough to advertise a button. The logout control
-  /// sat inside both and members reported not finding it at all.
-  ///
-  /// 3.2:1 on the member bar. `test/utils/contrast_test.dart` holds the floor.
-  static const Color borderStrong = Color(0xff64748b);
+  static Color get ground => _p.ground;
+  static Color get surface => _p.surface;
+  static Color get well => _p.well;
+  static Color get bar => _p.bar;
+  static Color get border => _p.border;
+  static Color get borderStrong => _p.borderStrong;
+  static Color get ink => _p.ink;
+  static Color get inkSecondary => _p.inkSecondary;
+  static Color get inkVolume => _p.inkVolume;
+  static Color get accent => _p.accent;
+  static Color get onAccent => _p.onAccent;
+  static Color get accentTint => _p.accentTint;
+  static Color get activeChip => _p.activeChip;
+  static Color get onActiveChip => _p.onActiveChip;
+  static Color get disabledFill => _p.disabledFill;
+  static Color get success => _p.success;
+  static Color get warning => _p.warning;
+  static Color get warningTint => _p.warningTint;
+  static Color get danger => _p.danger;
+  static Color get dangerTint => _p.dangerTint;
+  static Color get dangerFill => _p.dangerFill;
+  static Color get onDangerFill => _p.onDangerFill;
+  static Color get coasterDrinks => _p.coasterDrinks;
+  static Color get coasterSauna => _p.coasterSauna;
+  static Color get coasterSnacks => _p.coasterSnacks;
+  static Color get scrim => _p.scrim;
+}
 
-  /// Cart quantity "−" button fill (#41 — white glyph, not red-on-red).
-  static const Color cartRemoveFill = Color(0xff7f1d1d);
+/// The two bundled type families (`assets/fonts/`, SIL OFL 1.1).
+abstract final class AppFonts {
+  /// Labels and running text, 500 and 600. The theme's default family, so a
+  /// style that names none is set in it.
+  static const String label = 'Barlow';
 
-  /// Cart quantity "+" button fill (#41 — white glyph, not green-on-green).
-  static const Color cartAddFill = Color(0xff166534);
+  /// Names and numbers, 600 and 700. Narrower than [label], which is what lets
+  /// a product name be set at 40 px in a third of the panel.
+  static const String condensed = 'Barlow Semi Condensed';
+
+  /// Digits of one width, for an amount or a clock that changes in place.
+  static const List<FontFeature> tabularFigures = [
+    FontFeature.tabularFigures(),
+  ];
 }
 
 /// Money semantics for the terminal (see issue #28).
@@ -183,12 +288,12 @@ class AppColors {
 /// prevent.
 Color balanceColor(int balanceCents, {required int? warnAtCents}) {
   if (balanceCents < 0) {
-    return AppColors.semanticSuccess; // credit
+    return AppColors.success; // credit
   }
   if (warnAtCents != null && balanceCents > 0 && balanceCents >= warnAtCents) {
-    return AppColors.semanticWarning; // inside their own warning band
+    return AppColors.warning; // inside their own warning band
   }
-  return AppColors.textPrimary; // settled, or an ordinary open tab
+  return AppColors.ink; // settled, or an ordinary open tab
 }
 
 /// Colour for a single *transaction amount* in a booking history.
@@ -196,7 +301,7 @@ Color balanceColor(int balanceCents, {required int? warnAtCents}) {
 /// Same polarity as [balanceColor]: only money in the member's favour is
 /// green. A charge is neutral — it is not an error, so it is not amber.
 Color transactionAmountColor(int amountCents) {
-  return amountCents < 0 ? AppColors.semanticSuccess : AppColors.textPrimary;
+  return amountCents < 0 ? AppColors.success : AppColors.ink;
 }
 
 class AppSpacing {
@@ -207,12 +312,15 @@ class AppSpacing {
   static const double xl = 20.0;
   static const double xxl = 24.0;
   static const double xxxl = 32.0;
+
+  /// Side margin of the bars and of everything lined up under them.
+  static const double screenMargin = 20.0;
 }
 
 /// Type scale.
 ///
-/// The defaults are sized for the deployment target — a 7″ touchscreen read
-/// standing up, at arm's length, in bar lighting — not for a phone held at
+/// The defaults are sized for the deployment target — a 10.1″ touchscreen of
+/// 1280 × 800 (`docs/terminal-hardware.md`), read standing up, at arm's length, in bar lighting — not for a phone held at
 /// 30 cm (#41). Every step is ~12% larger than the phone-ish scale the app
 /// started with (base was 14). Deployments that need something else override
 /// the steps from `config.json` via [applyConfig]; see `INSTALL.md`.
@@ -236,22 +344,42 @@ class AppFontSizes {
   /// also meant "the checkout title" or "the member bar" could not say which
   /// of its readers a club was tuning.
   ///
-  /// `null` means "not in config". [productNameFloor] then falls back to
-  /// [xxxl], which is what the name was set at before the keys existed, so a
-  /// terminal whose config predates them keeps the size it had.
+  /// `null` means "not in config"; [productNameFloor] then supplies
+  /// [productNameDefault].
   static double? productNameMin;
 
   /// Upper bound for a product name on the grid, when set in config.
   /// `null` falls back to 1.5 x [productNameFloor]; see [productNameCeiling].
   static double? productNameMax;
 
-  /// The smallest a product name is set at — the size a club wants at
-  /// minimum. A category grows from here when it has the room.
-  static double get productNameFloor => productNameMin ?? xxxl;
+  /// The name size a terminal gets without asking for one: 7 mm of type on
+  /// the 10.1" panel, read standing up (#1127).
+  static const double productNameDefault = 40.0;
+
+  /// The smallest a product name is set at. A category grows from here when it
+  /// has the room.
+  ///
+  /// A club's own `productNameMin` wins, larger or smaller. Without one it is
+  /// [productNameDefault], or [xxxl] where a club has set its whole scale
+  /// larger than that — so an installed terminal gets the larger names with
+  /// the update, without an edit on the device.
+  static double get productNameFloor =>
+      productNameMin ?? math.max(productNameDefault, xxxl);
 
   /// The largest a product name is set at.
   static double get productNameCeiling =>
       productNameMax ?? productNameFloor * 1.5;
+
+  /// The cart line's name, quantity and total (#1128). Larger than any step of
+  /// the production scale, so they do not come from one; a club whose scale is
+  /// larger still keeps its own.
+  static double get cartLine => math.max(34.0, xxxl);
+
+  /// The cart line's price per unit.
+  static double get cartUnitPrice => math.max(24.0, base);
+
+  /// The cart's total, the largest figure on its screen.
+  static double get cartTotal => math.max(60.0, display);
 
   /// Apply font size overrides from config (e.g. from config.json `fontSizes` key).
   /// Only non-null values are applied; omitted keys keep their defaults.
@@ -296,7 +424,7 @@ class AppAnimations {
   ///
   /// They live here rather than as literals at the call sites so the loop can
   /// be retuned as one thing. The login burst's 1250 ms is the ceiling for
-  /// the whole app and none of these comes near it: a member on a 7" panel
+  /// the whole app and none of these comes near it: a member at the panel
   /// taps fast, and an animation they have to wait out is not a reward.
 
   /// The tapped tile's icon arcing into the running total.
@@ -328,58 +456,6 @@ class AppAnimations {
   /// category does not take a second to appear.
   static const Duration tileStaggerCap = Duration(milliseconds: 120);
 }
-
-/// Avatar gradients (5 colour schemes for member avatars).
-///
-/// Picked by [avatarGradientFor] from a stable hash of the member id, so a
-/// given member always gets the same gradient across the bar, the details
-/// sheet and any future surface — instead of every avatar hard-coding the
-/// same orange (#302).
-class AppAvatarGradients {
-  static const LinearGradient orange = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xfff97316), Color(0xfffb923c)],
-  );
-
-  static const LinearGradient blue = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xff3b82f6), Color(0xff8b5cf6)],
-  );
-
-  static const LinearGradient green = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xff22c55e), Color(0xff10b981)],
-  );
-
-  static const LinearGradient pink = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xffec4899), Color(0xfff472b6)],
-  );
-
-  static const LinearGradient gray = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xff64748b), Color(0xff94a3b8)],
-  );
-
-  static const List<LinearGradient> _all = [orange, blue, green, pink, gray];
-
-  /// Deterministically picks a gradient for [memberId].
-  ///
-  /// A stable hash rather than a random pick: the same member must render
-  /// with the same gradient every time their avatar appears.
-  static LinearGradient forId(String memberId) {
-    return _all[memberId.hashCode.abs() % _all.length];
-  }
-}
-
-/// Convenience alias for [AppAvatarGradients.forId].
-LinearGradient avatarGradientFor(String memberId) =>
-    AppAvatarGradients.forId(memberId);
 
 // Convert hex string to Color. Still used where a hex value has no named
 // token — e.g. one-off literals in tests.

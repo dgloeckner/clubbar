@@ -60,8 +60,17 @@ Future<void> _loadFonts() async {
   // The modal renders URLs and the version badge in the generic `monospace`
   // family, which the test renderer has no face for.
   final mono = FontLoader('monospace')
-    ..addFont(read('assets/fonts/JetBrainsMono-Medium.ttf'));
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-SemiBold.ttf'));
   await mono.load();
+
+  final label = FontLoader('Barlow')
+    ..addFont(read('assets/fonts/Barlow-Medium.ttf'))
+    ..addFont(read('assets/fonts/Barlow-SemiBold.ttf'));
+  await label.load();
+  final condensed = FontLoader('Barlow Semi Condensed')
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-SemiBold.ttf'))
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-Bold.ttf'));
+  await condensed.load();
 }
 
 void main() {

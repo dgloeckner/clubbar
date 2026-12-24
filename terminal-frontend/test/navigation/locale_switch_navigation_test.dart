@@ -39,6 +39,8 @@ class MockNetworkService extends Mock implements NetworkService {}
 class MockDatabase extends Mock implements ClubBarDatabase {}
 
 void main() {
+  setUp(useKioskPanel);
+
   late MockMembersProvider membersProvider;
   late MockProductsProvider productsProvider;
   late MockCartProvider cartProvider;
@@ -113,6 +115,7 @@ void main() {
     when(() => rfidProvider.addListener(any())).thenReturn(null);
     when(() => rfidProvider.removeListener(any())).thenReturn(null);
 
+    when(() => sessionController.lightPalette).thenReturn(false);
     when(() => sessionController.showTimeoutWarning).thenReturn(false);
     when(() => sessionController.hasActiveSession).thenReturn(true);
     when(() => sessionController.isCriticalOperationInFlight).thenReturn(false);

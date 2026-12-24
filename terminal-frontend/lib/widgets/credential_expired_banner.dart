@@ -46,27 +46,29 @@ class CredentialExpiredBanner extends StatelessWidget {
         onTap: () => showCredentialExpiredModal(context, reason),
         child: Container(
           width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
-          color: AppColors.dangerStrong,
+          color: AppColors.dangerFill,
           child: Row(
             children: [
               Icon(
                 reason == CredentialRefusalReason.revoked
                     ? Icons.block
                     : Icons.lock_clock,
-                color: Colors.white,
+                color: AppColors.onDangerFill,
+                size: 28,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   warning,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.onDangerFill,
                     fontSize: AppFontSizes.lg,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -92,18 +94,13 @@ void showCredentialExpiredModal(
 
       return AlertDialog(
         key: const Key('credential-expired-dialog'),
-        backgroundColor: AppColors.borderDark,
-        title: Text(
-          revoked ? l10n.credentialRevokedTitle : l10n.credentialExpiredTitle,
-          style: const TextStyle(color: Colors.white),
-        ),
+          title: Text(revoked ? l10n.credentialRevokedTitle : l10n.credentialExpiredTitle),
         content: SizedBox(
-          width: 480,
+          width: 680,
           child: Text(
             revoked
                 ? l10n.credentialRevokedInstruction
                 : l10n.credentialExpiredInstruction,
-            style: const TextStyle(color: AppColors.textSecondary),
           ),
         ),
         actions: [

@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:clubbar_terminal/providers/rfid_provider.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/utils/draw_ring.dart';
 
-/// The scan target on the idle screen — a glowing disc inviting a card.
+/// The scan target on the start screen: a disc in the accent colour with the
+/// chip on it, inside two still rings (#1129).
 ///
 /// **This widget runs no animation while idle, and that is the point**
 /// (issue #760). It used to breathe: an [AnimationController] on `repeat`,
@@ -18,15 +20,11 @@ import 'package:clubbar_terminal/utils/design_tokens.dart';
 /// 6 % on the raster thread, and about 7 °C — enough to cross the 80 °C soft
 /// limit and record a throttling event (`vcgencmd get_throttled` = 0x80000).
 ///
-/// An earlier pass (#41) pinned `blurRadius` because animating it rebuilds
-/// Skia's blur mask every frame. That helped and did not cure it: animating
-/// `spreadRadius` changes the shadow's *shape*, so the mask is recomputed
-/// anyway. The cure is not a cheaper pulse — it is no pulse. The glow is now a
-/// constant, so the idle screen produces no frames at all.
+/// The rings are drawn once and hold still, and nothing here is blurred: the
+/// glow they replace cost a mask on every repaint.
 ///
-/// Nothing is lost visually: the pulse was only ever drawn in the idle state.
-/// While scanning, the disc has always used fixed shadow values and shown a
-/// spinner, and it still does — that animation is bounded by the scan.
+/// While scanning the chip gives way to a spinner; that animation is bounded by
+/// the scan.
 class RfidDetectorButton extends StatelessWidget {
   final bool hasError;
   final double errorOpacity;
@@ -42,39 +40,36 @@ class RfidDetectorButton extends StatelessWidget {
     this.isOffline = false,
   });
 
-  // Fixed blur radius (was animated 40px -> 60px): a BoxShadow's blurRadius
-  // drives Skia's mask-filter sigma, so animating it forces a new blur mask
-  // every frame (#41).
-  static const double _glowBlurRadius = 50.0;
+  /// Diameters of the disc and of the two rings around it.
+  static const double discSize = 260;
+  static const double innerRingSize = 348;
+  static const double size = 440;
 
-  // The idle glow, at the midpoint of the pulse it replaces (#760): spread ran
-  // 0 -> 6 px and opacity 0.2 -> 0.4, so a still frame at the middle is what
-  // the breathing disc averaged out to. The disc looks like itself; it just
-  // holds still.
-  static const double _idleGlowSpread = 3.0;
-  static const double _idleGlowOpacity = 0.3;
+  static const _colours = AppPalette.dark;
 
-  // Colors from prototype
-  static const Color _blue = AppColors.semanticPrimary;
-  static const Color _teal = AppColors.accentTeal;
-  static const Color _red = AppColors.semanticDanger;
-  static const Color _slate = AppColors.textDisabled;
+  /// The disc's fill and what is drawn on it.
+  ({Color disc, Color glyph}) get _look {
+    if (isOffline) return (disc: _colours.dangerTint, glyph: _colours.danger);
+    if (!hasError) return (disc: _colours.accent, glyph: _colours.onAccent);
+    return (
+      disc: Color.lerp(_colours.accent, _colours.dangerFill, errorOpacity)!,
+      glyph:
+          Color.lerp(_colours.onAccent, _colours.onDangerFill, errorOpacity)!,
+    );
+  }
+
+  Widget _ring(double diameter, Color color, double opacity) => CustomPaint(
+        size: Size.square(diameter),
+        painter: _RingPainter(color.withValues(alpha: opacity)),
+      );
 
   @override
   Widget build(BuildContext context) {
     return Consumer<RfidProvider>(
       builder: (context, rfidProvider, child) {
-        // Interpolate colors based on error state
-        final Color primaryColor = isOffline
-            ? _slate
-            : hasError
-                ? Color.lerp(_red, _blue, 1.0 - errorOpacity)!
-                : _blue;
-        final Color secondaryColor = isOffline
-            ? _slate
-            : hasError
-                ? Color.lerp(_red, _teal, 1.0 - errorOpacity)!
-                : _teal;
+        final (:disc, :glyph) = _look;
+        // Nothing to aim at while the reader is gone, so no rings either.
+        final rings = !isOffline;
 
         final demoMode = context.read<ConfigService>().demoMode;
         return GestureDetector(
@@ -84,56 +79,39 @@ class RfidDetectorButton extends StatelessWidget {
           // Keeps the scanning spinner's repaints off the rest of the screen.
           // Idle, there is nothing here to repaint at all.
           child: RepaintBoundary(
-            child: Container(
-              width: 237,
-              height: 237,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: rfidProvider.isScanning
-                      ? [primaryColor, secondaryColor] // Full opacity when scanning
-                      : [
-                          primaryColor.withValues(alpha: 0.2),
-                          secondaryColor.withValues(alpha: 0.2),
-                        ], // 20% opacity when idle
-                ),
-                boxShadow: [
-                  if (!isOffline)
-                    BoxShadow(
-                      color: primaryColor.withValues(
-                        alpha: rfidProvider.isScanning ? 0.5 : _idleGlowOpacity,
-                      ),
-                      blurRadius: rfidProvider.isScanning ? 60 : _glowBlurRadius,
-                      spreadRadius:
-                          rfidProvider.isScanning ? 5 : _idleGlowSpread,
-                    ),
-                ],
-              ),
-              child: Center(
-                child: isOffline
-                    ? const Icon(
-                        Icons.sensors_off,
-                        size: 135,
-                        color: _slate,
-                      )
-                    : rfidProvider.isScanning
-                        ? SizedBox(
-                            width: 101,
-                            height: 101,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation(
-                                Colors.white.withValues(alpha: 0.8),
+            child: SizedBox.square(
+              dimension: size,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (rings) _ring(size, disc, 0.2),
+                  if (rings) _ring(innerRingSize, disc, 0.4),
+                  Container(
+                    width: discSize,
+                    height: discSize,
+                    alignment: Alignment.center,
+                    decoration:
+                        BoxDecoration(shape: BoxShape.circle, color: disc),
+                    child: isOffline
+                        ? Icon(Icons.sensors_off, size: 140, color: glyph)
+                        : rfidProvider.isScanning
+                            ? SizedBox(
+                                width: 110,
+                                height: 110,
+                                child: CircularProgressIndicator(
+                                  valueColor: AlwaysStoppedAnimation(glyph),
+                                  strokeWidth: 6,
+                                ),
+                              )
+                            : SvgPicture.asset(
+                                'assets/icons/ui/rfid_icon.svg',
+                                width: 135,
+                                height: 135,
+                                colorFilter:
+                                    ColorFilter.mode(glyph, BlendMode.srcIn),
                               ),
-                              strokeWidth: 3,
-                            ),
-                          )
-                        : SvgPicture.asset(
-                            'assets/icons/ui/rfid_icon.svg',
-                            width: 135,
-                            height: 135,
-                          ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -141,4 +119,29 @@ class RfidDetectorButton extends StatelessWidget {
       },
     );
   }
+}
+
+/// One still ring; see [drawRing] for why it is not a circular [Border].
+class _RingPainter extends CustomPainter {
+  static const double _width = 2;
+
+  final Color color;
+
+  const _RingPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    drawRing(
+      canvas,
+      size.center(Offset.zero),
+      (size.shortestSide - _width) / 2,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _width,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) => oldDelegate.color != color;
 }

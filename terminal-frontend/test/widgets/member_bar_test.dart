@@ -45,6 +45,7 @@ void main() {
 
   Widget buildTestWidget({
     VoidCallback? onLogoutPressed,
+    VoidCallback? onBackPressed,
     int balanceCents = 0,
     int? creditLimitCents,
   }) {
@@ -73,6 +74,8 @@ void main() {
                   creditLimitCents: Value(creditLimitCents),
                 ),
                 onLogoutPressed: onLogoutPressed,
+                onBackPressed: onBackPressed,
+                showBackButton: onBackPressed != null,
               ),
             ],
           ),
@@ -101,7 +104,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 1480));
 
       final text = balanceText(tester, 'Offener Betrag: 14,80');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('a tab well short of the band is neutral (#926)',
@@ -112,7 +115,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 2300));
 
       final text = balanceText(tester, 'Offener Betrag: 23,00');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('a tab that reaches their own band is amber', (tester) async {
@@ -120,7 +123,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 8000));
 
       final text = balanceText(tester, 'Offener Betrag: 80,00');
-      expect(text.style?.color, AppColors.semanticWarning);
+      expect(text.style?.color, AppColors.warning);
     });
 
     testWidgets('a member with their own ceiling is warned against it',
@@ -132,7 +135,7 @@ void main() {
       );
 
       final text = balanceText(tester, 'Offener Betrag: 40,00');
-      expect(text.style?.color, AppColors.semanticWarning);
+      expect(text.style?.color, AppColors.warning);
     });
 
     testWidgets('the same tab is neutral for a member on the club default',
@@ -140,7 +143,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 4000));
 
       final text = balanceText(tester, 'Offener Betrag: 40,00');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('a member with no ceiling is never amber', (tester) async {
@@ -151,14 +154,14 @@ void main() {
       );
 
       final text = balanceText(tester, 'Offener Betrag: 500,00');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('labels credit and colours it green', (tester) async {
       await tester.pumpWidget(buildTestWidget(balanceCents: -500));
 
       final text = balanceText(tester, 'Guthaben: 5,00');
-      expect(text.style?.color, AppColors.semanticSuccess);
+      expect(text.style?.color, AppColors.success);
     });
 
     testWidgets('a settled account is never shown as a warning',
@@ -168,7 +171,7 @@ void main() {
       // Settled accounts get their own wording, not "Offener Betrag: 0,00"
       // (#296).
       final text = balanceText(tester, 'Nichts offen');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
   });
 
@@ -260,22 +263,21 @@ void main() {
       final decoration =
           tester.widget<Container>(purchasesChip().first).decoration
               as BoxDecoration;
-      // Blue where the logout is grey, so the two do not read as one pair.
-      expect(decoration.color, AppColors.semanticPrimaryStrong);
-      // The fill alone is 2.98:1 on this bar — just under the floor #642 set
-      // here — so the lighter blue draws the edge. contrast_test.dart holds
-      // both ratios; this pins that the button reaches for the right tokens.
+      // The one accent belongs to paying (#1123), so this chip is a secondary
+      // button like the sign-out beside it: what makes it findable is its
+      // edge. contrast_test.dart holds the ratio in both palettes; this pins
+      // that the button reaches for the right token.
+      expect(decoration.color, AppColors.surface);
       expect((decoration.border! as Border).top.color,
-          AppColors.semanticPrimaryLight);
+          AppColors.borderStrong);
     });
 
-    testWidgets('is one bar tall, and wide enough to be read', (tester) async {
+    testWidgets('is 56 px tall, and wide enough to be read', (tester) async {
       await tester.pumpWidget(buildTestWidget());
 
       final size = tester.getSize(purchasesChip().first);
-      // Same edge as the row's other controls: #369 measured this band, and
-      // the logout still has to be able to set it on its own.
-      expect(size.height, 52.0);
+      // Same edge as the row's other controls.
+      expect(size.height, 56.0);
       // The label is the whole point; a square would mean it is gone again.
       expect(size.width, greaterThan(100.0));
     });
@@ -413,14 +415,12 @@ void main() {
           AppColors.borderStrong);
     });
 
-    testWidgets('is a wide target, and still exactly one bar tall',
+    testWidgets('is a wide target, 56 px tall',
         (tester) async {
       await tester.pumpWidget(buildTestWidget(onLogoutPressed: () {}));
 
       final size = tester.getSize(logoutChip().first);
-      // Height is load-bearing: on the product screen this is the only
-      // control in the row and it sets the band's height (#369).
-      expect(size.height, 52.0);
+      expect(size.height, 56.0);
       // The label is what makes it a button rather than a glyph; a square
       // would mean the label is gone again.
       expect(size.width, greaterThan(100.0));
@@ -560,6 +560,22 @@ void main() {
     });
   });
 
+  // #34: leaving mid-checkout unmounts the context runCheckout is waiting on,
+  // so the member would never reach the confirmation they paid for.
+  testWidgets('the back arrow cannot leave the screen mid-checkout',
+      (tester) async {
+    when(() => session.isCriticalOperationInFlight).thenReturn(true);
+    var left = false;
+    await tester.pumpWidget(
+        buildTestWidget(onBackPressed: () => left = true));
+
+    await tester.tap(find.byKey(const Key('member-bar-back')),
+        warnIfMissed: false);
+    await tester.pump();
+
+    expect(left, isFalse);
+  });
+
   group('MemberBar logout button', () {
     testWidgets('is enabled while no critical operation is in flight',
         (tester) async {
@@ -622,12 +638,13 @@ void main() {
         (tester) async {
       await tester.pumpWidget(buildTestWidget(balanceCents: 1480));
 
-      // #369 measured this band; the buttons set its height and the name
-      // column must keep fitting inside them. The test font renders a 1.0
-      // line-height where production measures ~1.34, so the widget pins the
-      // line heights explicitly — this holds either way.
-      final bar = tester.getSize(find.byType(MemberBar));
+      // The bar pins its height; the name column has to fit inside it rather
+      // than being cut off by it.
+      final bar = tester.getRect(find.byType(MemberBar));
       expect(bar.height, MemberBar.height);
+      expect(tester.getRect(find.text('John Doe')).top,
+          greaterThanOrEqualTo(bar.top));
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -650,8 +667,7 @@ void main() {
     });
 
     testWidgets('does not grow the band above the grid', (tester) async {
-      // The glyph sits inside the balance line, whose height is what pins
-      // the name column to the button edge (#369).
+      // The glyph sits inside the balance line.
       await tester.pumpWidget(buildTestWidget(balanceCents: 1480));
 
       expect(tester.getSize(find.byType(MemberBar)).height, MemberBar.height);

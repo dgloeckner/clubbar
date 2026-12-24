@@ -45,7 +45,6 @@ to review items before purchase
 | Remove button | Delete item from cart |
 | Cart total | Sum of all line items |
 | Current balance | Member's existing tab balance |
-| New balance | Current + cart total (preview) |
 | Balance limit | The member's own ceiling where they have one, the club default otherwise (see [ADR-0047](../../adr/0047-configurable-credit-limits.md)) |
 | Limit warning | Shown if new balance would exceed that ceiling |
 | Back button | Return to product view |

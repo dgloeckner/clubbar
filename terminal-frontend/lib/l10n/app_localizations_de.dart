@@ -86,16 +86,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cartTotal => 'Gesamt';
 
   @override
-  String newBalanceOpenTab(String amount) {
-    return 'Neuer offener Betrag: $amount';
-  }
-
-  @override
-  String newBalanceCredit(String amount) {
-    return 'Neues Guthaben: $amount';
-  }
-
-  @override
   String cartEachPrice(String price) {
     return '$price pro Stück';
   }
@@ -410,6 +400,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get preferredLanguage => 'Bevorzugte Sprache';
+
+  @override
+  String get paletteDark => 'Dunkel';
+
+  @override
+  String get paletteLight => 'Hell';
 
   @override
   String get recentTransactions => 'Letzte Transaktionen';
@@ -750,7 +746,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get credentialExpiredInstruction =>
-      'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen → Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.';
+      'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen › Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.';
 
   @override
   String get credentialExpiredCheckoutBlocked => 'Verkauf gesperrt';

@@ -24,20 +24,24 @@ class LoadingOverlay extends StatelessWidget {
         if (isLoading)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: AppColors.scrim,
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const CircularProgressIndicator(),
+                    const SizedBox.square(
+                      dimension: 72,
+                      child: CircularProgressIndicator(strokeWidth: 6),
+                    ),
                     if (message != null)
                       Padding(
-                        padding: const EdgeInsets.only(top: 16.0),
+                        padding: const EdgeInsets.only(top: AppSpacing.xl),
                         child: Text(
                           message!,
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: AppFontSizes.lg,
+                            color: AppColors.ink,
+                            fontSize: AppFontSizes.xxxl,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
