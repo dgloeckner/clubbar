@@ -184,6 +184,10 @@ Every surface of the real app at 1280 × 800 with the production type scale, ren
 |---|---|
 | ![1129-login-dark-before](1129-login-dark-before.png) | ![1129-login-dark-after](1129-login-dark-after.png) |
 
+| Real window, before the fix | Real window, after |
+|---|---|
+| ![1129-start-real-window-before](1129-start-real-window-before.png) | ![1129-start-real-window-after](1129-start-real-window-after.png) |
+
 ## #1130 Sheets, dialogs, banners and overlays
 
 ### Dark

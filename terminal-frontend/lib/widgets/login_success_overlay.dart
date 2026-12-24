@@ -6,6 +6,7 @@ import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/models/login_moment.dart';
 import 'package:clubbar_terminal/providers/rfid_provider.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/utils/draw_ring.dart';
 import 'package:clubbar_terminal/utils/greeting.dart';
 
 /// The burst is part of the terminal's own welcome, like the start screen it
@@ -392,7 +393,8 @@ class _LoginBurstPainter extends CustomPainter {
       if (local <= 0.0 || local >= 1.0) continue;
       final eased = Curves.easeOut.transform(local);
       final radius = discRadius * 0.9 + (maxRadius - discRadius) * eased;
-      canvas.drawCircle(
+      drawRing(
+        canvas,
         center,
         radius,
         Paint()

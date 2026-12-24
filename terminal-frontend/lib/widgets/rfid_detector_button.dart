@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:clubbar_terminal/providers/rfid_provider.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/utils/draw_ring.dart';
 
 /// The scan target on the start screen: a disc in the accent colour with the
 /// chip on it, inside two still rings (#1129).
@@ -57,13 +58,9 @@ class RfidDetectorButton extends StatelessWidget {
     );
   }
 
-  Widget _ring(double diameter, Color color, double opacity) => Container(
-        width: diameter,
-        height: diameter,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: color.withValues(alpha: opacity), width: 2),
-        ),
+  Widget _ring(double diameter, Color color, double opacity) => CustomPaint(
+        size: Size.square(diameter),
+        painter: _RingPainter(color.withValues(alpha: opacity)),
       );
 
   @override
@@ -122,4 +119,29 @@ class RfidDetectorButton extends StatelessWidget {
       },
     );
   }
+}
+
+/// One still ring; see [drawRing] for why it is not a circular [Border].
+class _RingPainter extends CustomPainter {
+  static const double _width = 2;
+
+  final Color color;
+
+  const _RingPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    drawRing(
+      canvas,
+      size.center(Offset.zero),
+      (size.shortestSide - _width) / 2,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _width,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) => oldDelegate.color != color;
 }
