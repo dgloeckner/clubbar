@@ -156,7 +156,7 @@ void main() {
       await pumpFrames(tester, count: 5);
 
       // Quantity badge should now show "2x"
-      expect(find.text('2x'), findsOneWidget);
+      expect(find.text('2×'), findsOneWidget);
       expect(cartProvider.itemCount, equals(2));
       expect(cartProvider.total, equals(700));
 
