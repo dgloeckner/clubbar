@@ -65,6 +65,7 @@ void main() {
     when(() => mockCartProvider.removeListener(any())).thenReturn(null);
     when(() => mockSessionController.addListener(any())).thenReturn(null);
     when(() => mockSessionController.removeListener(any())).thenReturn(null);
+    when(() => mockSessionController.lightPalette).thenReturn(false);
     when(() => mockSessionController.showTimeoutWarning).thenReturn(false);
     when(() => mockMembersProvider.addListener(any())).thenReturn(null);
     when(() => mockMembersProvider.removeListener(any())).thenReturn(null);

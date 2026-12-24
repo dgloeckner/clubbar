@@ -92,13 +92,6 @@ String formatBalance(int cents, AppLocalizations l10n, String locale) {
       : l10n.balanceOpenTab(formatPrice(cents, locale));
 }
 
-/// Same as [formatBalance] for a projected balance ("New open tab: …").
-String formatNewBalance(int cents, AppLocalizations l10n, String locale) {
-  return cents < 0
-      ? l10n.newBalanceCredit(formatPrice(-cents, locale))
-      : l10n.newBalanceOpenTab(formatPrice(cents, locale));
-}
-
 /// Date formatter that respects locale.
 String formatDate(DateTime date, String locale) {
   final format = DateFormat.yMd(locale == 'de' ? 'de_DE' : 'en_GB');

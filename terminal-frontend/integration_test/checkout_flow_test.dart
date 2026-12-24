@@ -143,7 +143,7 @@ void main() {
       await pumpFrames(tester, count: 5);
 
       // After tapping, the product card should show a quantity badge "1x"
-      expect(find.text('1x'), findsOneWidget);
+      expect(find.text('1×'), findsOneWidget);
 
       // Verify the cart provider reflects the added item
       final productContext = tester.element(find.byType(ProductSelectionScreen));
@@ -156,7 +156,7 @@ void main() {
       await pumpFrames(tester, count: 5);
 
       // Quantity badge should now show "2x"
-      expect(find.text('2x'), findsOneWidget);
+      expect(find.text('2×'), findsOneWidget);
       expect(cartProvider.itemCount, equals(2));
       expect(cartProvider.total, equals(700));
 
@@ -293,7 +293,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Quantity and delete controls are frozen during checkout
-      await tester.tap(find.text('+'), warnIfMissed: false);
+      await tester.tap(find.byIcon(Icons.add), warnIfMissed: false);
       await tester.tap(find.byIcon(Icons.delete_outline), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 100));
 

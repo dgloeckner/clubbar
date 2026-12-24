@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 
+/// Height of the controls in the bar at the bottom of the screen, here and on
+/// the button beside this one.
+const double kBottomBarButtonHeight = 72;
+
 /// Checkout button with press feedback, an in-flight state and two blocked
 /// states.
 ///
@@ -50,26 +54,26 @@ class CheckoutButton extends StatelessWidget {
     // same state, so they cannot drift apart as states are added.
     final (background, foreground, label) = switch (this) {
       _ when isBlockedByCredential => (
-          AppColors.borderLight,
-          AppColors.textSecondary,
+          AppColors.disabledFill,
+          AppColors.inkSecondary,
           l10n.credentialExpiredCheckoutBlocked,
         ),
       _ when isBlockedByLimit => (
-          AppColors.borderLight,
-          AppColors.textSecondary,
+          AppColors.disabledFill,
+          AppColors.inkSecondary,
           l10n.checkoutBlockedByLimit,
         ),
       _ when isLoading => (
-          AppColors.cartAddFill,
-          Colors.black,
+          AppColors.accent,
+          AppColors.onAccent,
           l10n.checkoutProcessing,
         ),
       _ when isEmpty => (
-          AppColors.borderLight,
-          AppColors.textSecondary,
+          AppColors.disabledFill,
+          AppColors.inkSecondary,
           l10n.checkout,
         ),
-      _ => (AppColors.semanticSuccess, Colors.black, l10n.checkout),
+      _ => (AppColors.accent, AppColors.onAccent, l10n.checkout),
     };
 
     return Material(
@@ -81,18 +85,18 @@ class CheckoutButton extends StatelessWidget {
             : onPressed,
         borderRadius: borderRadius,
         child: SizedBox(
-          height: 67,
+          height: kBottomBarButtonHeight,
           child: Center(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (isLoading)
-                  const SizedBox(
+                  SizedBox(
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.onAccent),
                     ),
                   )
                 else

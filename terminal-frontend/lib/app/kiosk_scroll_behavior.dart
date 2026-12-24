@@ -57,7 +57,7 @@ class KioskScrollBehavior extends MaterialScrollBehavior {
       thumbVisibility: true,
       thickness: thumbThickness,
       radius: const Radius.circular(thumbThickness / 2),
-      thumbColor: AppColors.textSecondary.withValues(alpha: 0.6),
+      thumbColor: AppColors.inkSecondary.withValues(alpha: 0.6),
       child: child,
     );
   }

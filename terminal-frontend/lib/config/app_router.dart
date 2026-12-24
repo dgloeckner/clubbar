@@ -104,7 +104,7 @@ GoRouter createAppRouter({
       ShellRoute(
         builder: (context, state, child) => ScanCapture(
           location: state.uri.path,
-          child: MainLayout(child: child),
+          child: MainLayout(location: state.uri.path, child: child),
         ),
         routes: [
           GoRoute(

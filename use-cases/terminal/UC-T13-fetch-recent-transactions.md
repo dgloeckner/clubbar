@@ -25,7 +25,7 @@ Member taps "View Transactions", "Transaction History", or balance detail area s
 5. Terminal displays formatted transaction list:
    - Date grouped (Today, Yesterday, Last week, etc.)
    - Time and product name per transaction
-   - Amount (red for charges, green for stornos)
+   - Amount (neutral for charges, green for stornos)
    - Sorted by date (newest first)
 6. Member scrolls through transactions
 7. Member taps back or waits for timeout
@@ -96,8 +96,8 @@ Member taps "View Transactions", "Transaction History", or balance detail area s
 | Date | Day group (Today, Yesterday, Mon Jan 15) | Today |
 | Time | HH:MM format | 14:32 |
 | Product | Product name in member's language | "Pils" |
-| Quantity | "2x Product" if qty > 1 | "2x Sprite" |
-| Amount | €X.XX with color coding | €3.50 (red) or €-3.50 (green) |
+| Quantity | "2× Product" if qty > 1 | "2× Sprite" |
+| Amount | €X.XX with color coding | €3.50 (neutral) or €-3.50 (green) |
 | Type Storno | "Storno: [reason]" | "Storno: Wrong amount" |
 
 ## Transaction Type Display
@@ -146,7 +146,7 @@ Product View
 - [ ] Network available, transactions fetched
 - [ ] Display shows correct transaction count
 - [ ] Transactions sorted newest first
-- [ ] Amounts displayed correctly (positive=red, negative=green)
+- [ ] Amounts displayed correctly (positive=neutral, negative=green)
 - [ ] Date grouping correct (Today, Yesterday, etc.)
 
 ### Offline Scenario

@@ -77,6 +77,8 @@ Member _syncedMember(String id, String? cardUid, String firstName) => Member(
     );
 
 void main() {
+  setUp(useKioskPanel);
+
   setUpAll(() {
     registerFallbackValue(FakeMembersCacheData());
     registerFallbackValue(SoundEvent.scanSuccess);

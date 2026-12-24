@@ -584,7 +584,7 @@ void main() {
         // The one condition where the action is "replace the power supply"
         // must not be filed behind a healthy-looking section heading.
         final heading = tester.widget<Text>(find.text('Systemzustand'));
-        expect(heading.style?.color, AppColors.semanticDanger);
+        expect(heading.style?.color, AppColors.danger);
       });
 
       testWidgets('a machine that cannot be asked shows no section at all',

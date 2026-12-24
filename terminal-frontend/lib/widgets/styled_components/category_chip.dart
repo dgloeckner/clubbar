@@ -17,40 +17,34 @@ class CategoryChip extends StatelessWidget {
     required this.onSelected,
   });
 
+  /// The row's height, pinned: it is a fixed band above the product grid.
+  static const double height = 60;
+
   @override
   Widget build(BuildContext context) {
-    // Strong blue when selected: white on #3b82f6 is 3.7:1 (#41).
     final backgroundColor = selected
-        ? AppColors.semanticPrimaryStrong
-        : AppColors.bgSecondary; // Secondary bg when unselected
+        ? AppColors.activeChip
+        : AppColors.surface;
     final textColor = selected
-        ? Colors.white
-        : AppColors.textSecondary; // Secondary text when unselected
+        ? AppColors.onActiveChip
+        : AppColors.inkSecondary;
 
     return GestureDetector(
       onTap: onSelected,
       child: AnimatedContainer(
         duration: AppAnimations.normal,
-        // Vertical padding is `sm`, not the `14` this used to carry (#369):
-        // the chip is a fixed-height band above the product grid, and at 38 px
-        // of icon plus 28 px of padding it was costing 68 px for one word. The
-        // 52 px that is left still clears the app's 44 px touch-target floor
-        // (see kHeaderPillTouchTarget), and the icon still sets the height, so
-        // the chip stays the same size whatever type scale a club configures.
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
-        ),
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         decoration: BoxDecoration(
           color: backgroundColor,
-          borderRadius: BorderRadius.circular(AppBorderRadius.full),
+          borderRadius: BorderRadius.circular(AppBorderRadius.lg),
           border: Border.all(
-            color: selected ? AppColors.semanticPrimary : AppColors.borderLight,
+            color: selected ? AppColors.activeChip : AppColors.borderStrong,
             width: 1,
           ),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             getCategoryIcon(
               category.iconName,
@@ -69,7 +63,7 @@ class CategoryChip extends StatelessWidget {
                 style: TextStyle(
                   color: textColor,
                   fontSize: AppFontSizes.xl,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

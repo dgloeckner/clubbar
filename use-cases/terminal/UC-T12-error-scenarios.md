@@ -91,7 +91,7 @@ Member attempts to add items that would exceed maximum balance
 
 | Element | Content |
 |---------|---------|
-| Banner | Yellow/orange warning banner |
+| Banner | Amber warning banner |
 | Icon | Warning icon |
 | Message | "Balance limit reached. Remove items to continue." |
 | Current | "Current balance: €XX.XX" |
@@ -193,9 +193,9 @@ Network unavailable during transaction sync
 
 | State | Display |
 |-------|---------|
-| Synced | Green dot / checkmark |
-| Pending | Yellow dot / clock icon |
-| Failed | Red dot / warning icon |
+| Connected | "Online" with a cloud, in green, no background |
+| Backend not reachable | "Offline" in a filled red pill |
+| Something needs attention | A filled amber pill with a warning icon |
 
 ### User-Facing Behavior
 - Purchases continue to work (offline-first)

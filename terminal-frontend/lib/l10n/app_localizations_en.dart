@@ -85,16 +85,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartTotal => 'Total';
 
   @override
-  String newBalanceOpenTab(String amount) {
-    return 'New open tab: $amount';
-  }
-
-  @override
-  String newBalanceCredit(String amount) {
-    return 'New credit: $amount';
-  }
-
-  @override
   String cartEachPrice(String price) {
     return '$price each';
   }
@@ -409,6 +399,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get preferredLanguage => 'Preferred Language';
+
+  @override
+  String get paletteDark => 'Dark';
+
+  @override
+  String get paletteLight => 'Light';
 
   @override
   String get recentTransactions => 'Recent Transactions';
@@ -748,7 +744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get credentialExpiredInstruction =>
-      'This terminal\'s API token has expired, so no sale can be recorded. An administrator rotates the token in the admin panel under Settings → Credentials and enters the new one here. Sales stay disabled until then.';
+      'This terminal\'s API token has expired, so no sale can be recorded. An administrator rotates the token in the admin panel under Settings › Credentials and enters the new one here. Sales stay disabled until then.';
 
   @override
   String get credentialExpiredCheckoutBlocked => 'Sales disabled';

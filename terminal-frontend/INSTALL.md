@@ -895,8 +895,8 @@ for the app to connect). Omitted keys fall back to the defaults shown below.
     "xxl":     22,
     "xxxl":    26,
     "display": 55,
-    "productNameMin": 26,
-    "productNameMax": 39
+    "productNameMin": 40,
+    "productNameMax": 60
   },
 
   "dispenser": {
@@ -932,16 +932,16 @@ for the app to connect). Omitted keys fall back to the defaults shown below.
 | `displayName` | string | `"Club Bar"` | The club's name, shown in the terminal header. |
 | `updateEnabled` | bool | `true` | Whether the nightly updater may install the version the backend reports (§4, [ADR-0054](../adr/0054-terminal-runs-its-backends-version.md)). `false` opts this terminal out entirely; it then stays wherever it was put by hand. |
 | `updatePin` | string | — | Hold this terminal at one release, e.g. `v1.0.6`. The updater installs the backend's version only while it equals the pin, and refuses everything else. Remove the key to follow the backend again. |
-| `fontSizes.xs` | number | `13` | Font size in logical pixels for the `xs` scale step. |
-| `fontSizes.sm` | number | `14` | Font size for the `sm` scale step. |
-| `fontSizes.base` | number | `16` | Base body font size. Used for balance display, labels, and secondary text. |
-| `fontSizes.lg` | number | `18` | Large font size — button labels, banners, the member name in the cart, the total in the summary bar. |
-| `fontSizes.xl` | number | `20` | Extra-large — quantity badges, line totals, "Neuer Kontostand" in cart. |
-| `fontSizes.xxl` | number | `22` | The price on a product tile, the "Gesamt" label in the cart footer, the checkout confirmation's amounts. |
-| `fontSizes.xxxl` | number | `26` | The member name in the member bar and the base of the checkout confirmation title. |
-| `fontSizes.productNameMin` | number | `xxxl` | The **smallest** a product name on the grid is set at. Each category is set at one size, the largest between this and `productNameMax` at which every name of the category fits its tile with every word whole: a full category sits at this floor and scrolls; a sparse one grows. Falls back to `xxxl` when absent, which is what the name was set at before this key existed. |
+| `fontSizes.xs` | number | `13` | Font size in logical pixels for the `xs` scale step: the version number on the start screen, small labels in the status sheet. |
+| `fontSizes.sm` | number | `14` | The rows of the status sheet, the prices and dates in the list of purchases, the note on a product that cannot be sold right now. |
+| `fontSizes.base` | number | `16` | The two buttons in the top bar, the status when all is well, labels in the member sheet. |
+| `fontSizes.lg` | number | `18` | The balance under the member's name, alert pills, banners, the text and buttons of every dialog. |
+| `fontSizes.xl` | number | `20` | Category names, the pay button, the clock, product names in the list of purchases. |
+| `fontSizes.xxl` | number | `22` | The "Gesamt" label in the summary bar, amounts in the list of purchases, and the base of the receipt's lines and total. Also the smallest a price on a tile gets. |
+| `fontSizes.xxxl` | number | `26` | The member's name in the top bar, dialog titles, the "Gesamt" label in the cart, and the base of the receipt's greeting and balance. |
+| `fontSizes.productNameMin` | number | the larger of `40` and `xxxl` | The **smallest** a product name on the grid is set at. Each category is set at one size, the largest between this and `productNameMax` at which every name of the category fits its tile on one line, in at most three columns: a full category sits at this floor and scrolls; a sparse one grows. Price and volume follow it (0.825 × and 0.675 ×). Leave it out to get the default; a value set here wins, larger or smaller. Before the redesign the default was `xxxl` alone, so a terminal that does not set this key shows larger names after the update. |
 | `fontSizes.productNameMax` | number | 1.5 × `productNameMin` | The **largest** a product name on the grid is set at, so three snacks do not become billboards. |
-| `fontSizes.display` | number | `55` | Idle screen headline ("Durstig?" / reader-offline title) — the one display-size string in the app. |
+| `fontSizes.display` | number | `55` | The base of the start screen: its headline is 2.75 × this, the line under it 0.73 ×. Also the login greeting (0.8 ×) and the "Noch da?" of the session timeout. |
 | `dispenser.enabled` | bool | `false` | Enable the sauna token dispenser integration. |
 | `dispenser.baseUrl` | string | — | Base URL of the dispenser hardware API, e.g. `http://192.168.1.50`. |
 | `dispenser.apiKey` | string | — | API key for authenticating with the dispenser. |
@@ -1045,8 +1045,14 @@ What the kinds mean, and what to do:
 | `emptyTerminator …` | An Enter arrived with nothing buffered. | Usually a stray keypress; a run of them means the reader sends its terminator twice |
 | `captureNotReady <uid>` | A card was read before the app finished starting. | Tap again |
 
+> **What does not follow a step of the scale.** The product names have their own
+> two keys (above). The lines and the total of the cart are at least 34 and 60
+> px and grow only once `xxxl` or `display` is larger than that. What each size
+> comes to on the production terminals is in
+> [docs/font-sizes.md](./docs/font-sizes.md).
+
 > **The `fontSizes` defaults changed in #41.** They used to be phone-sized
-> (base `14`), which is a poor fit for a 7″ panel read standing up in bar
+> (base `14`), which is a poor fit for a panel read standing up in bar
 > lighting; every step is now roughly 12 % larger. Nothing else needs
 > adjusting — the product grid sizes its tiles from this scale, so larger type
 > gets taller tiles rather than clipped ones. To go back to the old scale, or

@@ -59,6 +59,19 @@ void main() {
       expect(annaGreeting, 'Guten Abend, Anna!');
     });
 
+    // It is raised in the root overlay, with no Material above it, and Flutter
+    // draws such text with a yellow double underline — which is how the
+    // terminal greeted everybody (#1129).
+    testWidgets('the greeting carries no underline of its own',
+        (tester) async {
+      await tester.pumpWidget(buildBurst(onCompleted: () {}));
+      await tester.pump(LoginBurst.duration * 0.66);
+
+      final text = tester.widget<RichText>(find.descendant(
+          of: find.text(annaGreeting), matching: find.byType(RichText)));
+      expect(text.text.style!.decoration, TextDecoration.none);
+    });
+
     // Issue #929: the burst used to say "Hi Anna!" at nine in the morning
     // and at eleven at night. It reads the terminal's own clock now.
     testWidgets('greets by the hour of the day', (tester) async {

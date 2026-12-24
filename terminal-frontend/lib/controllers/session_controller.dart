@@ -37,6 +37,7 @@ class SessionController extends ChangeNotifier {
   bool _warningActive = false;
   int _warningSecondsLeft = 0;
   int _criticalOps = 0;
+  bool _lightPalette = false;
 
   SessionController({
     required MembersProvider membersProvider,
@@ -56,6 +57,26 @@ class SessionController extends ChangeNotifier {
   /// Seconds remaining on the warning countdown (0 when no warning shown).
   int get warningSecondsLeft => _warningSecondsLeft;
 
+  /// Whether the member of this session switched to the light palette (#1131).
+  ///
+  /// A trial phase, by the owner's decision of 2026-12-23: members are to try
+  /// the light palette before the club commits to it. So the choice lives here,
+  /// in memory, and ends with the session — every session starts dark, and
+  /// nothing about it is written to a preference file, the local database or a
+  /// sync field. If the light palette is liked, the choice becomes a member
+  /// setting kept in the backend, which is a data-model decision of its own.
+  bool get lightPalette => _lightPalette;
+
+  /// Switches the palette for the rest of this session. Counts as activity,
+  /// and touches nothing else the session holds.
+  void setLightPalette(bool light) {
+    if (!hasActiveSession) return;
+    recordActivity();
+    if (light == _lightPalette) return;
+    _lightPalette = light;
+    notifyListeners();
+  }
+
   /// Start a session for [member] scanned on the idle screen.
   ///
   /// The cart is cleared defensively before the member is set, so a cart can
@@ -69,6 +90,7 @@ class SessionController extends ChangeNotifier {
     }
 
     _cartProvider.clearCart();
+    _lightPalette = false;
     await _membersProvider.setSelectedMember(member);
     _productsProvider?.freezeForSession();
     _startInactivityTimer();
@@ -91,6 +113,9 @@ class SessionController extends ChangeNotifier {
   bool endSession() {
     if (isCriticalOperationInFlight) return false;
 
+    // Before anything below notifies: nobody may see the next state in the
+    // last member's palette.
+    _lightPalette = false;
     _cancelTimers();
     _cartProvider.clearCart();
     _membersProvider.clearSelectedMember();

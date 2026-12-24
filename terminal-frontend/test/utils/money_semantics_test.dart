@@ -13,28 +13,28 @@ void main() {
     const band = 8000;
 
     test('credit is green, whatever the band', () {
-      expect(balanceColor(-1, warnAtCents: band), AppColors.semanticSuccess);
-      expect(balanceColor(-5000, warnAtCents: band), AppColors.semanticSuccess);
-      expect(balanceColor(-5000, warnAtCents: null), AppColors.semanticSuccess);
+      expect(balanceColor(-1, warnAtCents: band), AppColors.success);
+      expect(balanceColor(-5000, warnAtCents: band), AppColors.success);
+      expect(balanceColor(-5000, warnAtCents: null), AppColors.success);
     });
 
     test('a settled account and an ordinary open tab are neutral', () {
-      expect(balanceColor(0, warnAtCents: band), AppColors.textPrimary);
-      expect(balanceColor(1, warnAtCents: band), AppColors.textPrimary);
+      expect(balanceColor(0, warnAtCents: band), AppColors.ink);
+      expect(balanceColor(1, warnAtCents: band), AppColors.ink);
       // The tab that started #926: €23.00 against a €80.00 band is an
       // ordinary evening, and reading it as a warning is what taught members
       // to ignore the colour.
-      expect(balanceColor(2300, warnAtCents: band), AppColors.textPrimary);
-      expect(balanceColor(band - 1, warnAtCents: band), AppColors.textPrimary);
+      expect(balanceColor(2300, warnAtCents: band), AppColors.ink);
+      expect(balanceColor(band - 1, warnAtCents: band), AppColors.ink);
     });
 
     test('the band itself is already amber', () {
       // `>=`, matching CreditLimitCheck.status: the colour and the banner
       // flip on the same cent, never one before the other.
-      expect(balanceColor(band, warnAtCents: band), AppColors.semanticWarning);
+      expect(balanceColor(band, warnAtCents: band), AppColors.warning);
       expect(
         balanceColor(band + 1, warnAtCents: band),
-        AppColors.semanticWarning,
+        AppColors.warning,
       );
     });
 
@@ -43,41 +43,41 @@ void main() {
       // (ADR-0042 scope); the amount only ever says "in the band".
       expect(
         balanceColor(50000, warnAtCents: band),
-        AppColors.semanticWarning,
+        AppColors.warning,
       );
     });
 
     test('a member with no ceiling is never amber', () {
       // `null` is not "a band of zero" — it is "this member has no line to
       // approach" (ADR-0047 rule 2: NULL inherits, 0 is unlimited).
-      expect(balanceColor(1, warnAtCents: null), AppColors.textPrimary);
-      expect(balanceColor(50000, warnAtCents: null), AppColors.textPrimary);
-      expect(balanceColor(1000000, warnAtCents: null), AppColors.textPrimary);
+      expect(balanceColor(1, warnAtCents: null), AppColors.ink);
+      expect(balanceColor(50000, warnAtCents: null), AppColors.ink);
+      expect(balanceColor(1000000, warnAtCents: null), AppColors.ink);
     });
 
     test('a settled account is neutral even against a zero band', () {
       // warn_threshold_percent may be as low as 1, so a small ceiling rounds
       // its band down to nothing. A zero balance rendered in warning colour
       // is bug #28, and a debt-free member has entered no band.
-      expect(balanceColor(0, warnAtCents: 0), AppColors.textPrimary);
-      expect(balanceColor(-500, warnAtCents: 0), AppColors.semanticSuccess);
-      expect(balanceColor(1, warnAtCents: 0), AppColors.semanticWarning);
+      expect(balanceColor(0, warnAtCents: 0), AppColors.ink);
+      expect(balanceColor(-500, warnAtCents: 0), AppColors.success);
+      expect(balanceColor(1, warnAtCents: 0), AppColors.warning);
     });
   });
 
   group('transactionAmountColor', () {
     test('a charge is neutral', () {
-      expect(transactionAmountColor(0), AppColors.textPrimary);
-      expect(transactionAmountColor(250), AppColors.textPrimary);
+      expect(transactionAmountColor(0), AppColors.ink);
+      expect(transactionAmountColor(250), AppColors.ink);
       // Larger than any warning band a club would set, and still not amber:
       // a single booking is never coloured by size, only by sign.
-      expect(transactionAmountColor(1000000), AppColors.textPrimary);
+      expect(transactionAmountColor(1000000), AppColors.ink);
     });
 
     test('a credit or refund is green', () {
       expect(
         transactionAmountColor(-250),
-        AppColors.semanticSuccess,
+        AppColors.success,
       );
     });
   });
@@ -142,21 +142,6 @@ void main() {
 
     test('a credit is shown as a positive amount', () {
       expect(formatBalance(-500, AppLocalizationsEn(), 'en'), isNot(contains('-')));
-    });
-  });
-
-  group('formatNewBalance', () {
-    test('labels the projected balance by its sign', () {
-      final l10n = AppLocalizationsEn();
-
-      expect(formatNewBalance(1480, l10n, 'en'), 'New open tab: €14.80');
-      expect(formatNewBalance(-500, l10n, 'en'), 'New credit: €5.00');
-    });
-
-    // Unlike formatBalance (#296), a projected zero is still meaningful
-    // information right after a storno/credit checkout — left unchanged.
-    test('a projected zero balance still reads as a new open tab', () {
-      expect(formatNewBalance(0, AppLocalizationsEn(), 'en'), 'New open tab: €0.00');
     });
   });
 }

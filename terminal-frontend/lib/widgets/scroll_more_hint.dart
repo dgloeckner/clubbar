@@ -16,8 +16,10 @@ class ScrollMoreHint extends StatefulWidget {
 
   final Widget child;
 
-  /// Height of the fade over the list's foot.
-  static const double fadeHeight = 56.0;
+  /// Height of the fade over the list's foot: what the kiosk shows of the
+  /// fourth product row (#1127), so the fade lies on that row and not on the
+  /// prices of the third.
+  static const double fadeHeight = 40.0;
 
   @override
   State<ScrollMoreHint> createState() => _ScrollMoreHintState();
@@ -61,7 +63,9 @@ class _ScrollMoreHintState extends State<ScrollMoreHint> {
                 child: AnimatedOpacity(
                   key: const Key('scroll-more-hint'),
                   opacity: _moreBelow ? 1.0 : 0.0,
-                  duration: AppAnimations.normal,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppAnimations.normal,
                   child: Container(
                     height: ScrollMoreHint.fadeHeight,
                     alignment: Alignment.bottomCenter,
@@ -70,15 +74,15 @@ class _ScrollMoreHintState extends State<ScrollMoreHint> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          AppColors.bgPrimary.withValues(alpha: 0.0),
-                          AppColors.bgPrimary,
+                          AppColors.ground.withValues(alpha: 0.0),
+                          AppColors.ground,
                         ],
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 40,
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                     ),
                   ),
                 ),

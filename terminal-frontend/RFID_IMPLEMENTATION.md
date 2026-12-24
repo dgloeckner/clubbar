@@ -159,7 +159,7 @@ The system validates and provides clear error messages:
 | **SEPA mandate missing** | Member `is_sepa_valid = false` | Complete SEPA data in admin UI |
 | **Database error** | Local DB query failed | Check terminal logs, resync data |
 
-Errors are displayed in a red banner below the idle screen title.
+Errors are displayed in a red banner on the start screen, and the disc turns red with it.
 
 ## Reader Health Detection
 
@@ -180,8 +180,8 @@ without a restart.
 
 | Status | Meaning | UI |
 |--------|---------|-----|
-| `connected` | reader seen in the device list | green *Scanner OK* pill in the header |
-| `disconnected` | reader not in the device list | red *Scanner fehlt* pill; idle screen swaps to "Scanner nicht verbunden — bitte Personal informieren"; the RFID button stops pulsing |
+| `connected` | reader seen in the device list | *Scanner OK* in green in the top bar, as quiet as "Online" beside it |
+| `disconnected` | reader not in the device list | filled red *Scanner fehlt* pill; idle screen swaps to "Scanner nicht verbunden — bitte Personal informieren"; the disc turns dark red with a crossed-out sensor and loses its rings |
 | `unknown` | nothing configured, or a platform without `/proc/bus/input/devices` | nothing at all — the UI is exactly as it was before this feature |
 
 The `unknown` state is deliberate: a terminal that cannot check must never

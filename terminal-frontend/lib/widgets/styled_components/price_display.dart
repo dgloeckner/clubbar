@@ -39,8 +39,9 @@ class PriceDisplay extends StatelessWidget {
         text,
         textAlign: fullWidth ? TextAlign.center : TextAlign.left,
         style: TextStyle(
-          color: AppColors.semanticInfo,  // Cyan
+          color: AppColors.ink,
           fontSize: _getFontSize(),
+          fontFamily: AppFonts.condensed,
           fontWeight: FontWeight.w700,
         ),
       ),
