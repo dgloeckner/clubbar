@@ -115,6 +115,7 @@ void main() {
     when(() => rfidProvider.addListener(any())).thenReturn(null);
     when(() => rfidProvider.removeListener(any())).thenReturn(null);
 
+    when(() => sessionController.lightPalette).thenReturn(false);
     when(() => sessionController.showTimeoutWarning).thenReturn(false);
     when(() => sessionController.hasActiveSession).thenReturn(true);
     when(() => sessionController.isCriticalOperationInFlight).thenReturn(false);

@@ -120,6 +120,14 @@
   "rfidErrorDatabaseError": "Something went wrong — please try again or see the bar staff",
 
   "preferredLanguage": "Preferred Language",
+  "paletteDark": "Dark",
+  "@paletteDark": {
+    "description": "Button in the member sheet: the dark colours, for the rest of this session"
+  },
+  "paletteLight": "Light",
+  "@paletteLight": {
+    "description": "Button in the member sheet: the light colours, for the rest of this session"
+  },
   "recentTransactions": "Recent Transactions",
   "loadingTransactions": "Loading transactions...",
   "errorLoadingTransactions": "Error loading transactions",

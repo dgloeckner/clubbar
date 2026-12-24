@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/models/terminal_error.dart';
@@ -17,6 +19,17 @@ import '../test_helpers.dart';
 class MockMembersProvider extends Mock implements MembersProvider {}
 
 class MockNetworkService extends Mock implements NetworkService {}
+
+class MockSessionController extends Mock implements SessionController {}
+
+/// The sheet asks the session which palette it is in (#1131).
+List<SingleChildWidget> _session() {
+  final session = MockSessionController();
+  when(() => session.addListener(any())).thenReturn(null);
+  when(() => session.removeListener(any())).thenReturn(null);
+  when(() => session.lightPalette).thenReturn(false);
+  return [ChangeNotifierProvider<SessionController>.value(value: session)];
+}
 
 void main() {
   // Issue #27: this modal used to render `e.toString()` straight into the
@@ -62,6 +75,7 @@ void main() {
         createTestApp(
           child: MultiProvider(
             providers: [
+              ..._session(),
               ChangeNotifierProvider<MembersProvider>.value(
                 value: mockMembersProvider,
               ),
@@ -182,6 +196,7 @@ void main() {
         createTestApp(
           child: MultiProvider(
             providers: [
+              ..._session(),
               ChangeNotifierProvider<MembersProvider>.value(
                 value: mockMembersProvider,
               ),
@@ -331,6 +346,7 @@ void main() {
         createTestApp(
           child: MultiProvider(
             providers: [
+              ..._session(),
               ChangeNotifierProvider<MembersProvider>.value(
                 value: mockMembersProvider,
               ),
@@ -436,6 +452,7 @@ void main() {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
+            ..._session(),
             ChangeNotifierProvider<MembersProvider>.value(
               value: mockMembersProvider,
             ),
@@ -560,6 +577,7 @@ void main() {
         createTestApp(
           child: MultiProvider(
             providers: [
+              ..._session(),
               ChangeNotifierProvider<MembersProvider>.value(
                 value: mockMembersProvider,
               ),

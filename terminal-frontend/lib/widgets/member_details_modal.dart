@@ -1,6 +1,7 @@
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/l10n/terminal_error_messages.dart';
 import 'package:clubbar_terminal/models/terminal_error.dart';
@@ -213,7 +214,8 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                     ),
                     const SizedBox(width: 12),
                     // Name and balance
-                    Column(
+                    Expanded(
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -237,6 +239,9 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                         ),
                       ],
                     ),
+                    ),
+                    const SizedBox(width: 16),
+                    ..._paletteSwitch(l10n),
                   ],
                 ),
               ),
@@ -280,6 +285,33 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
           ),
         ),
     );
+  }
+
+  /// Dark or light, for the rest of this session (#1131).
+  ///
+  /// Beside the name rather than in the footer: the two language buttons fill
+  /// that row at the production type size, and a second row would come out of
+  /// the bookings.
+  List<Widget> _paletteSwitch(AppLocalizations l10n) {
+    final session = context.watch<SessionController>();
+    final light = session.lightPalette;
+    return [
+      _choiceButton(
+        key: const Key('palette-dark'),
+        icon: Icons.dark_mode_outlined,
+        label: l10n.paletteDark,
+        isSelected: !light,
+        onTap: () => session.setLightPalette(false),
+      ),
+      const SizedBox(width: 8),
+      _choiceButton(
+        key: const Key('palette-light'),
+        icon: Icons.light_mode_outlined,
+        label: l10n.paletteLight,
+        isSelected: light,
+        onTap: () => session.setLightPalette(true),
+      ),
+    ];
   }
 
   /// Language, under the list rather than over it.
@@ -674,39 +706,62 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
     return Icon(icon, color: color, size: 24);
   }
 
-  Widget _languageButton(String code, String label, bool isSelected) {
-    return InkWell(
-      // A successful switch pops the sheet, which is right when the member
-      // asked for a different language and wrong when they tapped the one
-      // already in force: that wrote the value it already had and closed the
-      // bookings they were part-way through reading. Selecting the current
-      // language is now the no-op it looks like.
-      onTap: isSelected ? null : () => _updateLanguage(code),
-      borderRadius: BorderRadius.circular(AppBorderRadius.md),
-      child: Container(
-        height: 64,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.activeChip
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(AppBorderRadius.md),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.activeChip
-                : AppColors.borderStrong,
-            width: 1,
+  Widget _languageButton(String code, String label, bool isSelected) =>
+      _choiceButton(
+        label: label,
+        isSelected: isSelected,
+        // A successful switch pops the sheet, which is right when the member
+        // asked for a different language and wrong when they tapped the one
+        // already in force: that wrote the value it already had and closed the
+        // bookings they were part-way through reading. Selecting the current
+        // language is now the no-op it looks like.
+        onTap: () => _updateLanguage(code),
+      );
+
+  /// One of a pair, the chosen one filled. Tapping the chosen one does nothing.
+  Widget _choiceButton({
+    Key? key,
+    IconData? icon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final color = isSelected ? AppColors.onActiveChip : AppColors.ink;
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      child: InkWell(
+        key: key,
+        onTap: isSelected ? null : onTap,
+        borderRadius: BorderRadius.circular(AppBorderRadius.md),
+        child: Container(
+          height: 64,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.activeChip : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppBorderRadius.md),
+            border: Border.all(
+              color:
+                  isSelected ? AppColors.activeChip : AppColors.borderStrong,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            // #a1a1aa on #334155 was 4.0:1; this is a tappable language
-            // label, so it needs to clear AA like any other text (#41).
-            color: isSelected ? AppColors.onActiveChip : AppColors.ink,
-            fontSize: AppFontSizes.lg,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: color, size: 28),
+                const SizedBox(width: AppSpacing.sm),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: AppFontSizes.lg,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ),

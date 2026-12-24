@@ -372,6 +372,12 @@ void main() {
     rfid.startListening(context);
     addTearDown(rfid.stopListening);
     await tester.runAsync(() => rfid.handleCardScan(card));
+    // The switch in the member sheet, without opening it.
+    if (context.mounted) {
+      context
+          .read<SessionController>()
+          .setLightPalette(_paletteName == 'light');
+    }
     if (settle) {
       await frames(tester, 25);
       expect(find.byType(ProductSelectionScreen), findsOneWidget);
@@ -647,6 +653,24 @@ void main() {
     await io(tester, 200);
     await frames(tester);
     await shoot(tester, 'member-sheet');
+    Navigator.of(tester.element(find.byIcon(Icons.close))).pop();
+    await frames(tester);
+    await done(tester);
+  });
+
+  testWidgets('member sheet long name', (tester) async {
+    final db = await boot(tester);
+    await tester.runAsync(() async {
+      await db.customStatement(
+          "UPDATE members_cache SET first_name = 'Maximilian-Alexander', "
+          "last_name = 'von Mustermann-Schönfelder'");
+      await _addHistory(db);
+    });
+    await scan(tester, 'card-jane');
+    await tester.tap(find.byKey(const Key('member-bar-name')));
+    await io(tester, 200);
+    await frames(tester);
+    await shoot(tester, 'member-sheet-long-name');
     Navigator.of(tester.element(find.byIcon(Icons.close))).pop();
     await frames(tester);
     await done(tester);

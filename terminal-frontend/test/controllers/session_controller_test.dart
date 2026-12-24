@@ -338,4 +338,87 @@ void main() {
       expect(controller.hasActiveSession, isFalse);
     });
   });
+  // The light palette on trial (#1131): session state and nothing else.
+  group('the light palette', () {
+    test('is off at the start, and only a running session can turn it on',
+        () async {
+      final controller = buildController();
+      expect(controller.lightPalette, isFalse);
+      controller.setLightPalette(true);
+      expect(controller.lightPalette, isFalse);
+
+      await controller.startSession(_member('a'));
+      expect(controller.lightPalette, isFalse);
+      var told = 0;
+      controller.addListener(() => told++);
+      controller.setLightPalette(true);
+      expect(controller.lightPalette, isTrue);
+      expect(told, 1);
+      controller.setLightPalette(true);
+      expect(told, 1, reason: 'the choice already in force is not news');
+      controller.dispose();
+    });
+
+    test('ends with the session, and is gone by the time anybody is told',
+        () async {
+      final controller = buildController();
+      await controller.startSession(_member('a'));
+      controller.setLightPalette(true);
+      final seen = <bool>[];
+      when(() => members.clearSelectedMember()).thenAnswer((_) {
+        seen.add(controller.lightPalette);
+        selected = null;
+      });
+      controller.addListener(() => seen.add(controller.lightPalette));
+
+      controller.endSession();
+
+      expect(seen, isNotEmpty);
+      expect(seen, everyElement(isFalse));
+      controller.dispose();
+    });
+
+    test('stays while billing refuses to let the session end', () async {
+      final controller = buildController();
+      await controller.startSession(_member('a'));
+      controller.setLightPalette(true);
+      controller.beginCriticalOperation();
+      expect(controller.endSession(), isFalse);
+      expect(controller.lightPalette, isTrue);
+      controller.endCriticalOperation();
+      controller.dispose();
+    });
+
+    test('touches neither cart nor member nor products', () async {
+      final controller = buildController();
+      await controller.startSession(_member('a'));
+      clearInteractions(members);
+      clearInteractions(cart);
+      clearInteractions(products);
+
+      controller.setLightPalette(true);
+      controller.setLightPalette(false);
+
+      verifyNever(() => members.setSelectedMember(any()));
+      verifyNever(() => members.clearSelectedMember());
+      verifyZeroInteractions(cart);
+      verifyZeroInteractions(products);
+      controller.dispose();
+    });
+
+    test('counts as activity', () {
+      fakeAsync((async) {
+        final controller = buildController();
+        controller.startSession(_member('a'));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 50));
+        controller.setLightPalette(true);
+        async.elapse(const Duration(seconds: 50));
+        expect(controller.showTimeoutWarning, isFalse);
+        async.elapse(const Duration(seconds: 10));
+        expect(controller.showTimeoutWarning, isTrue);
+        controller.dispose();
+      });
+    });
+  });
 }

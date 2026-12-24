@@ -743,6 +743,18 @@ abstract class AppLocalizations {
   /// **'Bevorzugte Sprache'**
   String get preferredLanguage;
 
+  /// Button in the member sheet: the dark colours, for the rest of this session
+  ///
+  /// In de, this message translates to:
+  /// **'Dunkel'**
+  String get paletteDark;
+
+  /// Button in the member sheet: the light colours, for the rest of this session
+  ///
+  /// In de, this message translates to:
+  /// **'Hell'**
+  String get paletteLight;
+
   /// Header for recent transactions list
   ///
   /// In de, this message translates to:

@@ -285,3 +285,13 @@ Every surface of the real app at 1280 × 800 with the production type scale, ren
 | Session timeout, before | Session timeout, after |
 |---|---|
 | ![1130-overlay-timeout-light-before](1130-overlay-timeout-light-before.png) | ![1130-overlay-timeout-light-after](1130-overlay-timeout-light-after.png) |
+
+## #1131 The light palette, for one session
+
+| The switch on "Dunkel", as every session starts | The switch on "Hell" |
+|---|---|
+| ![1131-member-sheet-dark-after](1131-member-sheet-dark-after.png) | ![1131-member-sheet-light-after](1131-member-sheet-light-after.png) |
+
+| A long name | A long name |
+|---|---|
+| ![1131-member-sheet-long-name-dark-after](1131-member-sheet-long-name-dark-after.png) | ![1131-member-sheet-long-name-light-after](1131-member-sheet-long-name-light-after.png) |

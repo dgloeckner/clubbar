@@ -402,6 +402,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get preferredLanguage => 'Bevorzugte Sprache';
 
   @override
+  String get paletteDark => 'Dunkel';
+
+  @override
+  String get paletteLight => 'Hell';
+
+  @override
   String get recentTransactions => 'Letzte Transaktionen';
 
   @override
