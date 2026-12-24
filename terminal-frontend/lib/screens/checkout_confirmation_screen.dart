@@ -98,10 +98,6 @@ const double _matSizeCompact = 360;
 /// table's round still fits the 1280×800 panel without scrolling.
 const int _compactAbove = 4;
 
-/// How long the receipt card takes to scale in — and therefore how long the
-/// balance waits before it starts counting (#921).
-const Duration _receiptScaleIn = Duration(milliseconds: 300);
-
 class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
     with SingleTickerProviderStateMixin {
   Timer? _autoReturnTimer;
@@ -173,7 +169,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
     _lastBilledCents = context.read<CartProvider>().lastCheckoutTotalCents;
 
     _scaleController = AnimationController(
-      duration: _receiptScaleIn,
+      duration: AppAnimations.receiptScaleIn,
       vsync: this,
     );
     _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
@@ -635,7 +631,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
               cents: _balanceCents,
               startCents: _balanceBeforeCents(billedCents),
               duration: AppAnimations.balanceCountUp,
-              delay: _receiptScaleIn,
+              delay: AppAnimations.receiptScaleIn,
               format: (cents) => formatBalance(cents, l10n, _locale),
               // Per value, not fixed: a count that crosses zero crosses from
               // the "open tab" colour to the "credit" one with it.

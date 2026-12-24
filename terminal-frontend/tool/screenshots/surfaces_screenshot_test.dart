@@ -554,6 +554,20 @@ void main() {
     await done(tester);
   });
 
+  // The Bierdeckel at every size its strokes are fitted to (#1135).
+  for (final strokes in const [1, 3, 4, 5, 8, 12, 15]) {
+    testWidgets('receipt strokes $strokes', (tester) async {
+      await boot(tester);
+      await scan(tester, 'card-jane');
+      await add(tester, {'p-nuesse': strokes});
+      await openCart(tester);
+      await checkout(tester);
+      await frames(tester, 50);
+      await shoot(tester, 'receipt-strokes-$strokes');
+      await done(tester);
+    });
+  }
+
   testWidgets('receipt round', (tester) async {
     await boot(tester);
     await scan(tester, 'card-jane');
@@ -643,6 +657,35 @@ void main() {
       );
     });
   }
+
+  // Finished mats side by side, as in the target picture of #1135.
+  testWidgets('deckel counts', (tester) async {
+    const strip = Size(7 * 330 + 20, 320);
+    await tester.binding.setSurfaceSize(strip);
+    tester.view.physicalSize = strip;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: ColoredBox(
+        color: AppColors.ground,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final strokes in const [0, 1, 3, 5, 8, 12, 15])
+                BeerMat(size: 300, strokes: strokes, rimText: 'Club Bar'),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await expectLater(
+      find.byType(Row),
+      matchesGoldenFile('$_shotDir/deckel-counts-$_paletteName.png'),
+    );
+  });
 
   testWidgets('member sheet', (tester) async {
     final db = await boot(tester);

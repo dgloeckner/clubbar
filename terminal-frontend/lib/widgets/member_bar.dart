@@ -55,7 +55,7 @@ class MemberBar extends StatelessWidget {
   static const double _balanceLineHeight = 1.2;
 
   /// The coaster beside the balance (#929): the same Bierdeckel the receipt
-  /// draws, small, printed motif only and no pencil. It ties the word on the
+  /// draws, small and with nothing pencilled on it. It ties the word on the
   /// bar to the object on the receipt, so "Dein Deckel jetzt" over there
   /// reads as a thing the member has rather than a caption.
   ///

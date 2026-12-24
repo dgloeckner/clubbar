@@ -1,4 +1,4 @@
-import 'dart:ui' show Rect;
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clubbar_terminal/utils/tally.dart';
@@ -9,7 +9,10 @@ import 'package:clubbar_terminal/utils/tally.dart';
 /// screenshot. A pixel golden of a hand-drawn pencil line would fail on a
 /// font hint or an anti-aliasing change and say nothing about the layout.
 void main() {
-  const area = Rect.fromLTRB(56, 118, 184, 196);
+  const centre = Offset(120, 120);
+  const reach = 75.0;
+  TallyLayout layoutOf(int count, {double maxScale = 1}) =>
+      tallyLayout(count, centre: centre, reach: reach, maxScale: maxScale);
 
   group('tallyStrokeCount', () {
     test('sums quantities, it does not count lines', () {
@@ -30,29 +33,32 @@ void main() {
     });
   });
 
-  group('tallyStrokes', () {
+  group('tallyLayout', () {
     test('nothing to draw is no strokes at all', () {
-      expect(tallyStrokes(0, into: area), isEmpty);
-      expect(tallyStrokes(-1, into: area), isEmpty);
+      expect(layoutOf(0).strokes, isEmpty);
+      expect(layoutOf(-1).strokes, isEmpty);
     });
 
-    test('one item is one upright, centred, at full size', () {
-      final strokes = tallyStrokes(1, into: area);
-      expect(strokes, hasLength(1));
-
-      final stroke = strokes.single;
+    test('one item is one upright on the centre', () {
+      final stroke = layoutOf(1).strokes.single;
       expect(stroke.isGate, isFalse);
-      // Vertical, centred in the pencil area, and not scaled up: a lone
-      // stroke stays a stroke rather than becoming a fence post.
-      expect(stroke.start.dx, closeTo(area.center.dx, 0.01));
-      expect(stroke.end.dx, closeTo(area.center.dx, 0.01));
+      expect(stroke.start.dx, closeTo(centre.dx, 0.01));
+      expect(stroke.end.dx, closeTo(centre.dx, 0.01));
       expect(stroke.end.dy - stroke.start.dy, closeTo(52, 0.01));
-      expect((stroke.start.dy + stroke.end.dy) / 2,
-          closeTo(area.center.dy, 0.01));
+      expect((stroke.start.dy + stroke.end.dy) / 2, closeTo(centre.dy, 0.01));
+    });
+
+    test('a layout with room to spare grows to the cap and no further', () {
+      // Two and a half times would fit: a lone stroke stays a stroke rather
+      // than becoming a fence post.
+      final grown = layoutOf(1, maxScale: 1.25);
+      expect(grown.scale, 1.25);
+      final stroke = grown.strokes.single;
+      expect(stroke.end.dy - stroke.start.dy, closeTo(65, 0.01));
     });
 
     test('five items are four uprights closed by a diagonal, drawn last', () {
-      final strokes = tallyStrokes(5, into: area);
+      final strokes = layoutOf(5).strokes;
       expect(strokes, hasLength(5));
 
       expect(strokes.take(4).every((s) => !s.isGate), isTrue);
@@ -72,39 +78,50 @@ void main() {
       expect(gate.end.dy, lessThan(gate.start.dy));
     });
 
-    test('a short last group keeps its uprights and gets no diagonal', () {
-      // Seven: one closed gate, then two lonely strokes.
-      final strokes = tallyStrokes(7, into: area);
-      expect(strokes, hasLength(7));
-      expect(strokes.where((s) => s.isGate), hasLength(1));
-      expect(strokes.indexWhere((s) => s.isGate), 4);
+    test('a gate of five is closed before a sixth stroke begins', () {
+      for (var count = 0; count <= kTallyMaxStrokes; count++) {
+        final strokes = layoutOf(count).strokes;
+        expect(strokes, hasLength(count));
+        for (var i = 0; i < strokes.length; i++) {
+          expect(strokes[i].isGate, i % 5 == 4,
+              reason: 'stroke ${i + 1} of $count');
+        }
+      }
     });
 
-    test('fifteen is three gates, two rows, still inside the mat', () {
-      final strokes = tallyStrokes(15, into: area);
-      expect(strokes, hasLength(15));
+    test('fifteen is three gates in two rows, centred on the mat', () {
+      final strokes = layoutOf(15).strokes;
       expect(strokes.where((s) => s.isGate), hasLength(3));
 
-      // Two rows: the tops of the fifteen strokes take exactly two values.
-      final tops = strokes
-          .where((s) => !s.isGate)
-          .map((s) => s.start.dy.toStringAsFixed(2))
-          .toSet();
+      // Two rows: the tops of the uprights take exactly two values.
+      final uprights = strokes.where((s) => !s.isGate);
+      final tops =
+          uprights.map((s) => s.start.dy.toStringAsFixed(2)).toSet();
       expect(tops, hasLength(2));
 
-      for (final stroke in strokes) {
-        for (final p in [stroke.start, stroke.end]) {
-          expect(area.inflate(0.01).contains(p), isTrue,
-              reason: 'stroke escaped the pencil area at $p');
+      expect((uprights.first.start.dy + uprights.last.end.dy) / 2,
+          closeTo(centre.dy, 0.01));
+    });
+
+    test('it is fitted to a circle: the farthest end lies on the reach', () {
+      // From eight strokes on the natural size does not fit; what is scaled
+      // down touches the circle, so no room is given away.
+      for (var count = 1; count <= kTallyMaxStrokes; count++) {
+        final layout = layoutOf(count, maxScale: 1.25);
+        final farthest = layout.strokes
+            .expand((s) => [s.start, s.end])
+            .map((p) => (p - centre).distance)
+            .reduce(math.max);
+        if (layout.scale < 1.25) {
+          expect(farthest, closeTo(reach, 0.01), reason: '$count strokes');
+        } else {
+          expect(farthest, lessThanOrEqualTo(reach), reason: '$count strokes');
         }
       }
     });
 
     test('the layout is deterministic — the same mat twice over', () {
-      expect(
-        tallyStrokes(9, into: area).map((s) => s.toString()).toList(),
-        tallyStrokes(9, into: area).map((s) => s.toString()).toList(),
-      );
+      expect(layoutOf(9).strokes.toString(), layoutOf(9).strokes.toString());
     });
   });
 }

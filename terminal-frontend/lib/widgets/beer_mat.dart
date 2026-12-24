@@ -5,16 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/tally.dart';
 
-/// The club's Bierdeckel: a cardboard coaster with a printed tally motif and,
-/// when a booking has just landed, tonight's items pencilled onto it (#929,
-/// move 2).
+/// The club's Bierdeckel: a cardboard coaster with the club's name around the
+/// rim and, when a booking has just landed, tonight's items pencilled onto it
+/// (#929, move 2).
 ///
 /// German has the idiom ready — *das kommt auf den Deckel*, *einen Strich
 /// machen* — and the app already calls the tab a Deckel, so the receipt draws
-/// the object the word names instead of a green tick. The printed gates above
-/// the fold are obviously *print*: part of the coaster's artwork, in the
-/// cardboard's own faded ink. Only the pencil below them says anything, and
-/// what it says is one stroke per item on **this** receipt.
+/// the object the word names instead of a green tick. The coaster carries no
+/// artwork: its motif used to be a printed tally, and a printed stroke beside
+/// a pencilled one reads as a stroke somebody already owes (#1135). Every line
+/// on the mat is the pencil's, and what it says is one stroke per item on
+/// **this** receipt.
 ///
 /// It claims nothing about the month. That is deliberate and load-bearing: a
 /// stroke count the receipt cannot vouch for would be read as a billing error
@@ -29,12 +30,13 @@ import 'package:clubbar_terminal/utils/tally.dart';
 /// It is **one pencil**: the strokes are drawn one after another, never two
 /// at once, each taking as long as a hand takes over a line of that length,
 /// with a lift between them and a beat before the first — the schedule is
-/// [strokeStarts]. That is slower than the buying loop's motion, and allowed
+/// [BeerMatPencil]. That is slower than the buying loop's motion, and allowed
 /// to be: nothing waits on it. The pencil is the receipt's content, not a
 /// reward gating the next tap, and a tap dismisses the receipt at any point
-/// of the draw. Even the fifteen-stroke cap finishes inside the receipt's
-/// dwell. Under reduced motion ([MediaQuery.maybeDisableAnimationsOf]) the
-/// mat renders finished on its first frame and starts no ticker at all.
+/// of the draw. A long round is drawn faster, so that the mat is finished
+/// after [drawLimit] whatever is on it. Under reduced motion
+/// ([MediaQuery.maybeDisableAnimationsOf]) the mat renders finished on its
+/// first frame and starts no ticker at all.
 class BeerMat extends StatefulWidget {
   const BeerMat({
     required this.size,
@@ -47,10 +49,10 @@ class BeerMat extends StatefulWidget {
   final double size;
 
   /// How many pencil strokes to draw. Zero is the bare coaster — what the
-  /// member bar wears beside the balance, printed motif and nothing else.
+  /// member bar wears beside the balance.
   ///
   /// Callers pass [tallyStrokeCount], which sums quantities and caps at
-  /// [kTallyMaxStrokes]; the painter clamps again rather than trusting it.
+  /// [kTallyMaxStrokes]; the layout clamps again rather than trusting it.
   final int strokes;
 
   /// The club's name, printed around the rim (`instance_name`, ADR-0034).
@@ -59,8 +61,14 @@ class BeerMat extends StatefulWidget {
   /// glyph, and type that cannot be read is just texture.
   final String? rimText;
 
-  /// The beat between the mat landing and the pencil touching it.
-  static const Duration pencilLeadIn = Duration(milliseconds: 250);
+  /// The beat between the receipt landing and the pencil touching the mat.
+  static const Duration pencilPause = Duration(milliseconds: 150);
+
+  /// How long after the mat appears the first stroke starts. The mat appears
+  /// with the receipt, which is still scaling and fading in: a stroke drawn
+  /// onto that would start on a mat that is grey and not yet its size.
+  static final Duration pencilLeadIn =
+      AppAnimations.receiptScaleIn + pencilPause;
 
   /// How long an upright takes to draw…
   static const Duration strokeDraw = Duration(milliseconds: 300);
@@ -71,27 +79,9 @@ class BeerMat extends StatefulWidget {
   /// …and the lift of the hand between one stroke and the next.
   static const Duration strokeLift = Duration(milliseconds: 90);
 
-  /// How long one stroke takes: the diagonal is the longer line.
-  static Duration strokeLength(TallyStroke stroke) =>
-      stroke.isGate ? gateDraw : strokeDraw;
-
-  /// When each of [strokes] pencil strokes begins, in drawing order.
-  ///
-  /// One pencil: a stroke starts only once the one before it is down and
-  /// the hand has lifted, and the first waits [pencilLeadIn] for the mat to
-  /// land. Pure, so the schedule can be pinned without rendering a frame.
-  static List<Duration> strokeStarts(int strokes) =>
-      _startsFor(tallyStrokes(strokes, into: _pencilArea));
-
-  static List<Duration> _startsFor(List<TallyStroke> strokes) {
-    final starts = <Duration>[];
-    var at = pencilLeadIn;
-    for (final stroke in strokes) {
-      starts.add(at);
-      at += strokeLength(stroke) + strokeLift;
-    }
-    return starts;
-  }
+  /// The longest a mat may take to draw itself out, [pencilLeadIn] included.
+  /// A round that would take longer at the pace above is drawn faster.
+  static const Duration drawLimit = Duration(seconds: 5);
 
   /// How often any mat has painted, counted in debug builds only.
   ///
@@ -101,18 +91,9 @@ class BeerMat extends StatefulWidget {
   @visibleForTesting
   static int debugPaintCount = 0;
 
-  /// The ring the pencil stays inside, and where in the mat it draws — in the
-  /// 240 design space.
+  /// The ring the pencil stays inside, in the 240 design space.
   @visibleForTesting
   static const double innerRingRadius = 84;
-  @visibleForTesting
-  static const Rect pencilArea = _pencilArea;
-  @visibleForTesting
-  static const double pencilWidth = 6.5;
-
-  /// How far to either side a stroke's ends may stand off the straight.
-  @visibleForTesting
-  static const double pencilWobble = 1.2;
 
   /// The rim text as it is laid out: how far round the mat it runs, in
   /// radians, and how close its glyphs come to the middle.
@@ -128,11 +109,7 @@ class BeerMat extends StatefulWidget {
   static const double _rimTextMinSize = 140;
 
   /// How long a mat of [strokes] takes to draw itself out.
-  static Duration drawDuration(int strokes) {
-    final drawn = tallyStrokes(strokes, into: _pencilArea);
-    if (drawn.isEmpty) return Duration.zero;
-    return _startsFor(drawn).last + strokeLength(drawn.last);
-  }
+  static Duration drawDuration(int strokes) => BeerMatPencil(strokes).total;
 
   @override
   State<BeerMat> createState() => _BeerMatState();
@@ -145,8 +122,12 @@ class BeerMat extends StatefulWidget {
 class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
   AnimationController? _controller;
 
+  /// What the pencil draws and when, worked out once per stroke count rather
+  /// than once per frame.
+  late BeerMatPencil _pencil = BeerMatPencil(widget.strokes);
+
   /// The club's name, laid out once per name rather than once per frame: the
-  /// pencil repaints the mat for up to six seconds.
+  /// pencil repaints the mat for up to five seconds.
   _RimText? _rim;
 
   void _layOutRim() {
@@ -177,6 +158,7 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
     if (oldWidget.strokes != widget.strokes) {
       _controller?.dispose();
       _controller = null;
+      _pencil = BeerMatPencil(widget.strokes);
       _startIfNeeded();
     }
   }
@@ -190,7 +172,7 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
 
     _controller = AnimationController(
-      duration: BeerMat.drawDuration(widget.strokes),
+      duration: _pencil.total,
       vsync: this,
     )..forward();
   }
@@ -206,7 +188,7 @@ class _BeerMatState extends State<BeerMat> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final controller = _controller;
     _BeerMatPainter painterFor(double t) => _BeerMatPainter(
-          strokes: widget.strokes,
+          pencil: _pencil,
           progress: t,
           rim: _rim,
         );
@@ -285,7 +267,7 @@ class _RimText {
   }
 }
 
-/// Cardboard, print ink and pencil.
+/// Cardboard, print and pencil.
 ///
 /// The colours are the mockup's, and they are the one place in the terminal
 /// that does not come from [AppColors]: a beer mat is a physical object in
@@ -294,35 +276,142 @@ class _RimText {
 const Color _matCard = Color(0xffe6d7b0);
 const Color _matRim = Color(0xffc7b48a);
 const Color _matRimFaint = Color(0xffcdbd96);
-const Color _matPrintInk = Color(0xffbfae86);
 const Color _matPencil = Color(0xff1e2a44);
 const Color _matRimText = Color(0xff8a7448);
 
 /// Everything below is laid out in the mockup's own 240 × 240 space and
 /// scaled to the widget, so the design's proportions survive any size.
 const double _designSize = 240;
-const Rect _printArea = Rect.fromLTRB(58, 60, 182, 106);
+const Offset _matCentre = Offset(_designSize / 2, _designSize / 2);
 
 /// The middle of the band between the dashed guide and the inner ring, where
 /// the club's name runs.
 const double _rimRadius = 96;
 
-/// Where the pencil draws. As wide as it can be with two groups side by side
-/// still inside the inner ring, pencil thickness and wobble included.
-const Rect _pencilArea = Rect.fromLTRB(65, 118, 175, 190);
+/// What the pencil draws on a mat of a given number of strokes, and when: the
+/// lines, how thick it is, and the schedule. All of it in the 240 design space
+/// and none of it dependent on a frame, so it can be pinned without one.
+class BeerMatPencil {
+  factory BeerMatPencil(int strokes) {
+    final layout = tallyLayout(
+      strokes,
+      centre: _matCentre,
+      reach: _reach,
+      maxScale: _maxScale,
+    );
 
-/// The printed motif: a closed gate and three more uprights — a Deckel
-/// somebody else has been keeping, which is what a coaster's artwork is.
-const int _printStrokes = 8;
+    // The hand's own pace, and how much of it the limit leaves.
+    Duration paceOf(TallyStroke stroke) =>
+        stroke.isGate ? BeerMat.gateDraw : BeerMat.strokeDraw;
+    final drawn = layout.strokes;
+    final unhurried = drawn.map(paceOf).fold(Duration.zero, (a, b) => a + b) +
+        BeerMat.strokeLift * math.max(0, drawn.length - 1);
+    final available = BeerMat.drawLimit - BeerMat.pencilLeadIn;
+    Duration hurry(Duration d) => unhurried <= available
+        ? d
+        // Rounded down, so the sum cannot come out past the limit.
+        : d * available.inMicroseconds ~/ unhurried.inMicroseconds;
+
+    final lift = hurry(BeerMat.strokeLift);
+    final starts = <Duration>[];
+    final durations = <Duration>[];
+    var at = BeerMat.pencilLeadIn;
+    for (final stroke in drawn) {
+      starts.add(at);
+      durations.add(hurry(paceOf(stroke)));
+      at += durations.last + lift;
+    }
+
+    final wobble = _wobble * math.min(1.0, layout.scale);
+    return BeerMatPencil._(
+      scale: layout.scale,
+      width: _width * layout.scale.clamp(0.8, 1.1),
+      lines: [
+        for (var i = 0; i < drawn.length; i++) _crooked(drawn[i], i, wobble),
+      ],
+      starts: starts,
+      durations: durations,
+      lift: lift,
+    );
+  }
+
+  const BeerMatPencil._({
+    required this.scale,
+    required this.width,
+    required this.lines,
+    required this.starts,
+    required this.durations,
+    required this.lift,
+  });
+
+  /// How far from the centre a stroke may end: the inner ring at 84, less half
+  /// the pencil, its wobble and some air.
+  static const double _reach = 75;
+
+  /// How far a short round is enlarged.
+  static const double _maxScale = 1.25;
+
+  /// The pencil at a scale of one. It follows the scale, within limits: three
+  /// gates drawn with the pencil of a single stroke are three dark blocks.
+  static const double _width = 6.5;
+
+  /// How far to either side a stroke's ends may stand off the straight.
+  static const double _wobble = 1.2;
+
+  /// How long a stroke is, in pencil widths, the moment it appears.
+  static const double _headStart = 1.5;
+
+  final double scale;
+  final double width;
+
+  /// The strokes as drawn, in drawing order, crookedness included.
+  final List<({Offset start, Offset end})> lines;
+
+  /// When each stroke begins, how long it takes, and the hand's lift between
+  /// two of them.
+  final List<Duration> starts;
+  final List<Duration> durations;
+  final Duration lift;
+
+  /// How long the whole mat takes, the lead-in included.
+  Duration get total =>
+      lines.isEmpty ? Duration.zero : starts.last + durations.last;
+
+  /// A fixed wobble derived from the stroke's index, never a random one: a mat
+  /// that redrew itself differently every frame would shimmer.
+  static ({Offset start, Offset end}) _crooked(
+      TallyStroke stroke, int index, double wobble) {
+    final off = Offset(((index * 7) % 5 - 2) / 2 * wobble, 0);
+    return (start: stroke.start + off, end: stroke.end - off);
+  }
+
+  /// How far stroke [i] has got [elapsed] into the drawing: the end of its
+  /// line, or null while the pencil has not touched the mat for it.
+  ///
+  /// It grows at a hand's pace — it sets off, runs, and stops, so the profile
+  /// is ease-in-out rather than the flick of an ease-out. But it does not grow
+  /// from nothing: with round caps the first frames of a line shorter than the
+  /// pencil is wide are a dot, and at 470 px a dot reads as a blot. The stroke
+  /// appears [_headStart] widths long and grows from there.
+  Offset? tipAt(int i, Duration elapsed) {
+    final drawing = elapsed - starts[i];
+    if (drawing <= Duration.zero) return null;
+    final (:start, :end) = lines[i];
+    final t = Curves.easeInOutSine.transform(
+        math.min(1, drawing.inMicroseconds / durations[i].inMicroseconds));
+    final head = _headStart * width / (end - start).distance;
+    return Offset.lerp(start, end, head + (1 - head) * t);
+  }
+}
 
 class _BeerMatPainter extends CustomPainter {
   _BeerMatPainter({
-    required this.strokes,
+    required this.pencil,
     required this.progress,
     required this.rim,
   });
 
-  final int strokes;
+  final BeerMatPencil pencil;
 
   /// 0 → 1 across the whole staggered draw.
   final double progress;
@@ -338,18 +427,9 @@ class _BeerMatPainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale);
 
-    const centre = Offset(_designSize / 2, _designSize / 2);
-    _paintCardboard(canvas, centre);
-    if (rim != null) _paintRimText(canvas, centre, rim!);
-    _paintTally(
-      canvas,
-      tallyStrokes(_printStrokes, into: _printArea),
-      colour: _matPrintInk,
-      width: 5,
-      fraction: (_) => 1,
-      jitter: false,
-    );
-    if (strokes > 0) _paintPencil(canvas);
+    _paintCardboard(canvas, _matCentre);
+    if (rim != null) _paintRimText(canvas, _matCentre, rim!);
+    _paintPencil(canvas);
 
     canvas.restore();
   }
@@ -413,62 +493,26 @@ class _BeerMatPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Tonight's items, in pencil, one stroke at a time, each growing from
-  /// its start point at a hand's pace — it sets off, runs, and stops, so the
-  /// profile is ease-in-out rather than the flick of an ease-out.
+  /// Tonight's items, in pencil, one stroke at a time.
   void _paintPencil(Canvas canvas) {
-    final drawn = tallyStrokes(strokes, into: _pencilArea);
-    final starts = BeerMat._startsFor(drawn);
-    final total = starts.last + BeerMat.strokeLength(drawn.last);
-    final elapsed = total * progress;
-    _paintTally(
-      canvas,
-      drawn,
-      colour: _matPencil,
-      width: BeerMat.pencilWidth,
-      jitter: true,
-      fraction: (i) {
-        final t = (elapsed - starts[i]).inMicroseconds /
-            BeerMat.strokeLength(drawn[i]).inMicroseconds;
-        return Curves.easeInOutSine.transform(t.clamp(0.0, 1.0));
-      },
-    );
-  }
-
-  /// Draws [strokes], each shortened to its own [fraction] of the way from
-  /// start to end.
-  ///
-  /// [jitter] gives the pencil its crookedness — a fixed wobble derived from
-  /// the stroke's index, never a random one: a mat that redrew itself
-  /// differently every frame would shimmer.
-  void _paintTally(
-    Canvas canvas,
-    List<TallyStroke> strokes, {
-    required Color colour,
-    required double width,
-    required double Function(int index) fraction,
-    required bool jitter,
-  }) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = width
-      ..color = colour;
+      ..strokeWidth = pencil.width
+      ..color = _matPencil;
 
-    for (var i = 0; i < strokes.length; i++) {
-      final t = fraction(i);
-      if (t <= 0) continue;
-      final stroke = strokes[i];
-      final wobble = jitter ? Offset(((i * 7) % 5 - 2) / 2 * BeerMat.pencilWobble, 0) : Offset.zero;
-      final start = stroke.start + wobble;
-      final end = stroke.end - wobble;
-      canvas.drawLine(start, Offset.lerp(start, end, t)!, paint);
+    final elapsed = pencil.total * progress;
+    for (var i = 0; i < pencil.lines.length; i++) {
+      final tip = pencil.tipAt(i, elapsed);
+      // One pencil: nothing after this one has started either.
+      if (tip == null) break;
+      canvas.drawLine(pencil.lines[i].start, tip, paint);
     }
   }
 
   @override
   bool shouldRepaint(_BeerMatPainter old) =>
-      old.strokes != strokes ||
+      old.pencil != pencil ||
       old.progress != progress ||
       old.rim != rim;
 }

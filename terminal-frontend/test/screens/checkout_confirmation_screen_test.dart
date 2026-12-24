@@ -515,15 +515,15 @@ void main() {
           (WidgetTester tester) async {
         // Past the card's own 300 ms scale-in, which is the same either way.
         // A gate of five is pencilled one stroke at a time over two seconds
-        // and more, so with motion on the pencil is still running at 350 ms
-        // and with motion off nothing is.
+        // and more, so with motion on the mat still has frames to come at
+        // 350 ms and with motion off it has none.
         bookedLines([line('beer-pils', quantity: 5)]);
 
         await pumpReceipt(tester);
         await tester.pump(const Duration(milliseconds: 350));
         expect(find.byKey(const Key('receipt-mat')), findsOneWidget);
         expect(tester.binding.transientCallbackCount, greaterThan(0),
-            reason: 'the pencil should be mid-stroke here');
+            reason: 'the pencil still has its strokes to draw');
         await tester.pumpAndSettle();
 
         await pumpReceipt(tester, disableAnimations: true);
@@ -531,6 +531,48 @@ void main() {
         expect(find.byKey(const Key('receipt-mat')), findsOneWidget);
         expect(tester.binding.transientCallbackCount, 0,
             reason: 'reduced motion draws the mat finished, and stops');
+      });
+
+      testWidgets('the pencil waits for the receipt to have landed',
+          (WidgetTester tester) async {
+        useKioskPanel();
+        bookedLines([line('beer-pils', quantity: 3)]);
+        await pumpReceipt(tester);
+
+        double scale() => tester
+            .widget<ScaleTransition>(find
+                .ancestor(
+                    of: find.byType(BeerMat),
+                    matching: find.byType(ScaleTransition))
+                .first)
+            .scale
+            .value;
+        int strokes() {
+          final canvas = TestRecordingCanvas();
+          tester
+              .widget<CustomPaint>(find.descendant(
+                  of: find.byType(BeerMat),
+                  matching: find.byType(CustomPaint)))
+              .painter!
+              .paint(canvas, tester.getSize(find.byType(BeerMat)));
+          return canvas.invocations
+              .where((call) => call.invocation.memberName == #drawLine)
+              .length;
+        }
+
+        const frame = Duration(milliseconds: 10);
+        Duration? landed;
+        var at = Duration.zero;
+        while (strokes() == 0) {
+          expect(at, lessThan(const Duration(seconds: 1)));
+          if (scale() == 1) landed ??= at;
+          await tester.pump(frame);
+          at += frame;
+        }
+        expect(landed, isNotNull, reason: 'a stroke on a mat still growing');
+        expect((at - landed!).inMilliseconds,
+            closeTo(BeerMat.pencilPause.inMilliseconds, 20));
+        await tester.pumpAndSettle();
       });
 
       // One line, and a round long enough for the smaller mat.
@@ -574,13 +616,17 @@ void main() {
 
       testWidgets('the balance counting up does not repaint it',
           (WidgetTester tester) async {
-        // One stroke is drawn after 550 ms; the balance counts from 300 to
+        // One stroke is drawn after 750 ms; the balance counts from 300 to
         // 900. What is left of the count has only itself to paint.
         useKioskPanel();
         bookedLines([line('beer-pils')]);
         await pumpReceipt(tester);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump(BeerMat.drawDuration(1));
+        // Up to the pencil first: the count starts on a timer, and its clock
+        // with the frame after that.
+        await tester.pump(AppAnimations.receiptScaleIn);
+        await tester.pump(
+            BeerMat.drawDuration(1) - AppAnimations.receiptScaleIn);
+        await tester.pump(const Duration(milliseconds: 16));
         String balance() =>
             tester.widget<Text>(find.byKey(const Key('receipt-balance'))).data!;
 
