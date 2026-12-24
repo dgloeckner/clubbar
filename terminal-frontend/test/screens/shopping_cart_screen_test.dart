@@ -150,9 +150,10 @@ void main() {
       expect(find.text('Bier'), findsOneWidget);
     });
 
-    // Member feedback: product names were too small. The cart line follows
-    // the grid tile: the name is the headline, a step above its line total.
-    testWidgets('the item name is the line\'s largest text', (tester) async {
+    // Member feedback: product names were too small. The name used to be a step
+    // above its line total; #1128 sets name, quantity and total at one size,
+    // larger than the name was, and only the unit price under them.
+    testWidgets('nothing on the line is larger than the name', (tester) async {
       await tester.pumpWidget(buildTestWidget());
 
       final name = tester.widget<Text>(find.text('Bier')).style!;
@@ -161,8 +162,13 @@ void main() {
       final lineTotal =
           tester.widget<Text>(find.textContaining('11,00').first).style!;
 
-      expect(name.fontSize, AppFontSizes.xxl);
-      expect(name.fontSize!, greaterThan(lineTotal.fontSize!));
+      final unitPrice =
+          tester.widget<Text>(find.textContaining('pro Stück')).style!;
+
+      expect(name.fontSize, AppFontSizes.cartLine);
+      expect(lineTotal.fontSize, name.fontSize);
+      expect(tester.widget<Text>(find.text('2')).style!.fontSize, name.fontSize);
+      expect(unitPrice.fontSize, lessThan(name.fontSize!));
       expect(name.fontWeight, FontWeight.w700);
     });
 
@@ -315,8 +321,8 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
 
       // Check for plus and minus symbols
-      expect(find.text('+'), findsOneWidget);
-      expect(find.text('−'), findsOneWidget);
+      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(find.byIcon(Icons.remove), findsOneWidget);
       // Check quantity is displayed
       expect(find.text('2'), findsOneWidget);
     });
@@ -329,7 +335,7 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(buildTestWidget());
 
-      await tester.tap(find.text('−'));
+      await tester.tap(find.byIcon(Icons.remove));
       await tester.pump();
 
       verify(() => mockCartProvider.decreaseItem('prod-1')).called(1);
@@ -403,8 +409,8 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.delete_outline),
             warnIfMissed: false);
-        await tester.tap(find.text('+'), warnIfMissed: false);
-        await tester.tap(find.text('−'), warnIfMissed: false);
+        await tester.tap(find.byIcon(Icons.add), warnIfMissed: false);
+        await tester.tap(find.byIcon(Icons.remove), warnIfMissed: false);
         await tester.pump();
 
         verifyNever(() => mockCartProvider.removeItem(any()));
@@ -627,15 +633,6 @@ void main() {
         when(() => mockMembersProvider.memberDeckel).thenReturn(cents);
       }
 
-      /// The "Neuer offener Betrag" line under the cart total.
-      Text projectedBalanceText(WidgetTester tester) => tester.widget<Text>(
-            find.byWidgetPredicate(
-              (w) =>
-                  w is Text &&
-                  (w.data ?? '').startsWith('Neuer offener Betrag'),
-            ),
-          );
-
       InkWell checkoutInkWell(WidgetTester tester) => tester.widget<InkWell>(
             find.descendant(
               of: find.byKey(const Key('checkout-button')),
@@ -666,34 +663,47 @@ void main() {
         expect(checkoutInkWell(tester).onTap, isNotNull);
       });
 
-      // #926: one threshold, one meaning. The number and the banner read the
-      // same verdict, so a member is never told "you are close" by a banner
-      // while the amount beside it still looks like an ordinary evening.
-      testWidgets('the projected balance is neutral just short of the band',
+      // The projected tab used to stand under the total and turn amber on this
+      // cent too (#926). It is gone (#1128); the banner keeps the threshold.
+      testWidgets('the banner appears on the cent the warning band begins',
           (WidgetTester tester) async {
-        withDeckel(6800); // + €11.00 = €79.00 — one euro short of the band
-
+        withDeckel(6899); // + €11.00 = €79.99
         await tester.pumpWidget(buildTestWidget());
-
         expect(find.byKey(const Key('credit-limit-banner')), findsNothing);
-        expect(
-          projectedBalanceText(tester).style?.color,
-          AppColors.ink,
-        );
-      });
 
-      testWidgets('it turns amber on the same cent the banner appears',
-          (WidgetTester tester) async {
-        withDeckel(6900); // + €11.00 = €80.00 — exactly on the band
-
+        await tester.pumpWidget(const SizedBox.shrink());
+        withDeckel(6900); // + €11.00 = €80.00
         await tester.pumpWidget(buildTestWidget());
-
         expect(find.byKey(const Key('credit-limit-banner')), findsOneWidget);
-        expect(
-          projectedBalanceText(tester).style?.color,
-          AppColors.warning,
-        );
       });
+
+      // #1123, decision 3: "Gesamt" and the total, nothing about what the tab
+      // will be. It stands on the receipt, once it is true.
+      for (final (who, deckel) in [
+        ('in debt', 1000),
+        ('in credit', -3000),
+        ('at zero', 0),
+      ]) {
+        testWidgets('a member $who is shown the total, not a projected tab',
+            (WidgetTester tester) async {
+          withDeckel(deckel);
+          await tester.pumpWidget(buildTestWidget());
+
+          expect(find.text('Gesamt'), findsOneWidget);
+          final projected = formatPrice((deckel + 1100).abs(), 'de');
+          final amounts = [
+            for (final text in tester.widgetList<Text>(find.byType(Text)))
+              if ((text.data ?? '').contains('€')) text.data!,
+          ];
+          expect(amounts, hasLength(3), reason: 'unit, line total and total');
+          if (deckel != 0) {
+            expect(amounts.any((a) => a.contains(projected)), isFalse);
+          }
+          expect(find.textContaining('Neue'), findsNothing);
+          expect(find.textContaining('Guthaben'), findsNothing);
+          expect(find.textContaining('Offener Betrag'), findsNothing);
+        });
+      }
 
       testWidgets('blocks checkout once the cart would exceed the limit',
           (WidgetTester tester) async {
@@ -887,7 +897,7 @@ void main() {
         await tester.pumpWidget(buildTestWidget());
         expect(digitScale(tester, '2'), closeTo(1.0, 0.001));
 
-        await tester.tap(find.text('+'));
+        await tester.tap(find.byIcon(Icons.add));
         verify(() => mockCartProvider.updateQuantity('prod-1', 3)).called(1);
 
         when(() => mockCartProvider.items).thenReturn([

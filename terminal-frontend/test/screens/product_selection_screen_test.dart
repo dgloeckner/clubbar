@@ -1864,7 +1864,8 @@ void main() {
       }
 
       // The bar shows the total and nothing else: the projected tab was
-      // ellipsised on the kiosk, and the cart screen still shows it in full.
+      // ellipsised on the kiosk, and since #1128 no screen before the receipt
+      // shows it.
       testWidgets('shows the total, not the projected tab',
           (WidgetTester tester) async {
         withCart(2);
@@ -1880,7 +1881,7 @@ void main() {
         );
         expect(
           find.descendant(
-              of: bar, matching: find.text(formatNewBalance(1700, l10n, 'de'))),
+              of: bar, matching: find.textContaining(formatPrice(1700, 'de'))),
           findsNothing,
         );
       });

@@ -10,9 +10,9 @@ import 'package:clubbar_terminal/providers/members_provider.dart';
 import 'package:clubbar_terminal/providers/sync_provider.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/formatters.dart';
-import 'package:clubbar_terminal/utils/icon_registry.dart';
 import 'package:clubbar_terminal/widgets/cart_flight.dart';
 import 'package:clubbar_terminal/widgets/checkout_button.dart';
+import 'package:clubbar_terminal/widgets/coaster_disc.dart';
 import 'package:clubbar_terminal/widgets/credit_limit_banner.dart';
 import 'package:clubbar_terminal/widgets/error_banner.dart';
 import 'package:clubbar_terminal/widgets/loading_overlay.dart';
@@ -72,8 +72,14 @@ class ShoppingCartScreen extends StatelessWidget {
           );
         }
 
-        // Balance preview after this cart (Deckel + cart total).
-        final newBalanceCents = limitCheck.projectedBalanceCents;
+        // Name, quantity and line total: one size, one weight.
+        final numbers = TextStyle(
+          color: AppColors.ink,
+          fontSize: AppFontSizes.cartLine,
+          fontFamily: AppFonts.condensed,
+          fontFeatures: AppFonts.tabularFigures,
+          fontWeight: FontWeight.w700,
+        );
 
         // While checkout runs the cart must not be edited or re-submitted
         final isCheckoutInFlight = cartProvider.isLoading;
@@ -138,183 +144,93 @@ class ShoppingCartScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            // Icon
-                            getProductIcon(
-                              item.iconName,
-                              size: 48,
-                            ),
-                            const SizedBox(width: AppSpacing.md),
+                            CoasterDisc(iconName: item.iconName, size: 64),
+                            const SizedBox(width: AppSpacing.lg),
 
                             // Name and price per unit
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // The line's headline, a step above its
-                                  // line total — the same reading order the
-                                  // grid tile has since product names went up
-                                  // there (member feedback: too small). The
-                                  // row is not height-critical the way the
-                                  // grid is; this list scrolls.
                                   Text(
                                     // Name, then size — the same string the
                                     // receipt and the statements print
                                     // (ADR-0056).
                                     item.label(item.language),
-                                    style: TextStyle(
-                                      color: AppColors.ink,
-                                      fontSize: AppFontSizes.xxl,
-                                      fontFamily: AppFonts.condensed,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: numbers.copyWith(height: 1.15),
                                   ),
-                                  const SizedBox(height: 2),
                                   Text(
                                     l10n.cartEachPrice(unitPriceFormatted),
                                     style: TextStyle(
                                       color: AppColors.inkSecondary,
-                                      fontSize: AppFontSizes.base,
+                                      fontSize: AppFontSizes.cartUnitPrice,
                                       fontWeight: FontWeight.w500,
+                                      height: 1.2,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(width: AppSpacing.md),
 
-                            // Quantity controls
-                            Row(
-                              children: [
-                                // Minus button — matches the product tile's '−'
-                                // (decreaseItem removes the line at quantity 1
-                                // instead of no-op'ing; issue #36). The trash
-                                // button remains the explicit remove-all.
-                                GestureDetector(
-                                  onTap: () =>
-                                      cartProvider.decreaseItem(item.productId),
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.well,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    // White, not #ef4444: red-on-dark-red was
-                                    // 2.7:1 and read as a flat coloured square
-                                    // under bar lighting (#41). The fill still
-                                    // carries the "remove" meaning.
-                                    child: Center(
-                                      child: Text(
-                                        '−',
-                                        style: TextStyle(
-                                          color: AppColors.ink,
-                                          fontSize: 28,
-                                          fontFamily: AppFonts.condensed,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Quantity
-                                // The digit bounces when it changes (#921).
-                                // The line total beside it deliberately does
-                                // not: two moving numbers on one row fight,
-                                // and the quantity is the one the member just
-                                // changed.
-                                SizedBox(
-                                  width: 48,
-                                  child: PopOnChange(
-                                    value: item.quantity,
-                                    child: Text(
-                                      '${item.quantity}',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: AppColors.ink,
-                                        fontFamily: AppFonts.condensed,
-                                        fontFeatures: AppFonts.tabularFigures,
-                                        fontSize: AppFontSizes.xl,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                // Plus button
-                                GestureDetector(
-                                  onTap: () {
-                                    cartProvider.updateQuantity(
-                                      item.productId,
-                                      item.quantity + 1,
-                                    );
-                                  },
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.well,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    // White for the same reason as '−' (#41):
-                                    // #22c55e on #166534 was 3.1:1.
-                                    child: Center(
-                                      child: Text(
-                                        '+',
-                                        style: TextStyle(
-                                          color: AppColors.ink,
-                                          fontSize: 28,
-                                          fontFamily: AppFonts.condensed,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            // Minus — matches the product tile's '−'
+                            // (decreaseItem removes the line at quantity 1
+                            // instead of no-op'ing; issue #36). The bin
+                            // remains the explicit remove-all.
+                            _LineButton(
+                              key: ValueKey('cart-minus-${item.productId}'),
+                              icon: Icons.remove,
+                              onTap: () =>
+                                  cartProvider.decreaseItem(item.productId),
                             ),
 
-                            const SizedBox(width: AppSpacing.lg),
-
-                            // Line total
+                            // The digit bounces when it changes (#921). The
+                            // line total beside it deliberately does not: two
+                            // moving numbers on one row fight, and the
+                            // quantity is the one the member just changed.
                             SizedBox(
-                              width: 90,
+                              width: 68,
+                              child: PopOnChange(
+                                value: item.quantity,
+                                child: Text(
+                                  '${item.quantity}',
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  style: numbers,
+                                ),
+                              ),
+                            ),
+
+                            _LineButton(
+                              key: ValueKey('cart-plus-${item.productId}'),
+                              icon: Icons.add,
+                              onTap: () => cartProvider.updateQuantity(
+                                item.productId,
+                                item.quantity + 1,
+                              ),
+                            ),
+
+                            // At least this wide, so the totals of a cart line
+                            // up; a four-digit one takes the room it needs.
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 160),
                               child: Text(
                                 lineTotalFormatted,
                                 textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  color: AppColors.ink,
-                                  fontFamily: AppFonts.condensed,
-                                  fontFeatures: AppFonts.tabularFigures,
-                                  fontSize: AppFontSizes.xl,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                maxLines: 1,
+                                style: numbers,
                               ),
                             ),
+                            const SizedBox(width: AppSpacing.xl),
 
-                            const SizedBox(width: AppSpacing.md),
-
-                            // Delete button
-                            GestureDetector(
-                              onTap: () => cartProvider.removeItem(item.productId),
-                              child: Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: AppColors.danger,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.delete_outline,
-                                    color: AppColors.danger,
-                                    size: 28,
-                                  ),
-                                ),
-                              ),
+                            // The one danger-coloured control of the line, with
+                            // the line total between it and the stepper.
+                            _LineButton(
+                              key: ValueKey('cart-delete-${item.productId}'),
+                              icon: Icons.delete_outline,
+                              color: AppColors.danger,
+                              onTap: () =>
+                                  cartProvider.removeItem(item.productId),
                             ),
                           ],
                         ),
@@ -328,66 +244,46 @@ class ShoppingCartScreen extends StatelessWidget {
             // Total section (sticky bottom)
             Container(
               decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(AppBorderRadius.lg),
-                  topRight: Radius.circular(AppBorderRadius.lg),
-                ),
-                border: Border.all(
-                  color: AppColors.border,
-                  width: 1,
-                ),
+                color: AppColors.bar,
+                border: Border(top: BorderSide(color: AppColors.border)),
               ),
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenMargin,
+                AppSpacing.md,
+                AppSpacing.screenMargin,
+                AppSpacing.screenMargin,
+              ),
               child: Column(
                 children: [
-                  // Summe row
+                  // The total and nothing beside it (#1123, decision 3): what
+                  // the tab will be stands on the receipt, once it is true.
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.cartTotal,
-                              style: TextStyle(
-                                color: AppColors.inkSecondary,
-                                fontSize: AppFontSizes.xxl,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              formatNewBalance(newBalanceCents, l10n, locale),
-                              style: TextStyle(
-                                color: balanceColor(
-                                  newBalanceCents,
-                                  // The same verdict the banner and the Buy
-                                  // button read, so the number cannot call a
-                                  // tab ordinary while they call it close.
-                                  warnAtCents: limitCheck.warnAtCentsOrNull,
-                                ),
-                                fontSize: AppFontSizes.xl,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                        child: Text(
+                          l10n.cartTotal,
+                          style: TextStyle(
+                            color: AppColors.inkSecondary,
+                            fontSize: AppFontSizes.xxxl,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                       Text(
                         formatPrice(totalCents, locale),
+                        key: const Key('cart-total'),
                         style: TextStyle(
                           color: AppColors.ink,
-                          fontSize: 48,
+                          fontSize: AppFontSizes.cartTotal,
                           fontFamily: AppFonts.condensed,
+                          fontFeatures: AppFonts.tabularFigures,
                           fontWeight: FontWeight.w700,
+                          height: 1.15,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.sm),
 
                   // Checkout button — disabled while a checkout is in flight so
                   // a double-tap cannot create duplicate transactions.
@@ -406,4 +302,40 @@ class ShoppingCartScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// A 64 px button of a cart line.
+///
+/// Neutral, on the line's own surface: minus was dark red and plus dark green,
+/// which made the row's two ordinary controls its loudest and put a second red
+/// beside the bin (#1128).
+class _LineButton extends StatelessWidget {
+  const _LineButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  /// The glyph's colour; ink when not given.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 64,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppBorderRadius.lg),
+            border: Border.all(color: AppColors.borderStrong),
+          ),
+          child: Icon(icon, color: color ?? AppColors.ink, size: 32),
+        ),
+      );
 }

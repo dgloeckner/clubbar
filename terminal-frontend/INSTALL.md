@@ -936,7 +936,7 @@ for the app to connect). Omitted keys fall back to the defaults shown below.
 | `fontSizes.sm` | number | `14` | Font size for the `sm` scale step. |
 | `fontSizes.base` | number | `16` | Base body font size. Used for balance display, labels, and secondary text. |
 | `fontSizes.lg` | number | `18` | Large font size — button labels, banners, the member name in the cart, the total in the summary bar. |
-| `fontSizes.xl` | number | `20` | Extra-large — quantity badges, line totals, "Neuer Kontostand" in cart. |
+| `fontSizes.xl` | number | `20` | Extra-large — quantity badges, line totals, the note on a receipt whose details could not be loaded. |
 | `fontSizes.xxl` | number | `22` | The price on a product tile, the "Gesamt" label in the cart footer, the checkout confirmation's amounts. |
 | `fontSizes.xxxl` | number | `26` | The member name in the member bar and the base of the checkout confirmation title. |
 | `fontSizes.productNameMin` | number | the larger of `40` and `xxxl` | The **smallest** a product name on the grid is set at. Each category is set at one size, the largest between this and `productNameMax` at which every name of the category fits its tile on one line, in at most three columns: a full category sits at this floor and scrolls; a sparse one grows. Price and volume follow it (0.825 × and 0.675 ×). Leave it out to get the default; a value set here wins, larger or smaller. Before the redesign the default was `xxxl` alone, so a terminal that does not set this key shows larger names after the update. |

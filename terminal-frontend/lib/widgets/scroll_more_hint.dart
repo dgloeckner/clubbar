@@ -63,7 +63,9 @@ class _ScrollMoreHintState extends State<ScrollMoreHint> {
                 child: AnimatedOpacity(
                   key: const Key('scroll-more-hint'),
                   opacity: _moreBelow ? 1.0 : 0.0,
-                  duration: AppAnimations.normal,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : AppAnimations.normal,
                   child: Container(
                     height: ScrollMoreHint.fadeHeight,
                     alignment: Alignment.bottomCenter,

@@ -293,7 +293,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Quantity and delete controls are frozen during checkout
-      await tester.tap(find.text('+'), warnIfMissed: false);
+      await tester.tap(find.byIcon(Icons.add), warnIfMissed: false);
       await tester.tap(find.byIcon(Icons.delete_outline), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 100));
 

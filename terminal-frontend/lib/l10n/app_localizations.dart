@@ -233,18 +233,6 @@ abstract class AppLocalizations {
   /// **'Gesamt'**
   String get cartTotal;
 
-  /// Projected open tab after checkout
-  ///
-  /// In de, this message translates to:
-  /// **'Neuer offener Betrag: {amount}'**
-  String newBalanceOpenTab(String amount);
-
-  /// Projected credit after checkout
-  ///
-  /// In de, this message translates to:
-  /// **'Neues Guthaben: {amount}'**
-  String newBalanceCredit(String amount);
-
   /// Unit price label
   ///
   /// In de, this message translates to:

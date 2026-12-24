@@ -26,8 +26,6 @@
 
   "cartEmpty": "Your cart is empty",
   "cartTotal": "Total",
-  "newBalanceOpenTab": "New open tab: {amount}",
-  "newBalanceCredit": "New credit: {amount}",
   "cartEachPrice": "{price} each",
   "checkout": "Checkout",
   "checkoutProcessing": "Processing…",

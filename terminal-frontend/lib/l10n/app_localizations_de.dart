@@ -86,16 +86,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cartTotal => 'Gesamt';
 
   @override
-  String newBalanceOpenTab(String amount) {
-    return 'Neuer offener Betrag: $amount';
-  }
-
-  @override
-  String newBalanceCredit(String amount) {
-    return 'Neues Guthaben: $amount';
-  }
-
-  @override
   String cartEachPrice(String price) {
     return '$price pro Stück';
   }

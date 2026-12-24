@@ -370,6 +370,17 @@ class AppFontSizes {
   static double get productNameCeiling =>
       productNameMax ?? productNameFloor * 1.5;
 
+  /// The cart line's name, quantity and total (#1128). Larger than any step of
+  /// the production scale, so they do not come from one; a club whose scale is
+  /// larger still keeps its own.
+  static double get cartLine => math.max(34.0, xxxl);
+
+  /// The cart line's price per unit.
+  static double get cartUnitPrice => math.max(24.0, base);
+
+  /// The cart's total, the largest figure on its screen.
+  static double get cartTotal => math.max(60.0, display);
+
   /// Apply font size overrides from config (e.g. from config.json `fontSizes` key).
   /// Only non-null values are applied; omitted keys keep their defaults.
   static void applyConfig(Map<String, dynamic>? fontSizes) {

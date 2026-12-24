@@ -120,26 +120,6 @@
   "@cartTotal": {
     "description": "Label for cart total"
   },
-  "newBalanceOpenTab": "Neuer offener Betrag: {amount}",
-  "@newBalanceOpenTab": {
-    "description": "Projected open tab after checkout",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "12,50 €"
-      }
-    }
-  },
-  "newBalanceCredit": "Neues Guthaben: {amount}",
-  "@newBalanceCredit": {
-    "description": "Projected credit after checkout",
-    "placeholders": {
-      "amount": {
-        "type": "String",
-        "example": "12,50 €"
-      }
-    }
-  },
   "cartEachPrice": "{price} pro Stück",
   "@cartEachPrice": {
     "description": "Unit price label",

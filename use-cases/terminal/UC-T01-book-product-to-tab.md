@@ -106,7 +106,6 @@ are about to spend without leaving the grid.
 |---------|-------------|
 | Total label | "Total" |
 | Running total | Sum of all line items, updated on every tap |
-| New balance | Current tab + running total (preview) |
 | View cart | Secondary button; opens the cart view for review and removal |
 | Buy button | Primary button; confirms the purchase from here (same three states as the cart view's — normal, processing, blocked by limit) |
 

@@ -273,9 +273,13 @@ void _paletteFloors(String name, AppPalette p) {
     });
 
     test('the cart quantity glyphs read as glyphs, not coloured squares', () {
-      // Were 2.7:1 and 3.1:1 — a red minus on red, a green plus on green. They
-      // are text nodes, so they are held to the text floor.
-      _expectText(p.ink, p.well, why: '$name − and + on their button');
+      // Were 2.7:1 and 3.1:1 — a red minus on red, a green plus on green.
+      // Neutral since #1128: ink on the line's own surface, held to the text
+      // floor, inside an edge that can be found. The bin is the only control
+      // of the line in the danger colour.
+      _expectText(p.ink, p.surface, why: '$name − and + on their button');
+      _expectGlyph(p.borderStrong, p.surface, why: '$name edge of the button');
+      _expectGlyph(p.danger, p.surface, why: '$name bin on its button');
     });
 
     test('text on the action colour does not borrow a colour that fails', () {

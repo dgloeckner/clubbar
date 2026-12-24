@@ -144,19 +144,4 @@ void main() {
       expect(formatBalance(-500, AppLocalizationsEn(), 'en'), isNot(contains('-')));
     });
   });
-
-  group('formatNewBalance', () {
-    test('labels the projected balance by its sign', () {
-      final l10n = AppLocalizationsEn();
-
-      expect(formatNewBalance(1480, l10n, 'en'), 'New open tab: €14.80');
-      expect(formatNewBalance(-500, l10n, 'en'), 'New credit: €5.00');
-    });
-
-    // Unlike formatBalance (#296), a projected zero is still meaningful
-    // information right after a storno/credit checkout — left unchanged.
-    test('a projected zero balance still reads as a new open tab', () {
-      expect(formatNewBalance(0, AppLocalizationsEn(), 'en'), 'New open tab: €0.00');
-    });
-  });
 }
