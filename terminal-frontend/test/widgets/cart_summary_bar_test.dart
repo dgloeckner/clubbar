@@ -13,6 +13,8 @@ import '../test_helpers.dart';
 /// matters here as much as anywhere: with nothing landing and nothing
 /// changing, it must run no animation at all.
 void main() {
+  setUp(useKioskPanel);
+
   Widget bar({
     required int totalCents,
     Listenable? landingSignal,
@@ -25,7 +27,7 @@ void main() {
             child: CartSummaryBar(
               totalCents: totalCents,
               locale: 'de',
-              isCartEmpty: totalCents == 0,
+              itemCount: totalCents == 0 ? 0 : 1,
               isCheckoutInFlight: false,
               isBlockedByLimit: false,
               landingSignal: landingSignal,

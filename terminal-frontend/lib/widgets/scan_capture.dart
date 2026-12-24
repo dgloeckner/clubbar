@@ -11,6 +11,7 @@ import 'package:clubbar_terminal/models/terminal_error.dart';
 import 'package:clubbar_terminal/providers/rfid_provider.dart';
 import 'package:clubbar_terminal/services/scan_log.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/widgets/clubbar_header.dart';
 import 'package:clubbar_terminal/widgets/login_success_overlay.dart';
 
 /// App-shell wrapper that captures RFID scans on **every** route and shows what
@@ -355,7 +356,7 @@ class _ScanFeedbackBannerState extends State<_ScanFeedbackBanner> {
   Widget _buildBanner(BuildContext context) {
     // Just below the persistent header, clear of the screen's own controls.
     return Positioned(
-      top: kToolbarHeight + AppSpacing.md,
+      top: kTopBarHeight + AppSpacing.sm,
       left: AppSpacing.lg,
       right: AppSpacing.lg,
       child: IgnorePointer(

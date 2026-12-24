@@ -9,6 +9,7 @@ class SecondaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.count,
     this.height = 56.0,
     super.key,
   });
@@ -16,7 +17,14 @@ class SecondaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Shown in a badge after the label.
+  final int? count;
   final double height;
+
+  /// Wide enough for two digits, so the button keeps its width until a cart
+  /// holds a hundred items.
+  static const double _badgeSize = 38;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +64,30 @@ class SecondaryButton extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (count != null) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  Container(
+                    height: _badgeSize,
+                    constraints: const BoxConstraints(minWidth: _badgeSize),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.activeChip,
+                      borderRadius: BorderRadius.circular(_badgeSize / 2),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        color: AppColors.onActiveChip,
+                        fontFamily: AppFonts.condensed,
+                        fontFeatures: AppFonts.tabularFigures,
+                        fontSize: AppFontSizes.lg,
+                        fontWeight: FontWeight.w700,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

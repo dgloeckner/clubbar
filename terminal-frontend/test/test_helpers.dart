@@ -139,6 +139,20 @@ Rect paintedScrollbarThumb(WidgetTester tester, {required Finder within}) {
   return thumbs.single.outerRect.shift(box.localToGlobal(Offset.zero));
 }
 
+/// Lay out on the terminal's 1280 × 800 panel instead of the 800 × 600 window
+/// `flutter test` opens, for the rest of the test. Call from `setUp`.
+///
+/// The bars are drawn for that panel, and the test renderer's placeholder font
+/// is about twice as wide as the one they are drawn in — together, a bar that
+/// fits the terminal with room to spare overflows a window nobody runs.
+void useKioskPanel() {
+  final view =
+      TestWidgetsFlutterBinding.instance.platformDispatcher.implicitView!;
+  view.physicalSize = const Size(1280, 800);
+  view.devicePixelRatio = 1.0;
+  addTearDown(view.reset);
+}
+
 /// Load the bundled Barlow families, plus Roboto and the Material icon font
 /// from the Flutter SDK's cache, so a test measures text the way the terminal
 /// renders it.

@@ -39,6 +39,8 @@ class MockNetworkService extends Mock implements NetworkService {}
 class MockDatabase extends Mock implements ClubBarDatabase {}
 
 void main() {
+  setUp(useKioskPanel);
+
   late MockMembersProvider membersProvider;
   late MockProductsProvider productsProvider;
   late MockCartProvider cartProvider;

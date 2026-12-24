@@ -22,7 +22,7 @@ class CartSummaryBar extends StatelessWidget {
   const CartSummaryBar({
     required this.totalCents,
     required this.locale,
-    this.isCartEmpty = false,
+    required this.itemCount,
     required this.isCheckoutInFlight,
     required this.isBlockedByLimit,
     required this.onCheckout,
@@ -38,10 +38,13 @@ class CartSummaryBar extends StatelessWidget {
 
   final String locale;
 
+  /// How many items are in it, counted on the cart button.
+  final int itemCount;
+
   /// The bar is shown on an empty cart too, so the grid's height never depends
   /// on the cart. With nothing in it there is nothing to review or pay for, so
   /// both buttons are inert.
-  final bool isCartEmpty;
+  bool get isCartEmpty => itemCount == 0;
 
   /// While true the cart must not be edited or re-submitted; both buttons are
   /// inert and the checkout button says why.
@@ -66,42 +69,25 @@ class CartSummaryBar extends StatelessWidget {
   /// every caller that has not wired a flight — means no ticker at all.
   final Listenable? landingSignal;
 
-  static const double _buttonHeight = 67.0;
-  static const double _borderWidth = 1.0;
+  static const double _buttonHeight = kBottomBarButtonHeight;
 
-  /// Tightened from `AppSpacing.md` (#369) — the bar is the last of five fixed
-  /// bands stacked above the product grid, and on a 1280x800 kiosk the grid was
-  /// 19 px short of showing two whole rows of tiles. The buttons still set the
-  /// bar's height, so this costs the controls nothing.
-  static const double _verticalPadding = AppSpacing.sm;
+  /// The bar's height, pinned: it is a fixed band under the product grid, and
+  /// whatever it takes the grid does not have.
+  static const double height = 96;
 
-  /// The bar's fixed content height, computed from the same tokens the bar
-  /// itself renders with (button height, vertical padding, border) rather
-  /// than measured and pinned separately — so a caller that needs to reserve
-  /// space for the bar cannot drift out of sync with it.
-  static const double height =
-      _buttonHeight + 2 * _verticalPadding + 2 * _borderWidth;
+  static const double _totalFontSize = 52;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     return Container(
+      height: height,
       decoration: BoxDecoration(
         color: AppColors.bar,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(AppBorderRadius.lg),
-          topRight: Radius.circular(AppBorderRadius.lg),
-        ),
-        border: Border.all(
-          color: AppColors.border,
-          width: _borderWidth,
-        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: _verticalPadding,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
       child: Row(
         children: [
           // Running total: label and amount, nothing else. The projected tab
@@ -118,7 +104,7 @@ class CartSummaryBar extends StatelessWidget {
                     l10n.cartTotal,
                     style: TextStyle(
                       color: AppColors.inkSecondary,
-                      fontSize: AppFontSizes.lg,
+                      fontSize: AppFontSizes.xxl,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -140,7 +126,10 @@ class CartSummaryBar extends StatelessWidget {
                       textKey: const Key('cart-summary-total'),
                       style: TextStyle(
                         color: AppColors.ink,
-                        fontSize: 40,
+                        fontSize: _totalFontSize,
+                        // The bar pins its height; the figure does not need
+                        // the leading a line of running text does.
+                        height: 1.0,
                         fontFamily: AppFonts.condensed,
                         fontWeight: FontWeight.w700,
                       ),
@@ -155,6 +144,7 @@ class CartSummaryBar extends StatelessWidget {
           // Secondary: review and edit. Deliberately quieter than checkout —
           // most purchases never need it.
           _ViewCartButton(
+            itemCount: itemCount,
             onPressed: isCheckoutInFlight || isCartEmpty ? null : onViewCart,
           ),
           const SizedBox(width: AppSpacing.md),
@@ -182,7 +172,9 @@ class CartSummaryBar extends StatelessWidget {
 /// Outlined counterpart to [CheckoutButton] — same height, no fill, so the
 /// green button keeps the eye.
 class _ViewCartButton extends StatelessWidget {
-  const _ViewCartButton({required this.onPressed});
+  const _ViewCartButton({required this.itemCount, required this.onPressed});
+
+  final int itemCount;
 
   final VoidCallback? onPressed;
 
@@ -196,6 +188,9 @@ class _ViewCartButton extends StatelessWidget {
       // order, itemised — so the icon says that instead.
       icon: Icons.list_alt,
       label: l10n.viewCart,
+      // Zero included: a badge that appeared with the first item would push
+      // the pay button aside at exactly that tap.
+      count: itemCount,
       height: CartSummaryBar._buttonHeight,
       onPressed: onPressed,
     );

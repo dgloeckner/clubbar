@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:clubbar_terminal/app/terminal_theme.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/widgets/clubbar_header.dart';
 import 'package:clubbar_terminal/widgets/styled_components/product_card.dart';
 
 import 'test_helpers.dart';
@@ -129,11 +130,9 @@ void main() {
     double width(String time, {required bool tabular}) => (TextPainter(
           text: TextSpan(
             text: time,
-            style: TextStyle(
-              fontFamily: AppFonts.condensed,
-              fontSize: 27,
-              fontWeight: FontWeight.w600,
-              fontFeatures: tabular ? AppFonts.tabularFigures : null,
+            // The clock's own style, so this cannot pass on a copy of it.
+            style: TerminalStatus.clockStyle.copyWith(
+              fontFeatures: tabular ? null : const [],
             ),
           ),
           textDirection: TextDirection.ltr,

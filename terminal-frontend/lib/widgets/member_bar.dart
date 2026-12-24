@@ -7,8 +7,16 @@ import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/utils/formatters.dart';
 import 'package:clubbar_terminal/widgets/beer_mat.dart';
+import 'package:clubbar_terminal/widgets/clubbar_header.dart';
 import 'package:clubbar_terminal/widgets/member_details_modal.dart';
 
+/// The top bar while a member is signed in (#1126): who they are and what they
+/// owe, the way to their bookings, the way out — and the terminal's own status
+/// and clock, which sat in a second bar above this one.
+///
+/// The two used to take about 146 of the panel's 800 px before the first
+/// product. In one they take 80, which is the height a third row of tiles
+/// needed.
 class MemberBar extends StatelessWidget {
   final MembersCacheData member;
   final int? deckelCents;
@@ -16,18 +24,16 @@ class MemberBar extends StatelessWidget {
   final VoidCallback? onLogoutPressed;
   final bool showBackButton;
 
-  /// Edge of the back button. This is the tallest control in the row, so it
-  /// alone sets the bar's height — 58 before #369, where the band above the
-  /// product grid had to give six pixels back.
-  static const double _actionButtonSize = 52.0;
+  /// The status cluster at the right-hand edge, the same one the brand bar
+  /// shows.
+  final TerminalStatus? status;
 
-  static const double _borderWidth = 1.0;
+  /// Edge of the buttons and of the avatar.
+  static const double _actionButtonSize = kTopBarTouchTarget;
 
-  /// The bar's rendered height: the buttons, the bar's own padding and its
-  /// border. Pinned so a caller — and the test that holds #369's band — can
-  /// tell when the name column has quietly become the tallest thing in it.
-  static const double height =
-      _actionButtonSize + 2 * AppSpacing.sm + 2 * _borderWidth;
+  /// Pinned, so the name column cannot quietly become the tallest thing in the
+  /// bar and take the difference from the product grid.
+  static const double height = kTopBarHeight;
 
   /// Size of the member's name.
   ///
@@ -44,11 +50,7 @@ class MemberBar extends StatelessWidget {
   static double get nameFontSize => AppFontSizes.xxxl;
 
   /// Line heights for the name and balance, pinned rather than left to the
-  /// font. At the default scale the two lines are 26 and 18 px; at Roboto's
-  /// natural ~1.34 they would be 59 px together and grow the bar past its
-  /// buttons — the band #369 measured to buy the grid its second row. At
-  /// these factors they are 30 + 22 = 52, exactly the button edge, so the
-  /// name gets its step up and the grid keeps its row.
+  /// font, so that both fit the bar at any scale a club configures.
   static const double _nameLineHeight = 1.15;
   static const double _balanceLineHeight = 1.2;
 
@@ -57,9 +59,8 @@ class MemberBar extends StatelessWidget {
   /// bar to the object on the receipt, so "Dein Deckel jetzt" over there
   /// reads as a thing the member has rather than a caption.
   ///
-  /// 20 px, under the balance line's own 22 (`lg` × [_balanceLineHeight]), so
-  /// the name/balance column stays pinned to the button edge and the band
-  /// #369 measured above the product grid keeps its height.
+  /// 20 px, under the balance line's own height, so the line stays as tall as
+  /// its text.
   static const double _matGlyphSize = 20.0;
 
   const MemberBar({
@@ -68,6 +69,7 @@ class MemberBar extends StatelessWidget {
     this.onBackPressed,
     this.onLogoutPressed,
     this.showBackButton = false,
+    this.status,
     super.key,
   });
 
@@ -101,22 +103,9 @@ class MemberBar extends StatelessWidget {
             .toUpperCase();
 
     return Container(
-      // Vertical padding is `sm`, not 12 (#369). The bar is a fixed-height
-      // band above the product grid and both screens already wrap it in
-      // vertical padding of their own, so this was 12 on top of 12 — 24 px of
-      // gap the grid paid for.
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(
-          color: AppColors.border,
-          width: _borderWidth,
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      height: height,
+      color: AppColors.ground,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -137,23 +126,14 @@ class MemberBar extends StatelessWidget {
               child: InkWell(
                 onTap: () => showMemberDetailsModal(context),
                 borderRadius: BorderRadius.circular(12),
-                // No vertical padding around this cluster (#369): the
-                // name/balance column is pinned to the button edge — 52 px,
-                // over the 44 px touch minimum on its own — so any padding
-                // here would make the cluster the tallest thing in the row.
                 child: Semantics(
                   button: true,
                   label: l10n.viewDetails,
                   child: Row(
                     children: [
-                      // Avatar with initials — gradient keyed off the member
-                      // id so the same member always gets the same colours
-                      // across every surface that shows their avatar (#302).
-                      //
-                      // The same edge as the buttons beside it: the avatar is
-                      // the colour the eye lands on first, and at 43 px it sat
-                      // visibly smaller than the two controls it was
-                      // competing with.
+                      // Avatar with initials, in ink. The same edge as the
+                      // buttons across the bar, so it does not read as an
+                      // afterthought beside them.
                       Container(
                         width: _actionButtonSize,
                         height: _actionButtonSize,
@@ -241,6 +221,7 @@ class MemberBar extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: AppSpacing.lg),
           // Action buttons on right
           Row(
             children: [
@@ -250,10 +231,10 @@ class MemberBar extends StatelessWidget {
               // cluster it acts on and the session's exit stays pinned at the
               // far edge, away from a mis-tap.
               _buildPurchasesButton(context, l10n),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.md),
               if (showBackButton) ...[
                 _buildBackButton(l10n, blocked: navigationBlocked),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.md),
               ],
               // Logout button — disabled while a checkout/dispense runs.
               //
@@ -267,11 +248,6 @@ class MemberBar extends StatelessWidget {
               // white glyph at 5.3:1 and wins the eye every time. The
               // `logout` string existed in both locales and was wired to
               // nothing.
-              //
-              // Height stays at _actionButtonSize: on screens without a back
-              // button this is the only control in the row, and it alone must
-              // keep setting the bar's height (#369 measured that band). Only
-              // the width grows.
               Material(
                 key: const Key('member-bar-logout'),
                 color: Colors.transparent,
@@ -288,7 +264,7 @@ class MemberBar extends StatelessWidget {
                       button: true,
                       child: Container(
                         height: _actionButtonSize,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(
@@ -323,6 +299,10 @@ class MemberBar extends StatelessWidget {
                   ),
                 ),
               ),
+              if (status != null) ...[
+                const SizedBox(width: AppSpacing.md),
+                status!,
+              ],
             ],
           ),
         ],
@@ -375,7 +355,7 @@ class MemberBar extends StatelessWidget {
           button: true,
           child: Container(
             height: _actionButtonSize,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppBorderRadius.md),
@@ -440,10 +420,7 @@ class MemberBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
-                child: Opacity(
-                  opacity: 0.6,
-                  child: Icon(Icons.arrow_back, color: AppColors.ink, size: 31),
-                ),
+                child: Icon(Icons.arrow_back, color: AppColors.ink, size: 31),
               ),
             ),
           ),

@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 
-import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/providers/cart_provider.dart';
-import 'package:clubbar_terminal/providers/rfid_provider.dart';
 import 'package:clubbar_terminal/screens/product_selection_screen.dart';
 import 'package:clubbar_terminal/screens/shopping_cart_screen.dart';
-import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
-import 'package:clubbar_terminal/widgets/main_layout.dart';
 
-import '../../integration_test/test_helpers.dart';
+import '../support/real_app.dart';
 
 /// Swapping the palette while a screen is up (#1125).
 ///
@@ -98,33 +93,14 @@ void main() {
         reason: '$on: too few tokens seen for the check above to mean much');
   }
 
-  Future<void> frames(WidgetTester tester, int count) async {
-    for (var i = 0; i < count; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
-
   testWidgets('a swap repaints the product screen and the cart whole, and back',
       (tester) async {
-    tester.view.physicalSize = const Size(1280, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    final ClubBarDatabase db = (await tester.runAsync(createTestDatabase))!;
-    addTearDown(db.close);
-    await tester.pumpWidget(
-        (await tester.runAsync(() => buildTestApp(db)))!);
-    await frames(tester, 10);
-
-    final shell = tester.element(find.byType(MainLayout));
-    final rfid = shell.read<RfidProvider>();
-    rfid.startListening(shell);
-    await tester.runAsync(() => rfid.handleCardScan('test-card-001'));
-    await frames(tester, 25);
-    final cart = shell.read<CartProvider>();
+    final app = await RealApp.start(tester);
+    await app.signIn();
+    final cart = app.read<CartProvider>();
     await tester.runAsync(() async =>
         cart.addItem('int-prod-1', 'Pils 0,5l', 350, 2, 'de'));
-    await frames(tester, 10);
+    await app.frames(10);
 
     void swapTo(AppPalette p) => AppColors.inForce.value = p;
 
@@ -133,25 +109,21 @@ void main() {
     final screen = tester.state(find.byType(ProductSelectionScreen));
 
     swapTo(AppPalette.light);
-    await frames(tester, 5);
+    await app.frames(5);
     expectOnly(tester, AppPalette.light, AppPalette.dark, on: 'products');
     expect(tester.state(find.byType(ProductSelectionScreen)), same(screen),
         reason: 'repainted, not rebuilt from scratch');
     expect(cart.items, hasLength(1));
 
     await tester.tap(find.byKey(const Key('view-cart-button')));
-    await frames(tester, 10);
+    await app.frames(10);
     expect(find.byType(ShoppingCartScreen), findsOneWidget);
     expectOnly(tester, AppPalette.light, AppPalette.dark, on: 'cart');
 
     swapTo(AppPalette.dark);
-    await frames(tester, 5);
+    await app.frames(5);
     expectOnly(tester, AppPalette.dark, AppPalette.light, on: 'cart');
 
-    rfid.stopListening();
-    shell.read<SessionController>().endSession();
-    await frames(tester, 10);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 30));
+    await app.stop();
   });
 }

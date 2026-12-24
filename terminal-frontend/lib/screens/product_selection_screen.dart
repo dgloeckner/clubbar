@@ -5,7 +5,6 @@ import 'package:collection/collection.dart';
 import 'dart:convert';
 import 'package:clubbar_terminal/controllers/checkout_action.dart';
 import 'package:clubbar_terminal/utils/age.dart';
-import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/l10n/terminal_error_messages.dart';
@@ -23,7 +22,6 @@ import 'package:clubbar_terminal/widgets/cart_summary_bar.dart';
 import 'package:clubbar_terminal/widgets/credit_limit_banner.dart';
 import 'package:clubbar_terminal/widgets/error_banner.dart';
 import 'package:clubbar_terminal/widgets/loading_overlay.dart';
-import 'package:clubbar_terminal/widgets/member_bar.dart';
 import 'package:clubbar_terminal/widgets/scroll_more_hint.dart';
 import 'package:clubbar_terminal/widgets/staggered_entry.dart';
 import 'package:clubbar_terminal/widgets/styled_components/product_card.dart';
@@ -170,7 +168,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
   }
 
   static const double _gridSpacing = 12.0;
-  static const double _horizontalPadding = 16.0;
+  static const double _horizontalPadding = AppSpacing.screenMargin;
 
   @override
   Widget build(BuildContext context) {
@@ -208,29 +206,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
         // it can now be started from this screen too (#34).
         final isCheckoutInFlight = cartProvider.isLoading;
 
-        // Body content only - MainLayout provides Scaffold and header
+        // Body content only — MainLayout provides the Scaffold and the top bar.
         return Column(
             children: [
-              // Member bar
-              if (selectedMember != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _horizontalPadding,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: MemberBar(
-                    member: selectedMember,
-                    deckelCents: membersProvider.memberDeckel,
-                    onLogoutPressed: () {
-                      // ADR-0027: all session ends go through endSession(),
-                      // which refuses to run mid-checkout (rule 7).
-                      if (context.read<SessionController>().endSession()) {
-                        context.go('/idle');
-                      }
-                    },
-                  ),
-                ),
-
               // A stale product list is worth telling the member about, but
               // not worth blocking on — everything already cached still sells.
               if (productsProvider.lastError != null)
@@ -265,7 +243,12 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
               // up to three short chips still stretch edge to edge as before,
               // and anything wider scrolls instead of overflowing.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
+                padding: const EdgeInsets.fromLTRB(
+                  _horizontalPadding,
+                  AppSpacing.xs,
+                  _horizontalPadding,
+                  0,
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
@@ -316,7 +299,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: _gridSpacing),
 
               // Product grid — constant tile size, scrolls past the fold.
               //
@@ -354,7 +337,8 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
                 landingSignal: _landingSignal,
                 totalCents: cartProvider.total,
                 locale: locale,
-                isCartEmpty: cartProvider.items.isEmpty,
+                itemCount: cartProvider.items
+                    .fold(0, (sum, item) => sum + item.quantity),
                 isCheckoutInFlight: isCheckoutInFlight,
                 isBlockedByLimit: limitCheck.blocksCheckout,
                 // Watched rather than read: the block has to appear the

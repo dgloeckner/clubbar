@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:clubbar_terminal/controllers/checkout_action.dart';
-import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/l10n/terminal_error_messages.dart';
 import 'package:clubbar_terminal/models/cart_item.dart';
@@ -18,14 +16,11 @@ import 'package:clubbar_terminal/widgets/checkout_button.dart';
 import 'package:clubbar_terminal/widgets/credit_limit_banner.dart';
 import 'package:clubbar_terminal/widgets/error_banner.dart';
 import 'package:clubbar_terminal/widgets/loading_overlay.dart';
-import 'package:clubbar_terminal/widgets/member_bar.dart';
 import 'package:clubbar_terminal/widgets/removable_list.dart';
 import 'package:clubbar_terminal/widgets/scroll_more_hint.dart';
 
 class ShoppingCartScreen extends StatelessWidget {
   const ShoppingCartScreen({super.key});
-
-  static const double _horizontalPadding = 16.0;
 
   @override
   Widget build(BuildContext context) {
@@ -61,27 +56,6 @@ class ShoppingCartScreen extends StatelessWidget {
         if (cartProvider.items.isEmpty) {
           return Column(
             children: [
-              // Member bar with back button
-              if (selectedMember != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: _horizontalPadding,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: MemberBar(
-                    member: selectedMember,
-                    deckelCents: membersProvider.memberDeckel,
-                    showBackButton: true,
-                    onBackPressed: () => context.go('/products'),
-                    onLogoutPressed: () {
-                      // ADR-0027: all session ends go through endSession(),
-                      // which refuses to run mid-checkout (rule 7).
-                      if (context.read<SessionController>().endSession()) {
-                        context.go('/idle');
-                      }
-                    },
-                  ),
-                ),
               CreditLimitBanner(check: limitCheck, locale: locale),
               Expanded(
                 child: Center(
@@ -106,28 +80,6 @@ class ShoppingCartScreen extends StatelessWidget {
 
         return Column(
           children: [
-            // Member bar with back button
-            if (selectedMember != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: _horizontalPadding,
-                  vertical: AppSpacing.sm,
-                ),
-                child: MemberBar(
-                  member: selectedMember,
-                  deckelCents: membersProvider.memberDeckel,
-                  showBackButton: true,
-                  onBackPressed: () => context.go('/products'),
-                  onLogoutPressed: () {
-                    // ADR-0027 rule 8: all session ends go through
-                    // endSession() — it also refuses to run mid-checkout.
-                    if (context.read<SessionController>().endSession()) {
-                      context.go('/idle');
-                    }
-                  },
-                ),
-              ),
-
             // Quiet, dismissible acknowledgement of a cancelled checkout.
             // Genuine failures never reach here — they are cleared as soon as
             // their modal is shown.
@@ -160,7 +112,10 @@ class ShoppingCartScreen extends StatelessWidget {
                   // synchronously on the tap; the row plays out from a
                   // snapshot the list took of it.
                   child: RemovableList<CartItem>(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenMargin,
+                      vertical: AppSpacing.xs,
+                    ),
                     items: cartProvider.items,
                     keyOf: (item) => item.productId,
                     itemBuilder: (context, item) {

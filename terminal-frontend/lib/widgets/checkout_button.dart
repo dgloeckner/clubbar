@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 
+/// Height of the controls in the bar at the bottom of the screen, here and on
+/// the button beside this one.
+const double kBottomBarButtonHeight = 72;
+
 /// Checkout button with press feedback, an in-flight state and two blocked
 /// states.
 ///
@@ -81,7 +85,7 @@ class CheckoutButton extends StatelessWidget {
             : onPressed,
         borderRadius: borderRadius,
         child: SizedBox(
-          height: 67,
+          height: kBottomBarButtonHeight,
           child: Center(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,

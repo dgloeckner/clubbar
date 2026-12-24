@@ -76,7 +76,7 @@ class CreditLimitBanner extends StatelessWidget {
       key: const Key('credit-limit-banner'),
       width: double.infinity,
       margin: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
+        horizontal: AppSpacing.screenMargin,
         vertical: AppSpacing.xs,
       ),
       padding: const EdgeInsets.symmetric(

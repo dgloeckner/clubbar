@@ -21,13 +21,19 @@ void main() {
     }) {
       return createTestApp(
         child: Scaffold(
-          appBar: ClubBarHeader(
-            connectionStatus: connectionStatus,
-            readerStatus: readerStatus,
-            isSyncing: isSyncing,
-            onStatusTap: onStatusTap,
-            displayName: displayName ?? ConfigService.defaultDisplayName,
-            now: now,
+          body: Column(
+            children: [
+              ClubBarHeader(
+                displayName: displayName ?? ConfigService.defaultDisplayName,
+                status: TerminalStatus(
+                  connectionStatus: connectionStatus,
+                  readerStatus: readerStatus,
+                  isSyncing: isSyncing,
+                  onStatusTap: onStatusTap,
+                  now: now,
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -55,7 +61,7 @@ void main() {
             )
             .first,
       );
-      return (header.decoration as BoxDecoration).color!;
+      return header.color!;
     }
 
     testWidgets('shows Online badge with green styling', (tester) async {
@@ -152,7 +158,7 @@ void main() {
     // box — the smallest, faintest thing on screen, and the only way into the
     // diagnostics modal.
     group('touch target and legibility (issue #40)', () {
-      testWidgets('the connection pill is at least 44 px tall',
+      testWidgets('the connection pill is at least 56 px tall',
           (tester) async {
         await tester.pumpWidget(buildTestApp(
           connectionStatus: ConnectionStatus.online,
@@ -160,11 +166,11 @@ void main() {
 
         expect(
           tester.getSize(pillOf('Online')).height,
-          greaterThanOrEqualTo(kHeaderPillTouchTarget),
+          greaterThanOrEqualTo(kTopBarTouchTarget),
         );
       });
 
-      testWidgets('the reader pill is at least 44 px tall too',
+      testWidgets('the reader pill is at least 56 px tall too',
           (tester) async {
         await tester.pumpWidget(buildTestApp(
           connectionStatus: ConnectionStatus.online,
@@ -173,7 +179,7 @@ void main() {
 
         expect(
           tester.getSize(pillOf('Scanner fehlt')).height,
-          greaterThanOrEqualTo(kHeaderPillTouchTarget),
+          greaterThanOrEqualTo(kTopBarTouchTarget),
         );
       });
 
@@ -259,7 +265,7 @@ void main() {
         expect(loud.fontSize, greaterThan(quiet.fontSize!),
             reason: 'an alert should be readable from further away');
         expect(loud.fontWeight!.value, greaterThan(quiet.fontWeight!.value));
-        expect(quietFill, AppColors.bar,
+        expect(quietFill, headerBackgroundOf(tester),
             reason: 'a healthy terminal asks for nothing, so no fill');
         expect(loudFill, AppColors.dangerTint);
       });
@@ -405,7 +411,7 @@ void main() {
 
         expect(title.fontSize!, lessThan(MemberBar.nameFontSize));
         expect(title.color, AppColors.inkSecondary);
-        expect(title.fontWeight!.value, lessThan(FontWeight.w600.value));
+        expect(title.fontWeight!.value, lessThan(FontWeight.w700.value));
       });
     });
   });
@@ -422,9 +428,11 @@ void main() {
 
     Widget buildHeader() => createTestApp(
           child: Scaffold(
-            appBar: ClubBarHeader(
-              connectionStatus: ConnectionStatus.online,
-              now: () => clock,
+            body: ClubBarHeader(
+              status: TerminalStatus(
+                connectionStatus: ConnectionStatus.online,
+                now: () => clock,
+              ),
             ),
           ),
         );

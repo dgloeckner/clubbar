@@ -310,6 +310,9 @@ class AppSpacing {
   static const double xl = 20.0;
   static const double xxl = 24.0;
   static const double xxxl = 32.0;
+
+  /// Side margin of the bars and of everything lined up under them.
+  static const double screenMargin = 20.0;
 }
 
 /// Type scale.

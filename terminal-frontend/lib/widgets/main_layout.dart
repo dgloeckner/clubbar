@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:clubbar_terminal/controllers/session_controller.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
+import 'package:clubbar_terminal/providers/members_provider.dart';
 import 'package:clubbar_terminal/providers/sync_provider.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/dispenser_health_service.dart';
@@ -11,17 +13,28 @@ import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/widgets/clubbar_header.dart';
 import 'package:clubbar_terminal/widgets/failed_sales_banner.dart';
 import 'package:clubbar_terminal/widgets/credential_expired_banner.dart';
+import 'package:clubbar_terminal/widgets/member_bar.dart';
 import 'package:clubbar_terminal/widgets/pairing_mismatch_banner.dart';
 import 'package:clubbar_terminal/widgets/status_info_modal.dart';
 
-/// Main layout with persistent header across all screens.
+/// Main layout with one persistent bar across all screens.
 /// Only the body content animates during navigation.
+///
+/// The bar is the member's while somebody is signed in and the brand bar
+/// otherwise (#1126). The receipt counts as "otherwise": the purchase is done,
+/// a tap anywhere ends the session, and a bar full of buttons over it would
+/// offer things the screen is about to take away.
 class MainLayout extends StatelessWidget {
   final Widget child;
+
+  /// Path of the route on screen, which decides the bar: the receipt has the
+  /// brand bar, the cart has a way back.
+  final String location;
 
   const MainLayout({
     super.key,
     required this.child,
+    this.location = '',
   });
 
   /// Compute effective connection status considering both backend and dispenser
@@ -80,22 +93,45 @@ class MainLayout extends StatelessWidget {
     final effectiveStatus = _computeEffectiveStatus(backendStatus, dispenserHealth);
     final session = context.watch<SessionController>();
 
+    final members = context.watch<MembersProvider>();
+    final member =
+        location.startsWith('/confirmation') ? null : members.selectedMember;
+
+    final status = TerminalStatus(
+      connectionStatus: effectiveStatus,
+      readerStatus: readerStatus,
+      isSyncing: isSyncing,
+      onStatusTap: () => showStatusInfoModal(context),
+    );
+
     return Scaffold(
       backgroundColor: AppColors.ground,
-      appBar: ClubBarHeader(
-        connectionStatus: effectiveStatus,
-        readerStatus: readerStatus,
-        isSyncing: isSyncing,
-        onStatusTap: () => showStatusInfoModal(context),
-        displayName: context.read<ConfigService>().displayName,
-      ),
       // Every pointer-down anywhere in the app counts as member activity and
-      // resets the session inactivity timer (ADR-0027 rule 6).
+      // resets the session inactivity timer (ADR-0027 rule 6) — the bar
+      // included, since the member's own buttons are in it.
       body: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => session.recordActivity(),
         child: Column(
           children: [
+            if (member == null)
+              ClubBarHeader(
+                displayName: context.read<ConfigService>().displayName,
+                status: status,
+              )
+            else
+              MemberBar(
+                member: member,
+                deckelCents: members.memberDeckel,
+                showBackButton: location.startsWith('/cart'),
+                onBackPressed: () => context.go('/products'),
+                onLogoutPressed: () {
+                  // ADR-0027: all session ends go through endSession(), which
+                  // refuses to run mid-checkout (rule 7).
+                  if (session.endSession()) context.go('/idle');
+                },
+                status: status,
+              ),
             // Above everything else, on every screen: the terminal is now
             // talking to a backend with a different history than before, and
             // sync is hard-blocked until staff confirm it is safe (ADR-0035,

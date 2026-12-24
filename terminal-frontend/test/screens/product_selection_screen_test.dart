@@ -1059,10 +1059,9 @@ void main() {
     // credit-limit banner up: the member saw one row of products and the top
     // half of another, prices sliced off.
     //
-    // The surface is 744, not 800, and the screen is pumped bare: MainLayout
-    // owns a fixed 56 px ClubBarHeader (ClubBarHeader.preferredSize) and hands
-    // its child exactly what is left, so 800 - 56 is the body this screen
-    // actually gets. Modelling it as the surface keeps the test off
+    // The surface is 720, not 800, and the screen is pumped bare: MainLayout
+    // owns the top bar (kTopBarHeight, 80 px) and hands its child exactly what
+    // is left, so 800 - 80 is the body this screen actually gets. Modelling it as the surface keeps the test off
     // MainLayout's provider surface without understating the chrome.
     //
     // Measured with Roboto (loadRealFonts above), not the test font: the
@@ -1070,7 +1069,7 @@ void main() {
     // credit-limit banner onto three lines and fails a layout the panel
     // shows whole. With the real font these numbers are the panel's.
     group('two full product rows fit on the kiosk (#369)', () {
-      const kioskBody = Size(1280, 744);
+      const kioskBody = Size(1280, 720);
 
       /// Lays out the screen the way the issue's screenshots did: a member with
       /// a tab, one item already in the cart, a full catalogue.

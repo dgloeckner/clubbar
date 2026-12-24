@@ -356,35 +356,8 @@ void main() {
             .thenReturn(true);
       });
 
-      testWidgets('logout does not end the session (#48)',
-          (WidgetTester tester) async {
-        await tester.pumpWidget(buildTestWidget());
-
-        await tester.tap(
-          find.byKey(const Key('member-bar-logout')),
-          warnIfMissed: false,
-        );
-        await tester.pump();
-
-        verifyNever(() => mockSessionController.endSession());
-        verifyNever(() => mockMembersProvider.clearSelectedMember());
-      });
-
-      // #34: leaving mid-checkout unmounts the context runCheckout is waiting
-      // on, so the member would never reach the confirmation they paid for.
-      testWidgets('the back button cannot leave the screen',
-          (WidgetTester tester) async {
-        await tester.pumpWidget(buildTestWidget());
-
-        final inkWell = tester.widget<InkWell>(
-          find.descendant(
-            of: find.byKey(const Key('member-bar-back')),
-            matching: find.byType(InkWell),
-          ),
-        );
-        expect(inkWell.onTap, isNull);
-      });
-
+      // Leaving and signing out are refused in the bar, which the layout owns
+      // now (#1126): see member_bar_test.dart.
       testWidgets('checkout button shows spinner and processing label',
           (WidgetTester tester) async {
         await tester.pumpWidget(buildTestWidget());
