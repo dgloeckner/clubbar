@@ -203,9 +203,8 @@ void main() {
       testWidgets('every pill label clears AA against its own fill',
           (tester) async {
         // Read the colours off the rendered tree rather than restating them:
-        // the pill's fill is a translucent tint of the status colour, and its
-        // label is whatever `_pillTextColor` decided, so a table here would be
-        // a guess about the widget instead of a check on it.
+        // which fill goes with which label is the widget's decision, so a
+        // table here would be a guess about it instead of a check on it.
         Future<void> check(
           ConnectionStatus status,
           String label, {
@@ -260,8 +259,9 @@ void main() {
         expect(loud.fontSize, greaterThan(quiet.fontSize!),
             reason: 'an alert should be readable from further away');
         expect(loud.fontWeight!.value, greaterThan(quiet.fontWeight!.value));
-        expect(loudFill.a, greaterThan(quietFill.a),
-            reason: 'the alerting tint should be the stronger one');
+        expect(quietFill, AppColors.bar,
+            reason: 'a healthy terminal asks for nothing, so no fill');
+        expect(loudFill, AppColors.dangerTint);
       });
 
       testWidgets('each state carries its own icon', (tester) async {
@@ -372,7 +372,7 @@ void main() {
 
     // Issue #298: this request used to hit no bundled font at all and
     // silently fall back to the platform default.
-    testWidgets('the clock requests the bundled monospace family (#298)',
+    testWidgets('the clock is set in a bundled family, in tabular figures (#298)',
         (tester) async {
       await tester.pumpWidget(buildTestApp(
         connectionStatus: ConnectionStatus.online,
@@ -384,7 +384,9 @@ void main() {
         (widget) => widget is Text && timeRegex.hasMatch(widget.data ?? ''),
       ));
 
-      expect(clock.style?.fontFamily, 'JetBrains Mono');
+      expect(clock.style?.fontFamily, AppFonts.condensed);
+      // What keeps its width constant; bundled_fonts_test.dart measures it.
+      expect(clock.style?.fontFeatures, AppFonts.tabularFigures);
     });
 
     // Member feedback: "hard to spot the user name who is logged in". Part of
@@ -402,7 +404,7 @@ void main() {
         final title = tester.widget<Text>(find.text('TSV Musterstadt')).style!;
 
         expect(title.fontSize!, lessThan(MemberBar.nameFontSize));
-        expect(title.color, AppColors.textSecondary);
+        expect(title.color, AppColors.inkSecondary);
         expect(title.fontWeight!.value, lessThan(FontWeight.w600.value));
       });
     });

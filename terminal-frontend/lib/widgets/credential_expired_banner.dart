@@ -50,23 +50,23 @@ class CredentialExpiredBanner extends StatelessWidget {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
-          color: AppColors.dangerStrong,
+          color: AppColors.dangerFill,
           child: Row(
             children: [
               Icon(
                 reason == CredentialRefusalReason.revoked
                     ? Icons.block
                     : Icons.lock_clock,
-                color: Colors.white,
+                color: AppColors.onDangerFill,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   warning,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.onDangerFill,
                     fontSize: AppFontSizes.lg,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -92,10 +92,10 @@ void showCredentialExpiredModal(
 
       return AlertDialog(
         key: const Key('credential-expired-dialog'),
-        backgroundColor: AppColors.borderDark,
+        backgroundColor: AppColors.surface,
         title: Text(
           revoked ? l10n.credentialRevokedTitle : l10n.credentialExpiredTitle,
-          style: const TextStyle(color: Colors.white),
+          style: TextStyle(color: AppColors.ink),
         ),
         content: SizedBox(
           width: 480,
@@ -103,7 +103,7 @@ void showCredentialExpiredModal(
             revoked
                 ? l10n.credentialRevokedInstruction
                 : l10n.credentialExpiredInstruction,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: AppColors.inkSecondary),
           ),
         ),
         actions: [

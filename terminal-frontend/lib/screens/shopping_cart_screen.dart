@@ -88,7 +88,7 @@ class ShoppingCartScreen extends StatelessWidget {
                   child: Text(
                     l10n.cartEmpty,
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.lg,
                     ),
                   ),
@@ -174,10 +174,10 @@ class ShoppingCartScreen extends StatelessWidget {
                           vertical: AppSpacing.md,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.bgCard,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(AppBorderRadius.lg),
                           border: Border.all(
-                            color: AppColors.borderLight,
+                            color: AppColors.border,
                             width: 1,
                           ),
                         ),
@@ -207,8 +207,9 @@ class ShoppingCartScreen extends StatelessWidget {
                                     // (ADR-0056).
                                     item.label(item.language),
                                     style: TextStyle(
-                                      color: AppColors.textPrimary,
+                                      color: AppColors.ink,
                                       fontSize: AppFontSizes.xxl,
+                                      fontFamily: AppFonts.condensed,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -216,7 +217,7 @@ class ShoppingCartScreen extends StatelessWidget {
                                   Text(
                                     l10n.cartEachPrice(unitPriceFormatted),
                                     style: TextStyle(
-                                      color: AppColors.semanticInfo,
+                                      color: AppColors.inkSecondary,
                                       fontSize: AppFontSizes.base,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -239,20 +240,21 @@ class ShoppingCartScreen extends StatelessWidget {
                                     width: 44,
                                     height: 44,
                                     decoration: BoxDecoration(
-                                      color: AppColors.cartRemoveFill,
+                                      color: AppColors.well,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     // White, not #ef4444: red-on-dark-red was
                                     // 2.7:1 and read as a flat coloured square
                                     // under bar lighting (#41). The fill still
                                     // carries the "remove" meaning.
-                                    child: const Center(
+                                    child: Center(
                                       child: Text(
                                         '−',
                                         style: TextStyle(
-                                          color: Colors.white,
+                                          color: AppColors.ink,
                                           fontSize: 28,
-                                          fontWeight: FontWeight.bold,
+                                          fontFamily: AppFonts.condensed,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ),
@@ -273,7 +275,9 @@ class ShoppingCartScreen extends StatelessWidget {
                                       '${item.quantity}',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: AppColors.ink,
+                                        fontFamily: AppFonts.condensed,
+                                        fontFeatures: AppFonts.tabularFigures,
                                         fontSize: AppFontSizes.xl,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -293,18 +297,19 @@ class ShoppingCartScreen extends StatelessWidget {
                                     width: 44,
                                     height: 44,
                                     decoration: BoxDecoration(
-                                      color: AppColors.cartAddFill,
+                                      color: AppColors.well,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     // White for the same reason as '−' (#41):
                                     // #22c55e on #166534 was 3.1:1.
-                                    child: const Center(
+                                    child: Center(
                                       child: Text(
                                         '+',
                                         style: TextStyle(
-                                          color: Colors.white,
+                                          color: AppColors.ink,
                                           fontSize: 28,
-                                          fontWeight: FontWeight.bold,
+                                          fontFamily: AppFonts.condensed,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ),
@@ -322,7 +327,9 @@ class ShoppingCartScreen extends StatelessWidget {
                                 lineTotalFormatted,
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.ink,
+                                  fontFamily: AppFonts.condensed,
+                                  fontFeatures: AppFonts.tabularFigures,
                                   fontSize: AppFontSizes.xl,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -338,17 +345,17 @@ class ShoppingCartScreen extends StatelessWidget {
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: const Color(0x807f1d1d),
+                                  color: AppColors.surface,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: AppColors.semanticDanger,
+                                    color: AppColors.danger,
                                     width: 1,
                                   ),
                                 ),
-                                child: const Center(
+                                child: Center(
                                   child: Icon(
                                     Icons.delete_outline,
-                                    color: AppColors.semanticDanger,
+                                    color: AppColors.danger,
                                     size: 28,
                                   ),
                                 ),
@@ -366,13 +373,13 @@ class ShoppingCartScreen extends StatelessWidget {
             // Total section (sticky bottom)
             Container(
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
+                color: AppColors.surface,
                 borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(AppBorderRadius.lg),
                   topRight: Radius.circular(AppBorderRadius.lg),
                 ),
                 border: Border.all(
-                  color: AppColors.borderLight,
+                  color: AppColors.border,
                   width: 1,
                 ),
               ),
@@ -390,7 +397,7 @@ class ShoppingCartScreen extends StatelessWidget {
                             Text(
                               l10n.cartTotal,
                               style: TextStyle(
-                                color: AppColors.textSecondary,
+                                color: AppColors.inkSecondary,
                                 fontSize: AppFontSizes.xxl,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -417,8 +424,9 @@ class ShoppingCartScreen extends StatelessWidget {
                       Text(
                         formatPrice(totalCents, locale),
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.ink,
                           fontSize: 48,
+                          fontFamily: AppFonts.condensed,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

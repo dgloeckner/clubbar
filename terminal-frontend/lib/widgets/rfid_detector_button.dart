@@ -55,10 +55,10 @@ class RfidDetectorButton extends StatelessWidget {
   static const double _idleGlowOpacity = 0.3;
 
   // Colors from prototype
-  static const Color _blue = AppColors.semanticPrimary;
-  static const Color _teal = AppColors.accentTeal;
-  static const Color _red = AppColors.semanticDanger;
-  static const Color _slate = AppColors.textDisabled;
+  static Color get _blue => AppColors.accent;
+  static Color get _teal => AppColors.accent;
+  static Color get _red => AppColors.danger;
+  static Color get _slate => AppColors.inkSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +113,7 @@ class RfidDetectorButton extends StatelessWidget {
               ),
               child: Center(
                 child: isOffline
-                    ? const Icon(
+                    ? Icon(
                         Icons.sensors_off,
                         size: 135,
                         color: _slate,
@@ -124,7 +124,7 @@ class RfidDetectorButton extends StatelessWidget {
                             height: 101,
                             child: CircularProgressIndicator(
                               valueColor: AlwaysStoppedAnimation(
-                                Colors.white.withValues(alpha: 0.8),
+                                AppColors.ink.withValues(alpha: 0.8),
                               ),
                               strokeWidth: 3,
                             ),

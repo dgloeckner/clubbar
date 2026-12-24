@@ -705,7 +705,7 @@ void main() {
         expect(find.byKey(const Key('credit-limit-banner')), findsNothing);
         expect(
           projectedBalanceText(tester).style?.color,
-          AppColors.textPrimary,
+          AppColors.ink,
         );
       });
 
@@ -718,7 +718,7 @@ void main() {
         expect(find.byKey(const Key('credit-limit-banner')), findsOneWidget);
         expect(
           projectedBalanceText(tester).style?.color,
-          AppColors.semanticWarning,
+          AppColors.warning,
         );
       });
 

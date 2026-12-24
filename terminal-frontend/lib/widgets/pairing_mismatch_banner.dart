@@ -34,18 +34,18 @@ class PairingMismatchBanner extends StatelessWidget {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
-          color: AppColors.dangerStrong,
+          color: AppColors.dangerFill,
           child: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.white),
+              Icon(Icons.warning_amber_rounded, color: AppColors.onDangerFill),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   l10n.pairingMismatchWarning,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.onDangerFill,
                     fontSize: AppFontSizes.lg,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -106,10 +106,10 @@ class _PairingMismatchDialogState extends State<_PairingMismatchDialog> {
 
     return AlertDialog(
       key: const Key('pairing-mismatch-dialog'),
-      backgroundColor: AppColors.borderDark,
+      backgroundColor: AppColors.surface,
       title: Text(
         l10n.pairingMismatchTitle,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: AppColors.ink),
       ),
       content: SizedBox(
         width: 480,
@@ -120,13 +120,13 @@ class _PairingMismatchDialogState extends State<_PairingMismatchDialog> {
             Text(
               l10n.pairingMismatchInstruction(
                   widget.sync.pairingMismatchTransactionCount),
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: AppColors.inkSecondary),
             ),
             if (_failed) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
                 l10n.pairingMismatchResumeFailed,
-                style: const TextStyle(color: AppColors.dangerStrong),
+                style: TextStyle(color: AppColors.danger),
               ),
             ],
           ],

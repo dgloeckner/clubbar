@@ -371,15 +371,15 @@ class _ScanFeedbackBannerState extends State<_ScanFeedbackBanner> {
             ),
             decoration: BoxDecoration(
               color: _isHint
-                  ? AppColors.semanticWarning
-                  : AppColors.semanticDanger.withValues(alpha: 0.95),
+                  ? AppColors.warningTint
+                  : AppColors.dangerFill,
               borderRadius: BorderRadius.circular(AppBorderRadius.md),
             ),
             child: Text(
               _message ?? '',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.white,
+                color: _isHint ? AppColors.ink : AppColors.onDangerFill,
                 fontSize: AppFontSizes.lg,
                 fontWeight: FontWeight.w600,
               ),

@@ -54,10 +54,15 @@ Future<void> _loadFonts() async {
     ..addFont(read('$fonts/MaterialIcons-Regular.otf'));
   await icons.load();
 
-  // The header clock asks for the family by the name pubspec declares.
-  final mono = FontLoader('JetBrains Mono')
-    ..addFont(read('assets/fonts/JetBrainsMono-Medium.ttf'));
-  await mono.load();
+  // The two families the app is set in, by the names pubspec declares.
+  final label = FontLoader('Barlow')
+    ..addFont(read('assets/fonts/Barlow-Medium.ttf'))
+    ..addFont(read('assets/fonts/Barlow-SemiBold.ttf'));
+  await label.load();
+  final condensed = FontLoader('Barlow Semi Condensed')
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-SemiBold.ttf'))
+    ..addFont(read('assets/fonts/BarlowSemiCondensed-Bold.ttf'));
+  await condensed.load();
 }
 
 /// ClubBarHeader's minute timer keeps pumpAndSettle from ever settling.

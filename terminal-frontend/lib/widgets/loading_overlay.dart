@@ -24,7 +24,7 @@ class LoadingOverlay extends StatelessWidget {
         if (isLoading)
           Positioned.fill(
             child: Container(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: AppColors.scrim,
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -36,7 +36,7 @@ class LoadingOverlay extends StatelessWidget {
                         child: Text(
                           message!,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppColors.ink,
                             fontSize: AppFontSizes.lg,
                           ),
                         ),

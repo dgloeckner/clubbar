@@ -7,18 +7,18 @@ import 'wcag.dart';
 
 /// Contrast floors for the terminal's colour system (#41).
 ///
-/// The terminal is read standing up, at arm's length, on a 7″ panel, in bar
-/// lighting. Colours that merely look fine on a laptop are not good enough, so
+/// The terminal is read standing up, at arm's length, on a 10.1″ panel, in
+/// bar lighting. Colours that merely look fine on a laptop are not good enough, so
 /// the thresholds here are the WCAG 2.1 AA ones and they are checked rather
 /// than assumed:
 ///
 ///   * **4.5:1** for text — WCAG 1.4.3.
 ///   * **3:1** for interactive glyphs and other meaningful non-text — 1.4.11.
 ///
-/// The token matrix below is the part that keeps this from rotting: a new
-/// background token, or a text token nudged darker, fails here before it
-/// reaches a member. The named pairs after it pin the specific regressions
-/// #41 reported, so they cannot quietly come back.
+/// The matrix below runs over **both** palettes (#1125) and is the part that
+/// keeps this from rotting: a surface or a text role nudged the wrong way fails
+/// here before it reaches a member. The named cases after it pin the specific
+/// defects #41 reported, so they cannot quietly come back.
 void main() {
   group('WCAG contrast math', () {
     // Anchors from the WCAG 2.1 definition — if these drift the rest of the
@@ -54,294 +54,20 @@ void main() {
     });
   });
 
-  group('text tokens clear AA on every background token', () {
-    const backgrounds = <String, Color>{
-      'bgPrimary': AppColors.bgPrimary,
-      'bgSecondary': AppColors.bgSecondary,
-      'bgTertiary': AppColors.bgTertiary,
-      'bgCard': AppColors.bgCard,
-      'bgInput': AppColors.bgInput,
-      'bgHover': AppColors.bgHover,
-    };
+  for (final MapEntry(key: name, value: p) in _palettes.entries) {
+    group('$name palette', () => _paletteFloors(name, p));
+  }
 
-    const textTokens = <String, Color>{
-      'textPrimary': AppColors.textPrimary,
-      'textSecondary': AppColors.textSecondary,
-      'textMuted': AppColors.textMuted,
-    };
+  test('AppColors answers for the palette in force', () {
+    addTearDown(() => AppColors.inForce.value = AppPalette.dark);
 
-    for (final text in textTokens.entries) {
-      for (final bg in backgrounds.entries) {
-        test('${text.key} on ${bg.key}', () {
-          _expectText(text.value, bg.value, why: '${text.key} on ${bg.key}');
-        });
-      }
-    }
-  });
+    expect(AppColors.inForce.value, same(AppPalette.dark),
+        reason: 'dark is the default');
+    expect(AppColors.ink, AppPalette.dark.ink);
 
-  group('the failures #41 reported stay fixed', () {
-    test('textMuted is legible, not decorative-only', () {
-      // The old #64748b was 3.8:1 on bgPrimary and 3.1:1 on bgCard. The token
-      // is now safe by construction, so a future call site cannot reintroduce
-      // the bug simply by picking the "muted" name.
-      _expectText(AppColors.textMuted, AppColors.bgCard,
-          why: 'textMuted on bgCard');
-    });
-
-    test('textMuted is still visibly quieter than textSecondary', () {
-      // Fixing contrast by collapsing the scale would be its own regression:
-      // the hierarchy has to survive.
-      final muted = contrastRatio(AppColors.textMuted, AppColors.bgPrimary);
-      final secondary =
-          contrastRatio(AppColors.textSecondary, AppColors.bgPrimary);
-      expect(muted, lessThan(secondary),
-          reason: 'textMuted should read quieter than textSecondary');
-    });
-
-    test('the header clock uses a token that clears AA on the header', () {
-      _expectText(AppColors.textSecondary, AppColors.bgSecondary,
-          why: 'header clock on the header bar');
-    });
-
-    test('dangerOnTint is legible where semanticDanger is not', () {
-      // Red text on a red-tinted surface is the case the palette could not
-      // serve: a header pill fills with its own colour and draws the label
-      // over it. Both tints the header uses are checked, because #40's louder
-      // 25 % fill is *redder*, so it lowers same-hue contrast rather than
-      // raising it — the alerting state is the riskier one, not the safer.
-      //
-      // Whether a given pill actually renders these colours is a question
-      // about the widget, and is asserted against the real tree in
-      // `widgets/clubbar_header_test.dart`. This is only about the tokens.
-      for (final alpha in [0.15, 0.25]) {
-        final fill = _over(
-          AppColors.semanticDanger.withValues(alpha: alpha),
-          AppColors.bgSecondary,
-        );
-        _expectText(AppColors.dangerOnTint, fill,
-            why: 'dangerOnTint on a ${alpha * 100}% red fill');
-        expect(
-          contrastRatio(AppColors.semanticDanger, fill),
-          lessThan(kTextContrastFloor),
-          reason: 'semanticDanger on its own ${alpha * 100}% tint is why '
-              'dangerOnTint exists — if this ever passes, the token can go',
-        );
-      }
-    });
-
-    test('the cart quantity glyphs read as glyphs, not coloured squares', () {
-      // 44×44 buttons whose '−'/'+' were 2.7:1 and 3.1:1 on their fills.
-      _expectGlyph(Colors.white, AppColors.cartRemoveFill,
-          why: 'cart − glyph');
-      _expectGlyph(Colors.white, AppColors.cartAddFill, why: 'cart + glyph');
-
-      // They are text nodes, so hold them to the text floor too — white
-      // clears it on both fills with room to spare.
-      _expectText(Colors.white, AppColors.cartRemoveFill,
-          why: 'cart − glyph');
-      _expectText(Colors.white, AppColors.cartAddFill, why: 'cart + glyph');
-    });
-
-    test('white text sits on semanticPrimaryStrong, never semanticPrimary',
-        () {
-      _expectText(Colors.white, AppColors.semanticPrimaryStrong,
-          why: 'white on the strong primary fill');
-      // The reason the extra token exists. If plain semanticPrimary ever
-      // clears AA with white, collapse the two.
-      expect(
-        contrastRatio(Colors.white, AppColors.semanticPrimary),
-        lessThan(4.5),
-        reason: 'semanticPrimary is an accent, not a fill for white text',
-      );
-    });
-
-    test('semanticPrimaryStrong is still recognisably the primary blue', () {
-      // Guards against "fix" by desaturating into a different colour.
-      final strong = AppColors.semanticPrimaryStrong;
-      final primary = AppColors.semanticPrimary;
-      expect(strong.b, greaterThan(strong.r),
-          reason: 'should still be blue-dominant');
-      expect((strong.b - primary.b).abs(), lessThan(0.2),
-          reason: 'should be the same hue one step darker');
-    });
-
-    test('accent colours used as text clear AA on the app background', () {
-      // These carry meaning as text (prices, warnings, balances).
-      const accents = <String, Color>{
-        'semanticSuccess': AppColors.semanticSuccess,
-        'semanticWarning': AppColors.semanticWarning,
-        'semanticInfo': AppColors.semanticInfo,
-        'semanticDanger': AppColors.semanticDanger,
-      };
-      for (final entry in accents.entries) {
-        _expectText(entry.value, AppColors.bgPrimary,
-            why: '${entry.key} as text on bgPrimary');
-      }
-    });
-  });
-
-  group('what members reported after #41', () {
-    test('the logout button has an edge a member can find', () {
-      // Members reported not finding the logout control at all. It was an
-      // unlabelled grey chip on the grey member bar: WCAG 1.4.11 asks 3:1 of
-      // an interactive element's boundary against what is behind it, and both
-      // colours it used were far under.
-      final bar = _over(
-        const Color(0xcc1e293b), // MemberBar's own background
-        AppColors.bgPrimary,
-      );
-
-      // Both controls in the bar's action row use it — the logout chip and
-      // the back arrow, whose 40% blue edge measured 1.8:1.
-      _expectGlyph(AppColors.borderStrong, bar,
-          why: 'action button border on the member bar');
-
-      expect(
-        contrastRatio(_over(const Color(0x663b82f6), bar), bar),
-        lessThan(kGlyphContrastFloor),
-        reason: 'the back arrow\'s old 40% blue edge is why it moved too',
-      );
-
-      // The two it used to use, kept as the reason borderStrong exists. If
-      // either ever clears 3:1, this token can be collapsed back.
-      for (final old in <String, Color>{
-        'borderLight (the old fill)': AppColors.borderLight,
-        'borderMuted (the old border)': AppColors.borderMuted,
-      }.entries) {
-        expect(
-          contrastRatio(old.value, bar),
-          lessThan(kGlyphContrastFloor),
-          reason: '${old.key} is why the logout button was invisible',
-        );
-      }
-
-      // The label and glyph inside the chip are text, so hold them to 4.5:1
-      // on the fill the chip actually renders.
-      _expectText(AppColors.textPrimary, AppColors.borderLight,
-          why: 'logout label on the chip fill');
-    });
-  });
-
-  /// The product card's two tinted surfaces (#878, ADR-0056).
-  ///
-  /// Both are washes of a colour over [AppColors.bgCard], which is the case a
-  /// flat token matrix cannot cover: the text sits on the *blend*, not on the
-  /// token. The price pill in particular is the reason [AppColors.infoOnTint]
-  /// exists — the same reason [AppColors.dangerOnTint] does.
-  group('the product card price pill and volume badge', () {
-    final pill = _over(AppColors.bgPricePill, AppColors.bgCard);
-    final badge = _over(AppColors.bgVolumeBadge, AppColors.bgCard);
-
-    test('the price clears AA on its own pill', () {
-      _expectText(AppColors.infoOnTint, pill, why: 'the price on its pill');
-    });
-
-    test('semanticInfo on that pill is why infoOnTint exists', () {
-      // The card's old flat price colour. It reads well on the card and not on
-      // a wash of itself, so a "just tint the background" change would have
-      // quietly dropped the price under AA.
-      expect(
-        contrastRatio(AppColors.semanticInfo, pill),
-        lessThan(kTextContrastFloor),
-        reason: 'if this ever clears AA, infoOnTint can be collapsed back',
-      );
-    });
-
-    test('the prototype\'s 28% fill is why the shipped one is 22%', () {
-      // Drawn at 28%, the pill measures under the 4.5:1 this terminal holds
-      // text to — passing AA only under the large-text allowance. The shipped
-      // fill is lighter on purpose, and this is the record of why.
-      final asPrototyped =
-          _over(AppColors.semanticInfo.withValues(alpha: 0.28), AppColors.bgCard);
-
-      expect(
-        contrastRatio(AppColors.infoOnTint, asPrototyped),
-        lessThan(kTextContrastFloor),
-      );
-    });
-
-    test('the pill has an edge, and the edge is visible', () {
-      // WCAG 1.4.11: the boundary of a meaningful non-text element against
-      // what is behind it. The pill is what makes the price read as the tile's
-      // figure rather than as a third line of text.
-      _expectGlyph(_over(AppColors.borderPricePill, pill), AppColors.bgCard,
-          why: 'the price pill border against the card');
-    });
-
-    test('the volume badge clears AA on its own fill', () {
-      // Small text — 0.4 x the name — so the flat 4.5:1 is the right floor and
-      // the large-text allowance does not apply.
-      _expectText(AppColors.textSecondary, badge,
-          why: 'the volume badge on its fill');
-    });
-
-    test('the badge is quieter than the price without being unreadable', () {
-      // The order the member reads the tile in: name, price, size. The badge
-      // must clear AA and still not compete.
-      expect(
-        contrastRatio(AppColors.textSecondary, badge),
-        lessThan(contrastRatio(AppColors.textPrimary, AppColors.bgCard)),
-        reason: 'the badge must not shout as loud as the name',
-      );
-    });
-  });
-
-  group('the purchases button members can find', () {
-    // Same complaint as the logout above, one control to the left: the route
-    // to the booking history was unlabelled and unbordered, so members did
-    // not find it. It is now a filled blue chip, which raises a boundary
-    // question the grey chip did not have to answer.
-    final bar = _over(
-      const Color(0xcc1e293b), // MemberBar's own background
-      AppColors.bgPrimary,
-    );
-
-    test('its fill alone would not clear WCAG 1.4.11 — hence the border', () {
-      // 2.98:1. Close enough to look fine and still under the floor, which is
-      // exactly the kind of near-miss #642 was cleaning up. If a future
-      // palette change lifts this over 3:1 the border becomes optional, and
-      // this test is where that will be noticed.
-      expect(
-        contrastRatio(AppColors.semanticPrimaryStrong, bar),
-        lessThan(kGlyphContrastFloor),
-        reason: 'the fill is why the button needs an explicit edge',
-      );
-    });
-
-    test('its border is the edge that carries the 3:1', () {
-      _expectGlyph(AppColors.semanticPrimaryLight, bar,
-          why: 'purchases button border on the member bar');
-    });
-
-    test('its label and glyph clear AA on the fill', () {
-      // White, not textPrimary: on this fill white is 5.2:1 where textPrimary
-      // is 4.7:1, and the chip is read across a room.
-      _expectText(const Color(0xffffffff), AppColors.semanticPrimaryStrong,
-          why: 'purchases label on the chip fill');
-    });
-
-    test('colour is not what tells it apart from the logout beside it', () {
-      // The two chips sit side by side and do very different things — one
-      // opens a read-only sheet, the other ends the session — and the blue
-      // reads as clearly distinct from the grey to anyone who sees hue.
-      //
-      // In luminance they are 2.0:1 apart, which is not a distinction at all
-      // for a member who does not. That is allowed: WCAG 1.4.11 governs a
-      // control against its background, not two controls against each other,
-      // and 1.4.1 is satisfied because each chip carries its own word and its
-      // own glyph. This test exists to record that the labels are load-
-      // bearing rather than decorative: if the row is ever "tidied" back to
-      // icon-only chips distinguished by colour, the distinction is gone.
-      // member_bar_test.dart holds the labels and the icons themselves.
-      expect(
-        contrastRatio(
-          AppColors.semanticPrimaryStrong, // purchases fill
-          AppColors.borderLight, // logout fill
-        ),
-        lessThan(kGlyphContrastFloor),
-        reason: 'if this ever clears 3:1 the note above can be revisited',
-      );
-    });
+    AppColors.inForce.value = AppPalette.light;
+    expect(AppColors.ink, AppPalette.light.ink);
+    expect(AppColors.accent, AppPalette.light.accent);
   });
 
   group('the kiosk type scale', () {
@@ -422,6 +148,177 @@ void main() {
         expect(AppFontSizes.productNameFloor, 28.0);
         expect(AppFontSizes.productNameCeiling, 36.0);
       });
+    });
+  });
+}
+
+/// Both palettes, by the name a failure should carry.
+const _palettes = <String, AppPalette>{
+  'dark': AppPalette.dark,
+  'light': AppPalette.light,
+};
+
+/// The floors one palette has to clear. Written against roles, so that a third
+/// palette would be held to the same list.
+void _paletteFloors(String name, AppPalette p) {
+  // Everything a line of text can be sitting on.
+  final surfaces = <String, Color>{
+    'ground': p.ground,
+    'surface': p.surface,
+    'well': p.well,
+    'bar': p.bar,
+    'accentTint': p.accentTint,
+  };
+
+  group('text roles clear AA on every surface', () {
+    final text = <String, Color>{
+      'ink': p.ink,
+      'inkSecondary': p.inkSecondary,
+      'inkVolume': p.inkVolume,
+      // Roles that carry a meaning and are used as text: a credit balance, a
+      // warned tab, an error.
+      'success': p.success,
+      'warning': p.warning,
+      'danger': p.danger,
+    };
+    for (final t in text.entries) {
+      for (final s in surfaces.entries) {
+        test('${t.key} on ${s.key}', () {
+          _expectText(t.value, s.value, why: '$name ${t.key} on ${s.key}');
+        });
+      }
+    }
+  });
+
+  group('text clears AA on the fill it belongs to', () {
+    final pairs = <String, (Color, Color)>{
+      'onAccent on accent': (p.onAccent, p.accent),
+      'onActiveChip on activeChip': (p.onActiveChip, p.activeChip),
+      'inkSecondary on disabledFill': (p.inkSecondary, p.disabledFill),
+      'ink on warningTint': (p.ink, p.warningTint),
+      'inkSecondary on warningTint': (p.inkSecondary, p.warningTint),
+      'warning on warningTint': (p.warning, p.warningTint),
+      'ink on dangerTint': (p.ink, p.dangerTint),
+      'danger on dangerTint': (p.danger, p.dangerTint),
+      'onDangerFill on dangerFill': (p.onDangerFill, p.dangerFill),
+      // The avatar: initials in the ground colour on an ink disc.
+      'ground on ink': (p.ground, p.ink),
+    };
+    for (final MapEntry(key: what, value: (fg, bg)) in pairs.entries) {
+      test(what, () => _expectText(fg, bg, why: '$name $what'));
+    }
+  });
+
+  group('every edge a member has to find clears 3:1', () {
+    for (final s in surfaces.entries) {
+      test('borderStrong on ${s.key}', () {
+        _expectGlyph(p.borderStrong, s.value,
+            why: '$name borderStrong on ${s.key}');
+      });
+      test('accent on ${s.key}', () {
+        // The edge of a tile in the cart, the pay button against its bar.
+        _expectGlyph(p.accent, s.value, why: '$name accent on ${s.key}');
+      });
+    }
+
+    test('the selected category stands off the ground', () {
+      _expectGlyph(p.activeChip, p.ground, why: '$name activeChip');
+    });
+  });
+
+  // The defects #41 reported, each still with a test that would catch it. The
+  // colours it named are gone; what went wrong with them can still go wrong.
+  group('the failures #41 reported stay fixed', () {
+    test('the quietest text is legible, not decorative-only', () {
+      // Was a "muted" grey at 3.1:1 on a card. There is no third text step any
+      // more: secondary is the quietest one, on the most demanding surface.
+      final worst = surfaces.values
+          .map((s) => contrastRatio(p.inkSecondary, s))
+          .reduce((a, b) => a < b ? a : b);
+      expect(worst, greaterThanOrEqualTo(kTextContrastFloor));
+    });
+
+    test('secondary text is still visibly quieter than ink', () {
+      // Fixing contrast by collapsing the scale would be its own regression:
+      // the hierarchy has to survive.
+      for (final s in surfaces.entries) {
+        expect(
+          contrastRatio(p.inkSecondary, s.value),
+          lessThan(contrastRatio(p.ink, s.value) * 0.7),
+          reason: '$name inkSecondary against ink on ${s.key}',
+        );
+      }
+    });
+
+    test('the volume is quieter than the price beside it', () {
+      expect(contrastRatio(p.inkVolume, p.well),
+          lessThan(contrastRatio(p.ink, p.well)));
+    });
+
+    test('the clock clears AA on the bar', () {
+      _expectText(p.inkSecondary, p.bar, why: '$name clock on the top bar');
+    });
+
+    test('an alert pill is legible on its own red', () {
+      // Red text on a red-tinted surface was 3.9:1: a pill filled with a wash
+      // of its own colour and the label drawn over it. The fill is a token of
+      // its own now rather than an alpha of the text.
+      _expectText(p.danger, p.dangerTint, why: '$name alert pill label');
+      _expectGlyph(p.danger, p.bar, why: '$name alert pill edge on the bar');
+    });
+
+    test('the cart quantity glyphs read as glyphs, not coloured squares', () {
+      // Were 2.7:1 and 3.1:1 — a red minus on red, a green plus on green. They
+      // are text nodes, so they are held to the text floor.
+      _expectText(p.ink, p.well, why: '$name − and + on their button');
+    });
+
+    test('text on the action colour does not borrow a colour that fails', () {
+      // Was white on a blue that is an accent and not a fill, 3.7:1. The fill
+      // names its own text role, and that role is the one that passes.
+      _expectText(p.onAccent, p.accent, why: '$name label on the pay button');
+    });
+
+    test('ink on the accent is not a substitute for onAccent everywhere', () {
+      // The reason onAccent exists: in at least one palette the ordinary ink
+      // fails on the accent, so a call site cannot reach for it.
+      expect(
+        _palettes.values
+            .any((q) => contrastRatio(q.ink, q.accent) < kTextContrastFloor),
+        isTrue,
+        reason: 'if this ever passes in both palettes, onAccent can go',
+      );
+    });
+  });
+
+  group('what members reported after #41', () {
+    test('an ordinary border is why borderStrong exists', () {
+      // Members reported not finding the logout control at all: a grey chip
+      // whose edge was 1.5:1 on a grey bar. `border` is that kind of edge —
+      // right for a tile, wrong for a control that has to be found.
+      for (final s in surfaces.entries) {
+        expect(contrastRatio(p.border, s.value),
+            lessThan(kGlyphContrastFloor),
+            reason: 'if this ever clears 3:1 the two borders can be one');
+      }
+    });
+
+    test('the buttons on the bar have an edge and a legible label', () {
+      _expectGlyph(p.borderStrong, p.bar, why: '$name button edge on the bar');
+      _expectText(p.ink, p.surface, why: '$name button label');
+    });
+  });
+
+  group('money keeps its meaning (ADR-0042)', () {
+    test('credit, warning and danger are three different colours', () {
+      expect({p.success, p.warning, p.danger, p.ink}, hasLength(4));
+    });
+
+    test('credit is green, a warned tab amber', () {
+      final credit = HSLColor.fromColor(p.success).hue;
+      final warned = HSLColor.fromColor(p.warning).hue;
+      expect(credit, inInclusiveRange(120, 180));
+      expect(warned, inInclusiveRange(20, 50));
     });
   });
 }

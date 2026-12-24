@@ -145,9 +145,9 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
     return SizedBox(
       height: screenHeight * 0.75,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
             // Was #1e293b — off-token surface next to bgCard #1a2744 (#302).
-            color: AppColors.bgCard,
+            color: AppColors.surface,
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(16),
               topRight: Radius.circular(16),
@@ -161,7 +161,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
-                      color: AppColors.borderMuted.withValues(alpha: 0.3),
+                      color: AppColors.border,
                       width: 1,
                     ),
                   ),
@@ -172,14 +172,14 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                     Text(
                       l10n.myPurchases,
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.ink,
                         fontSize: AppFontSizes.xxl,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, color: Colors.white),
+                      icon: Icon(Icons.close, color: AppColors.ink),
                     ),
                   ],
                 ),
@@ -197,14 +197,14 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        gradient: avatarGradientFor(member.id),
+                        color: AppColors.ink,
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Center(
                         child: Text(
                           initials,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppColors.ground,
                             fontSize: AppFontSizes.xl,
                             fontWeight: FontWeight.w600,
                           ),
@@ -219,7 +219,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                         Text(
                           '$firstName $lastName',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppColors.ink,
                             fontSize: AppFontSizes.xl,
                             fontWeight: FontWeight.w600,
                           ),
@@ -250,18 +250,18 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                     Text(
                       l10n.recentTransactions,
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: AppColors.inkSecondary,
                         fontSize: AppFontSizes.base,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (_isLoading)
-                      const SizedBox(
+                      SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation(AppColors.semanticPrimary),
+                          valueColor: AlwaysStoppedAnimation(AppColors.accent),
                         ),
                       ),
                   ],
@@ -302,7 +302,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
       decoration: BoxDecoration(
         border: Border(
           top: BorderSide(
-            color: AppColors.borderMuted.withValues(alpha: 0.3),
+            color: AppColors.border,
             width: 1,
           ),
         ),
@@ -313,7 +313,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
             child: Text(
               l10n.preferredLanguage,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontSize: AppFontSizes.base,
                 fontWeight: FontWeight.w500,
               ),
@@ -333,14 +333,14 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation(AppColors.semanticPrimary),
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation(AppColors.accent),
             ),
             const SizedBox(height: 12),
             Text(
               l10n.loadingTransactions,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontSize: AppFontSizes.base,
               ),
             ),
@@ -358,16 +358,16 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline,
-                color: AppColors.semanticDanger,
+                color: AppColors.danger,
                 size: 48,
               ),
               const SizedBox(height: 12),
               Text(
                 l10n.errorLoadingTransactions,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.ink,
                   fontSize: AppFontSizes.lg,
                   fontWeight: FontWeight.w600,
                 ),
@@ -376,7 +376,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
               Text(
                 _errorKey!.message(l10n),
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: AppColors.inkSecondary,
                   fontSize: AppFontSizes.sm,
                 ),
                 textAlign: TextAlign.center,
@@ -423,16 +423,16 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.cloud_off,
-                    color: AppColors.semanticPrimary,
+                    color: AppColors.inkSecondary,
                     size: 48,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     l10n.offlineMode,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppColors.ink,
                       fontSize: AppFontSizes.lg,
                       fontWeight: FontWeight.w600,
                     ),
@@ -441,7 +441,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                   Text(
                     l10n.transactionHistoryUnavailableOffline,
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.sm,
                     ),
                     textAlign: TextAlign.center,
@@ -459,7 +459,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
         child: Text(
           l10n.noTransactions,
           style: TextStyle(
-            color: AppColors.textSecondary,
+            color: AppColors.inkSecondary,
             fontSize: AppFontSizes.base,
           ),
         ),
@@ -484,7 +484,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
       for (var i = 0; i < day.entries.length; i++) {
         if (i > 0) {
           rows.add(Divider(
-            color: AppColors.borderMuted.withValues(alpha: 0.2),
+            color: AppColors.border,
             height: 1,
           ));
         }
@@ -515,8 +515,9 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
           Text(
             day.heading(locale),
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: AppColors.inkSecondary,
               fontSize: AppFontSizes.sm,
+              fontFamily: AppFonts.condensed,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
             ),
@@ -524,7 +525,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
           Text(
             formatPrice(day.totalCents, locale),
             style: TextStyle(
-              color: AppColors.textMuted,
+              color: AppColors.inkSecondary,
               fontSize: AppFontSizes.sm,
               fontWeight: FontWeight.w600,
             ),
@@ -540,18 +541,18 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.semanticPrimary.withValues(alpha: 0.12),
+        color: AppColors.well,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_off, color: AppColors.semanticPrimary, size: 20),
+          Icon(Icons.cloud_off, color: AppColors.inkSecondary, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               l10n.offlineLocalTransactionsOnly,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontSize: AppFontSizes.sm,
               ),
             ),
@@ -578,7 +579,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.borderLight,
+              color: AppColors.well,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Center(
@@ -603,15 +604,16 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                       Text(
                         '${group.count}',
                         style: TextStyle(
-                          color: AppColors.brandBeerGold,
+                          color: AppColors.ink,
                           fontSize: AppFontSizes.base,
+                          fontFamily: AppFonts.condensed,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         ' x ',
                         style: TextStyle(
-                          color: AppColors.textMuted,
+                          color: AppColors.inkSecondary,
                           fontSize: AppFontSizes.sm,
                           fontWeight: FontWeight.w500,
                         ),
@@ -622,7 +624,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                         group.details,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.ink,
                           fontSize: AppFontSizes.base,
                           fontWeight: FontWeight.w500,
                         ),
@@ -637,7 +639,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
                   Text(
                     formatPrice(group.unitCents, locale),
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.sm,
                     ),
                   ),
@@ -669,15 +671,15 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
     switch (status) {
       case TransactionSyncStatus.unsynced:
         icon = Icons.sync_disabled;
-        color = AppColors.semanticWarning; // Orange
+        color = AppColors.warning;
         break;
       case TransactionSyncStatus.open:
         icon = Icons.circle_outlined;
-        color = AppColors.semanticPrimary; // Blue
+        color = AppColors.inkSecondary;
         break;
       case TransactionSyncStatus.settled:
         icon = Icons.check_circle;
-        color = AppColors.semanticSuccess; // Green
+        color = AppColors.success;
         break;
     }
 
@@ -696,15 +698,14 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          // Strong blue: white on #3b82f6 is 3.7:1 (#41).
           color: isSelected
-              ? AppColors.semanticPrimaryStrong
-              : AppColors.borderLight,
+              ? AppColors.activeChip
+              : AppColors.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? AppColors.semanticPrimaryLight
-                : AppColors.borderMuted,
+                ? AppColors.activeChip
+                : AppColors.borderStrong,
             width: 1,
           ),
         ),
@@ -713,7 +714,7 @@ class _MemberDetailsModalState extends State<MemberDetailsModal> {
           style: TextStyle(
             // #a1a1aa on #334155 was 4.0:1; this is a tappable language
             // label, so it needs to clear AA like any other text (#41).
-            color: isSelected ? Colors.white : AppColors.textPrimary,
+            color: isSelected ? AppColors.onActiveChip : AppColors.ink,
             fontSize: AppFontSizes.base,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),

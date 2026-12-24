@@ -11,7 +11,7 @@ void main() {
   // construction instead of relying on every call site remembering to style
   // itself.
   group('buildTerminalTheme (#301)', () {
-    testWidgets('a bare ElevatedButton renders the strong-blue/white style',
+    testWidgets('a bare ElevatedButton renders the accent style',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -33,8 +33,8 @@ void main() {
       final resolvedForeground =
           theme.elevatedButtonTheme.style?.foregroundColor?.resolve({});
 
-      expect(resolvedBackground, AppColors.semanticPrimaryStrong);
-      expect(resolvedForeground, Colors.white);
+      expect(resolvedBackground, AppColors.accent);
+      expect(resolvedForeground, AppColors.onAccent);
     });
 
     testWidgets('a bare TextButton renders the secondary-text style',
@@ -55,17 +55,17 @@ void main() {
       final resolvedForeground =
           theme.textButtonTheme.style?.foregroundColor?.resolve({});
 
-      expect(resolvedForeground, AppColors.textSecondary);
+      expect(resolvedForeground, AppColors.inkSecondary);
     });
 
     test('bottom sheets and dialogs use the app card background', () {
       final theme = buildTerminalTheme();
 
       expect(theme.bottomSheetTheme.backgroundColor,
-          AppColors.bgCard);
+          AppColors.surface);
       expect(theme.bottomSheetTheme.modalBackgroundColor,
-          AppColors.bgCard);
-      expect(theme.dialogTheme.backgroundColor, AppColors.bgCard);
+          AppColors.surface);
+      expect(theme.dialogTheme.backgroundColor, AppColors.surface);
     });
   });
 }

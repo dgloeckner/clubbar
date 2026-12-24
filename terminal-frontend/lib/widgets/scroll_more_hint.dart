@@ -70,15 +70,15 @@ class _ScrollMoreHintState extends State<ScrollMoreHint> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          AppColors.bgPrimary.withValues(alpha: 0.0),
-                          AppColors.bgPrimary,
+                          AppColors.ground.withValues(alpha: 0.0),
+                          AppColors.ground,
                         ],
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.keyboard_arrow_down,
                       size: 40,
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                     ),
                   ),
                 ),

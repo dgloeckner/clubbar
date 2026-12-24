@@ -110,9 +110,9 @@ class MemberBar extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xcc1e293b),
+        color: AppColors.surface,
         border: Border.all(
-          color: const Color(0x66475569),
+          color: AppColors.border,
           width: _borderWidth,
         ),
         borderRadius: BorderRadius.circular(12),
@@ -158,7 +158,7 @@ class MemberBar extends StatelessWidget {
                         width: _actionButtonSize,
                         height: _actionButtonSize,
                         decoration: BoxDecoration(
-                          gradient: avatarGradientFor(member.id),
+                          color: AppColors.ink,
                           borderRadius: BorderRadius.circular(
                             AppBorderRadius.full,
                           ),
@@ -167,7 +167,7 @@ class MemberBar extends StatelessWidget {
                           child: Text(
                             initials,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.ground,
                               fontSize: AppFontSizes.lg,
                               fontWeight: FontWeight.w600,
                             ),
@@ -187,8 +187,9 @@ class MemberBar extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: AppColors.ink,
                                 fontSize: nameFontSize,
+                                fontFamily: AppFonts.condensed,
                                 fontWeight: FontWeight.w700,
                                 height: _nameLineHeight,
                               ),
@@ -231,7 +232,7 @@ class MemberBar extends StatelessWidget {
                       const SizedBox(width: 4),
                       Icon(
                         Icons.chevron_right,
-                        color: AppColors.textMuted,
+                        color: AppColors.inkSecondary,
                         size: 22,
                       ),
                     ],
@@ -289,7 +290,7 @@ class MemberBar extends StatelessWidget {
                         height: _actionButtonSize,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: AppColors.borderLight,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(
                             AppBorderRadius.md,
                           ),
@@ -301,16 +302,16 @@ class MemberBar extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.logout,
-                              color: AppColors.textPrimary,
+                              color: AppColors.ink,
                               size: 24,
                             ),
                             const SizedBox(width: 8),
                             Text(
                               l10n.logout,
                               style: TextStyle(
-                                color: AppColors.textPrimary,
+                                color: AppColors.ink,
                                 fontSize: AppFontSizes.base,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -349,13 +350,10 @@ class MemberBar extends StatelessWidget {
   /// [AppLocalizations.purchases] is the same word as the sheet's own title,
   /// so the tap confirms itself rather than landing on "Mitgliedsdetails".
   ///
-  /// Blue where the logout is grey: this is the thing members are failing to
-  /// find, and the two must not read as one pair of buttons. The fill alone
-  /// would not carry the boundary — `semanticPrimaryStrong` is 2.98:1 against
-  /// this bar, just under the 3:1 WCAG 1.4.11 floor #642 set here — so
-  /// `semanticPrimaryLight` draws the edge at 6.1:1, the same fill/border
-  /// pairing the sheet's own selected language button uses. White on the fill
-  /// is 5.2:1.
+  /// A secondary button like the sign-out beside it: the one accent belongs to
+  /// paying (#1123). What makes it findable is the word and the edge —
+  /// [AppColors.borderStrong], which `contrast_test.dart` holds above the 3:1
+  /// WCAG 1.4.11 asks for in both palettes.
   ///
   /// Not disabled mid-checkout, unlike the two controls beside it. Those are
   /// refused because leaving the screen unmounts the context the checkout is
@@ -379,26 +377,26 @@ class MemberBar extends StatelessWidget {
             height: _actionButtonSize,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: AppColors.semanticPrimaryStrong,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppBorderRadius.md),
               border: Border.all(
-                color: AppColors.semanticPrimaryLight,
+                color: AppColors.borderStrong,
                 width: 1,
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.receipt_long,
-                  color: Colors.white,
+                  color: AppColors.ink,
                   size: 24,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   l10n.purchases,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.ink,
                     fontSize: AppFontSizes.base,
                     fontWeight: FontWeight.w600,
                   ),
@@ -435,18 +433,16 @@ class MemberBar extends StatelessWidget {
               width: _actionButtonSize,
               height: _actionButtonSize,
               decoration: BoxDecoration(
-                color: const Color(0x333b82f6),
-                // borderStrong, not the 40% blue this used: that measured
-                // 1.8:1 against the bar, under the 3:1 WCAG 1.4.11 asks of a
-                // control's edge — the same invisible boundary the logout
-                // button had. Only the white glyph inside was carrying it.
+                color: AppColors.surface,
+                // borderStrong: a plain border is under the 3:1 WCAG 1.4.11
+                // asks of a control's edge.
                 border: Border.all(color: AppColors.borderStrong, width: 1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Center(
+              child: Center(
                 child: Opacity(
                   opacity: 0.6,
-                  child: Icon(Icons.arrow_back, color: Colors.white, size: 31),
+                  child: Icon(Icons.arrow_back, color: AppColors.ink, size: 31),
                 ),
               ),
             ),

@@ -748,7 +748,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get credentialExpiredInstruction =>
-      'This terminal\'s API token has expired, so no sale can be recorded. An administrator rotates the token in the admin panel under Settings → Credentials and enters the new one here. Sales stay disabled until then.';
+      'This terminal\'s API token has expired, so no sale can be recorded. An administrator rotates the token in the admin panel under Settings › Credentials and enters the new one here. Sales stay disabled until then.';
 
   @override
   String get credentialExpiredCheckoutBlocked => 'Sales disabled';

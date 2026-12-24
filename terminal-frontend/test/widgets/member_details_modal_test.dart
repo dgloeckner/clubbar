@@ -585,7 +585,7 @@ void main() {
 
       expect(
         balanceText(tester, 'Offener Betrag: 23,00').style?.color,
-        AppColors.textPrimary,
+        AppColors.ink,
       );
     });
 
@@ -595,7 +595,7 @@ void main() {
 
       expect(
         balanceText(tester, 'Offener Betrag: 80,00').style?.color,
-        AppColors.semanticWarning,
+        AppColors.warning,
       );
     });
 
@@ -605,7 +605,7 @@ void main() {
 
       expect(
         balanceText(tester, 'Offener Betrag: 500,00').style?.color,
-        AppColors.textPrimary,
+        AppColors.ink,
       );
     });
   });

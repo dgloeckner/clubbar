@@ -88,13 +88,13 @@ class CartSummaryBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.bgCard,
+        color: AppColors.bar,
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(AppBorderRadius.lg),
           topRight: Radius.circular(AppBorderRadius.lg),
         ),
         border: Border.all(
-          color: AppColors.borderLight,
+          color: AppColors.border,
           width: _borderWidth,
         ),
       ),
@@ -117,7 +117,7 @@ class CartSummaryBar extends StatelessWidget {
                   child: Text(
                     l10n.cartTotal,
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.lg,
                       fontWeight: FontWeight.w500,
                     ),
@@ -138,9 +138,10 @@ class CartSummaryBar extends StatelessWidget {
                       cents: totalCents,
                       format: (cents) => formatPrice(cents, locale),
                       textKey: const Key('cart-summary-total'),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: AppColors.ink,
                         fontSize: 40,
+                        fontFamily: AppFonts.condensed,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

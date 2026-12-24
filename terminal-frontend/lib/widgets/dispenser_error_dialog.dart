@@ -34,11 +34,11 @@ class DispenserErrorDialog extends StatelessWidget {
         : l10n.dispenserOfflineMessage;
 
     return AlertDialog(
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppBorderRadius.lg),
-        side: const BorderSide(
-          color: AppColors.borderLight,
+        side: BorderSide(
+          color: AppColors.border,
           width: 1,
         ),
       ),
@@ -48,7 +48,7 @@ class DispenserErrorDialog extends StatelessWidget {
             errorType == DispenserErrorType.busy
                 ? Icons.hourglass_empty
                 : Icons.wifi_off,
-            color: AppColors.semanticWarningLight,
+            color: AppColors.warning,
             size: 28,
           ),
           const SizedBox(width: AppSpacing.md),
@@ -56,7 +56,7 @@ class DispenserErrorDialog extends StatelessWidget {
             child: Text(
               title,
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: AppColors.ink,
                 fontSize: AppFontSizes.xl,
                 fontWeight: FontWeight.w600,
               ),
@@ -71,7 +71,7 @@ class DispenserErrorDialog extends StatelessWidget {
           Text(
             message,
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: AppColors.inkSecondary,
               fontSize: AppFontSizes.lg,
             ),
           ),
@@ -79,18 +79,18 @@ class DispenserErrorDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
-              color: AppColors.bgDeep,
+              color: AppColors.well,
               borderRadius: BorderRadius.circular(AppBorderRadius.md),
               border: Border.all(
-                color: AppColors.borderLight,
+                color: AppColors.border,
                 width: 1,
               ),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline,
-                  color: AppColors.semanticInfo,
+                  color: AppColors.inkSecondary,
                   size: 20,
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -98,7 +98,7 @@ class DispenserErrorDialog extends StatelessWidget {
                   child: Text(
                     l10n.dispenserBuyWithoutTokensHint,
                     style: TextStyle(
-                      color: AppColors.semanticInfo,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.base,
                     ),
                   ),
@@ -113,15 +113,15 @@ class DispenserErrorDialog extends StatelessWidget {
         TextButton(
           onPressed: onCancel,
           style: TextButton.styleFrom(
-            backgroundColor: const Color(0x807f1d1d),
+            backgroundColor: AppColors.surface,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppBorderRadius.md),
-              side: const BorderSide(
-                color: AppColors.semanticDanger,
+              side: BorderSide(
+                color: AppColors.danger,
                 width: 1,
               ),
             ),
@@ -129,7 +129,7 @@ class DispenserErrorDialog extends StatelessWidget {
           child: Text(
             l10n.dispenserCancelButton,
             style: TextStyle(
-              color: AppColors.semanticDanger,
+              color: AppColors.danger,
               fontSize: AppFontSizes.lg,
               fontWeight: FontWeight.w600,
             ),
@@ -140,7 +140,7 @@ class DispenserErrorDialog extends StatelessWidget {
         TextButton(
           onPressed: onBuyWithoutTokens,
           style: TextButton.styleFrom(
-            backgroundColor: AppColors.semanticSuccess,
+            backgroundColor: AppColors.accent,
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
               vertical: AppSpacing.md,
@@ -152,7 +152,7 @@ class DispenserErrorDialog extends StatelessWidget {
           child: Text(
             l10n.dispenserBuyWithoutTokensButton,
             style: TextStyle(
-              color: Colors.black,
+              color: AppColors.onAccent,
               fontSize: AppFontSizes.lg,
               fontWeight: FontWeight.w600,
             ),

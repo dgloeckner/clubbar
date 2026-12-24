@@ -19,13 +19,12 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Strong blue when selected: white on #3b82f6 is 3.7:1 (#41).
     final backgroundColor = selected
-        ? AppColors.semanticPrimaryStrong
-        : AppColors.bgSecondary; // Secondary bg when unselected
+        ? AppColors.activeChip
+        : AppColors.surface;
     final textColor = selected
-        ? Colors.white
-        : AppColors.textSecondary; // Secondary text when unselected
+        ? AppColors.onActiveChip
+        : AppColors.inkSecondary;
 
     return GestureDetector(
       onTap: onSelected,
@@ -45,7 +44,7 @@ class CategoryChip extends StatelessWidget {
           color: backgroundColor,
           borderRadius: BorderRadius.circular(AppBorderRadius.full),
           border: Border.all(
-            color: selected ? AppColors.semanticPrimary : AppColors.borderLight,
+            color: selected ? AppColors.activeChip : AppColors.borderStrong,
             width: 1,
           ),
         ),
@@ -69,7 +68,7 @@ class CategoryChip extends StatelessWidget {
                 style: TextStyle(
                   color: textColor,
                   fontSize: AppFontSizes.xl,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ),

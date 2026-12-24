@@ -82,6 +82,18 @@ class ProductCard extends StatefulWidget {
   /// a font changes.
   static double get textLineHeight => metrics.lineHeight;
 
+  /// Family and weight of everything the tile says: the name, its price and
+  /// its size. The grid solver measures in this same style, so the two cannot
+  /// drift into measuring one font and drawing another.
+  static const TextStyle textStyle = TextStyle(
+    fontFamily: AppFonts.condensed,
+    fontWeight: FontWeight.w700,
+    // The theme tracks body text by 0.25 px, which would not scale with the
+    // size the way the solver's em widths do.
+    letterSpacing: 0,
+  );
+
+
   /// Number of lines the name may take before it is ellipsised.
   static int get nameLines => metrics.nameLines;
 
@@ -173,8 +185,8 @@ class _ProductCardState extends State<ProductCard>
     _animationController.reverse();
   }
 
-  /// The pill: an optional volume segment on a slate wash, a hairline, and
-  /// the price on the sky tint. Its widths are [ProductTileMetrics.pillWidth],
+  /// The pill: an optional volume segment, a hairline, and the price, all in
+  /// the tile's well. Its widths are [ProductTileMetrics.pillWidth],
   /// which is what the grid sized the tile against.
   Widget _pricePill() {
     const metrics = ProductCard.metrics;
@@ -186,7 +198,7 @@ class _ProductCardState extends State<ProductCard>
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppBorderRadius.full),
         border: Border.all(
-          color: AppColors.borderPricePill,
+          color: AppColors.border,
           width: metrics.pricePillBorder,
         ),
       ),
@@ -197,8 +209,7 @@ class _ProductCardState extends State<ProductCard>
           children: [
             if (volumeMl != null) ...[
               Container(
-                // A faint slate wash — opacity-only, not a swept colour (#302).
-                color: AppColors.bgVolumeBadge,
+                color: AppColors.well,
                 alignment: Alignment.center,
                 padding: EdgeInsets.only(
                   left: metrics.pillOuterPadding,
@@ -207,21 +218,20 @@ class _ProductCardState extends State<ProductCard>
                 child: Text(
                   formatVolume(volumeMl, widget.locale),
                   maxLines: 1,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
+                  style: ProductCard.textStyle.copyWith(
+                    color: AppColors.inkVolume,
                     fontSize: widget.volumeFontSize,
-                    fontWeight: FontWeight.w700,
                     height: 1.0,
                   ),
                 ),
               ),
               Container(
                 width: metrics.pillDivider,
-                color: AppColors.borderPricePill,
+                color: AppColors.border,
               ),
             ],
             Container(
-              color: AppColors.bgPricePill,
+              color: AppColors.well,
               padding: EdgeInsets.only(
                 left: volumeMl != null
                     ? metrics.pillInnerPadding
@@ -234,10 +244,9 @@ class _ProductCardState extends State<ProductCard>
                 formatPrice(widget.product.priceCents, widget.locale),
                 textAlign: TextAlign.center,
                 maxLines: 1,
-                style: TextStyle(
-                  color: AppColors.infoOnTint,
+                style: ProductCard.textStyle.copyWith(
+                  color: AppColors.ink,
                   fontSize: widget.priceFontSize,
-                  fontWeight: FontWeight.w900,
                   height: ProductCard.textLineHeight,
                 ),
               ),
@@ -267,14 +276,14 @@ class _ProductCardState extends State<ProductCard>
             Opacity(
               opacity: enabled ? 1.0 : 0.45,
               child: Card(
-                color: AppColors.bgCard,
+                color: AppColors.surface,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppBorderRadius.lg),
                   side: BorderSide(
                     color: isInCart
-                        ? AppColors.semanticPrimary
-                        : AppColors.borderLight,
+                        ? AppColors.accent
+                        : AppColors.border,
                     width: isInCart ? 2 : 1,
                   ),
                 ),
@@ -321,10 +330,9 @@ class _ProductCardState extends State<ProductCard>
                             textAlign: TextAlign.center,
                             maxLines: ProductCard.nameLines,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
+                            style: ProductCard.textStyle.copyWith(
+                              color: AppColors.ink,
                               fontSize: widget.nameFontSize,
-                              fontWeight: FontWeight.w700,
                               height: ProductCard.textLineHeight,
                             ),
                           ),
@@ -372,7 +380,7 @@ class _ProductCardState extends State<ProductCard>
                   ),
                   decoration: BoxDecoration(
                     // rgba tint of borderDark — opacity-only, not swept (#302).
-                    color: const Color(0xcc1e293b),
+                    color: AppColors.warningTint,
                     borderRadius: BorderRadius.only(
                       bottomLeft: Radius.circular(AppBorderRadius.lg),
                       bottomRight: Radius.circular(AppBorderRadius.lg),
@@ -384,7 +392,7 @@ class _ProductCardState extends State<ProductCard>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: AppColors.semanticWarningLight,
+                      color: AppColors.warning,
                       fontSize: AppFontSizes.sm,
                       fontWeight: FontWeight.w600,
                     ),
@@ -402,16 +410,16 @@ class _ProductCardState extends State<ProductCard>
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppColors.borderDark,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(AppBorderRadius.full),
                       border: Border.all(
-                        color: AppColors.semanticPrimary,
+                        color: AppColors.accent,
                         width: 1.5,
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.remove,
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                       size: 24,
                     ),
                   ),
@@ -428,8 +436,7 @@ class _ProductCardState extends State<ProductCard>
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    // Strong blue: white on #3b82f6 is 3.7:1 (#41).
-                    color: AppColors.semanticPrimaryStrong,
+                    color: AppColors.accent,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   // The badge bumps when its number changes (#921), the same
@@ -439,10 +446,9 @@ class _ProductCardState extends State<ProductCard>
                     value: widget.quantity,
                     child: Text(
                       '${widget.quantity}x',
-                      style: TextStyle(
-                        color: Colors.white,
+                      style: ProductCard.textStyle.copyWith(
+                        color: AppColors.onAccent,
                         fontSize: AppFontSizes.lg,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),

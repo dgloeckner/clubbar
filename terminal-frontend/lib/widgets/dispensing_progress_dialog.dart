@@ -8,6 +8,7 @@ import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/dispenser_client.dart';
 import 'package:clubbar_terminal/services/sound_service.dart';
 import 'package:clubbar_terminal/utils/app_logger.dart';
+import 'package:clubbar_terminal/utils/design_tokens.dart';
 
 /// States for the dispensing state machine
 enum DispensingState {
@@ -337,7 +338,7 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
               Icon(
                 isError ? Icons.error_outline : Icons.check_circle,
                 size: 48,
-                color: isError ? Colors.red : Colors.green,
+                color: isError ? AppColors.danger : AppColors.success,
               ),
               const SizedBox(height: 16),
               // Show result message - POSITIVE framing even for partial
@@ -353,14 +354,14 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
                 Text(
                   l10n.dispensingPartialCharged(_dispensed),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey[700]),
+                  style: TextStyle(color: AppColors.inkSecondary),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   l10n.dispensingNeedsRefilling,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.orange[700],
+                    color: AppColors.warning,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -403,7 +404,7 @@ class _DispensingProgressDialogState extends State<DispensingProgressDialog> {
             dispensed ? '●' : '○',
             style: TextStyle(
               fontSize: 24,
-              color: dispensed ? Colors.green : Colors.grey,
+              color: dispensed ? AppColors.success : AppColors.inkSecondary,
             ),
           ),
         );

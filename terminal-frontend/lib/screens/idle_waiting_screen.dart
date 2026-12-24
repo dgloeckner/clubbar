@@ -98,13 +98,13 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
     final readerOffline = _readerOffline(context);
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: RadialGradient(
           center: Alignment.center,
           radius: 0.7,
           colors: [
-            Color(0x143b82f6),
-            Colors.transparent,
+            AppColors.surface,
+            AppColors.ground,
           ],
         ),
       ),
@@ -162,10 +162,10 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                                       vertical: AppSpacing.sm,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.semanticDanger.withValues(alpha: 0.95),
+                                      color: AppColors.dangerFill,
                                       borderRadius: BorderRadius.circular(AppBorderRadius.md),
                                       border: Border.all(
-                                        color: AppColors.semanticDanger,
+                                        color: AppColors.danger,
                                         width: 1,
                                       ),
                                     ),
@@ -174,7 +174,7 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                                           .message(AppLocalizations.of(context)!),
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: AppColors.onDangerFill,
                                         fontSize: AppFontSizes.sm,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -194,10 +194,11 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: readerOffline
-                          ? AppColors.semanticDanger
-                          : AppColors.textPrimary,
+                          ? AppColors.danger
+                          : AppColors.ink,
                       fontSize: AppFontSizes.display,
-                      fontWeight: FontWeight.bold,
+                      fontFamily: AppFonts.condensed,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -208,9 +209,9 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                         : l10n.idleSubtitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.xxl,
-                      fontWeight: FontWeight.w400,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxxl),
@@ -222,9 +223,8 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                               ? () => rfidProvider.simulateCardDetection(context)
                               : null,
                           style: ElevatedButton.styleFrom(
-                            // Strong blue: white on #3b82f6 is 3.7:1 (#41).
-                            backgroundColor: AppColors.semanticPrimaryStrong,
-                            disabledBackgroundColor: AppColors.borderLight,
+                            backgroundColor: AppColors.accent,
+                            disabledBackgroundColor: AppColors.border,
                             padding: const EdgeInsets.symmetric(
                               horizontal: AppSpacing.xl,
                               vertical: AppSpacing.md,
@@ -236,7 +236,7 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                           child: Text(
                             l10n.demoScanCard,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.onAccent,
                               fontSize: AppFontSizes.base,
                               fontWeight: FontWeight.w600,
                             ),
@@ -250,7 +250,7 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
                     style: TextStyle(
                       // 40% opacity put this at 2.2:1 (#41). The version is
                       // tertiary, not invisible — that is what textMuted is for.
-                      color: AppColors.textMuted,
+                      color: AppColors.inkSecondary,
                       fontSize: AppFontSizes.xs,
                     ),
                   ),

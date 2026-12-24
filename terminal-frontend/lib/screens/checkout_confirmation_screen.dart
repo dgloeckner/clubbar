@@ -298,7 +298,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             children: [
               ..._receiptHeader(
                 icon: Icons.warning_amber_rounded,
-                iconColor: AppColors.semanticWarning,
+                iconColor: AppColors.warning,
                 title: l10n.checkoutPartialSuccess(receipt.dispensedCount ?? 0),
                 compact: compact,
               ),
@@ -322,8 +322,9 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
               _sendOffText(l10n, receipt.lines),
               key: const Key('receipt-sendoff'),
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: AppColors.ink,
                 fontSize: _receiptTitleSize,
+                fontFamily: AppFonts.condensed,
                 fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.center,
@@ -377,7 +378,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
         // The booking itself did go through — lead with that.
         ..._receiptHeader(
           icon: Icons.check_circle,
-          iconColor: AppColors.semanticSuccess,
+          iconColor: AppColors.success,
           title: l10n.checkoutSuccess,
         ),
 
@@ -387,7 +388,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
           style: TextStyle(
             // Secondary, not muted: this explains why the receipt is thin, so
             // it is text the member has to be able to read (#41).
-            color: AppColors.textSecondary,
+            color: AppColors.inkSecondary,
             fontSize: AppFontSizes.xl,
           ),
           textAlign: TextAlign.center,
@@ -466,8 +467,9 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
       Text(
         title,
         style: TextStyle(
-          color: AppColors.textPrimary,
+          color: AppColors.ink,
           fontSize: _receiptTitleSize,
+          fontFamily: AppFonts.condensed,
           fontWeight: FontWeight.w700,
         ),
         textAlign: TextAlign.center,
@@ -476,7 +478,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
       Text(
         _memberName,
         style: TextStyle(
-          color: AppColors.textSecondary,
+          color: AppColors.inkSecondary,
           fontSize: AppFontSizes.xl,
         ),
         textAlign: TextAlign.center,
@@ -504,9 +506,11 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
               '${line.quantity} ×',
               textAlign: TextAlign.right,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
+                fontFamily: AppFonts.condensed,
                 fontSize: AppFontSizes.xxl,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                fontWeight: FontWeight.w600,
+                fontFeatures: AppFonts.tabularFigures,
               ),
             ),
           ),
@@ -519,7 +523,8 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: AppColors.ink,
+                fontFamily: AppFonts.condensed,
                 fontSize: AppFontSizes.xxl,
                 fontWeight: FontWeight.w600,
               ),
@@ -529,9 +534,11 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
           Text(
             formatPrice(line.totalCents, _locale),
             style: TextStyle(
-              color: AppColors.textPrimary,
+              color: AppColors.ink,
+              fontFamily: AppFonts.condensed,
               fontSize: AppFontSizes.xxl,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              fontWeight: FontWeight.w600,
+              fontFeatures: AppFonts.tabularFigures,
             ),
           ),
         ],
@@ -549,8 +556,8 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
     return Container(
       margin: const EdgeInsets.only(top: AppSpacing.md),
       padding: const EdgeInsets.only(top: AppSpacing.lg),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.borderLight)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [
@@ -558,7 +565,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             child: Text(
               l10n.cartTotal,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontSize: AppFontSizes.xxl,
               ),
             ),
@@ -567,10 +574,12 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             Text(
               formatPrice(originalTotalCents, _locale),
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
+                fontFamily: AppFonts.condensed,
                 fontSize: AppFontSizes.xxl,
+                fontWeight: FontWeight.w600,
                 decoration: TextDecoration.lineThrough,
-                fontFeatures: const [FontFeature.tabularFigures()],
+                fontFeatures: AppFonts.tabularFigures,
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -579,10 +588,11 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
             formatPrice(billedCents, _locale),
             key: const Key('receipt-total'),
             style: TextStyle(
-              color: AppColors.semanticInfo,
+              color: AppColors.ink,
               fontSize: _receiptTotalSize,
+              fontFamily: AppFonts.condensed,
               fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+              fontFeatures: AppFonts.tabularFigures,
             ),
           ),
         ],
@@ -616,7 +626,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
       Text(
         l10n.receiptBalanceLabel,
         style: TextStyle(
-          color: AppColors.textSecondary,
+          color: AppColors.inkSecondary,
           fontSize: AppFontSizes.xl,
         ),
         textAlign: TextAlign.center,
@@ -638,6 +648,7 @@ class _CheckoutConfirmationScreenState extends State<CheckoutConfirmationScreen>
         styleFor: (cents) => TextStyle(
           color: balanceColor(cents, warnAtCents: _warnAtCents),
           fontSize: _receiptBalanceSize,
+          fontFamily: AppFonts.condensed,
           fontWeight: FontWeight.w700,
         ),
         textKey: const Key('receipt-balance'),
@@ -707,7 +718,7 @@ class _DwellBar extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppBorderRadius.full),
           child: ColoredBox(
-            color: AppColors.borderLight,
+            color: AppColors.border,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: fraction.clamp(0.0, 1.0)),
               duration: const Duration(milliseconds: 600),
@@ -716,7 +727,7 @@ class _DwellBar extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: value,
-                  child: const ColoredBox(color: AppColors.textSecondary),
+                  child: ColoredBox(color: AppColors.inkSecondary),
                 ),
               ),
             ),

@@ -270,7 +270,7 @@ void main() {
       // size — so it must not compete with either.
       expect(badge.fontSize!, lessThan(name.fontSize!));
       expect(badge.fontSize!, lessThan(price.fontSize!));
-      expect(badge.color, AppColors.textSecondary);
+      expect(badge.color, AppColors.inkVolume);
     });
   });
 
@@ -278,13 +278,14 @@ void main() {
   /// through its pill rather than by outgrowing the name — #369's finding that
   /// a member picks by name still holds.
   group('ProductCard price pill', () {
-    testWidgets('sits on its own fill, with a border, in the tinted cyan',
+    testWidgets('sits on its own fill, with a border, in ink',
         (WidgetTester tester) async {
       await pumpTile(tester, name: 'Weizenbier', volumeMl: 500);
 
       final price = tester.widget<Text>(find.textContaining('2,00')).style!;
-      expect(price.color, AppColors.infoOnTint);
-      expect(price.fontWeight, FontWeight.w900);
+      expect(price.color, AppColors.ink);
+      expect(price.fontWeight, FontWeight.w700);
+      expect(price.fontFamily, AppFonts.condensed);
 
       // The amount's own segment carries the tint; the pill carries the
       // border round volume and price together.
@@ -296,7 +297,7 @@ void main() {
             )
             .first,
       );
-      expect(segment.color, AppColors.bgPricePill);
+      expect(segment.color, AppColors.well);
       final outline =
           tester.widget<Container>(pill()).decoration as BoxDecoration;
       expect(outline.border, isNotNull);

@@ -141,9 +141,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
   /// sub-pixel precision at the sizes the grid actually renders.
   static const double _measureFontSize = 100.0;
 
-  /// Measures text in [weight] — w700 for a name and a volume, w900 for a
-  /// price, which are the weights the card draws them in.
-  WordWidth _emWidthIn(BuildContext context, FontWeight weight) {
+  /// Measures text in [ProductCard.textStyle], the family and weight the card
+  /// draws a name, a price and a volume in.
+  WordWidth _emWidth(BuildContext context) {
     final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
     if (base != _measuredBase || scaler != _measuredScaler) {
@@ -151,13 +151,12 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
       _measuredBase = base;
       _measuredScaler = scaler;
     }
-    final style = base.merge(TextStyle(
+    final style = base.merge(ProductCard.textStyle.copyWith(
       fontSize: _measureFontSize,
-      fontWeight: weight,
       height: ProductCard.textLineHeight,
     ));
     return (String word) =>
-        _wordWidths.putIfAbsent('${weight.value}:$word', () {
+        _wordWidths.putIfAbsent(word, () {
           final painter = TextPainter(
             text: TextSpan(text: word, style: style),
             textDirection: TextDirection.ltr,
@@ -186,7 +185,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           return Center(
             child: Text(
               l10n.noCategories,
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.ink),
             ),
           );
         }
@@ -394,7 +393,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
       return Center(
         child: Text(
           l10n.noProductsInCategory,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: TextStyle(color: AppColors.inkSecondary),
         ),
       );
     }
@@ -406,13 +405,12 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bold = _emWidthIn(context, FontWeight.w700);
-        final black = _emWidthIn(context, FontWeight.w900);
+        final emWidth = _emWidth(context);
         final geometry = _gridLayout.solve(
           names: names,
           width: constraints.maxWidth,
           height: constraints.maxHeight,
-          wordWidth: bold,
+          wordWidth: emWidth,
           floor: AppFontSizes.productNameFloor,
           ceiling: AppFontSizes.productNameCeiling,
           minimum: AppFontSizes.xxl,
@@ -422,10 +420,10 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           tags: [
             for (final product in products)
               PriceTag(
-                priceEm: black(formatPrice(product.priceCents, memberLang)),
+                priceEm: emWidth(formatPrice(product.priceCents, memberLang)),
                 volumeEm: product.volumeMl == null
                     ? null
-                    : bold(formatVolume(product.volumeMl!, memberLang)),
+                    : emWidth(formatVolume(product.volumeMl!, memberLang)),
               ),
           ],
         );

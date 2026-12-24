@@ -123,28 +123,25 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
   Color _badgeColor() {
     switch (widget.connectionStatus) {
       case ConnectionStatus.online:
-        return AppColors.semanticSuccess;
+        return AppColors.success;
       case ConnectionStatus.offline:
-        return AppColors.semanticDanger;
+        return AppColors.danger;
       case ConnectionStatus.error:
-        return AppColors.semanticPending;
+        return AppColors.warning;
     }
   }
 
-  /// Label colour for a pill tinted with [color] (#41).
+  /// Fill of a pill whose label is [color] (#41).
   ///
-  /// Green and amber clear AA at full strength on both tints this widget uses
-  /// — 15 % when quiet, 25 % when alerting. Red does not: 3.9:1 quiet, and
-  /// only 3.5:1 alerting, because the heavier fill is itself redder. So a red
-  /// pill takes the lighter [AppColors.dangerOnTint] (5.3:1 / 4.7:1). Fill and
-  /// border keep [color] either way, so the pill still reads as red.
-  ///
-  /// Lives here rather than at the call sites so every pill — connection and
-  /// reader, quiet and alerting — is legible by construction.
-  Color _pillTextColor(Color color) {
-    return color == AppColors.semanticDanger
-        ? AppColors.dangerOnTint
-        : color;
+  /// A token of its own rather than a wash of the label's colour: a red label
+  /// on 25 % of itself was 3.5:1, and the heavier the tint, the redder and the
+  /// worse. `contrast_test.dart` holds each of these pairs in both palettes.
+  /// A quiet pill has no fill — it is not asking for anything.
+  Color _pillFill(Color color, {required bool alert}) {
+    if (!alert) return AppColors.bar;
+    return color == AppColors.danger
+        ? AppColors.dangerTint
+        : AppColors.warningTint;
   }
 
   String _badgeText(BuildContext context) {
@@ -184,13 +181,6 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
     bool busy = false,
     String? semanticsLabel,
   }) {
-    // Full strength in both states (#41). Fading the label to 70 % over the
-    // pill's own tint put it at 3.6:1 green / 2.6:1 red / 3.8:1 amber — the
-    // quiet state was the unreadable one, which is most of the time. What
-    // makes an alert shout is the stronger fill, the heavier border and the
-    // larger bold type below, none of which cost legibility.
-    final foreground = _pillTextColor(color);
-
     return Semantics(
       button: true,
       label: semanticsLabel,
@@ -206,9 +196,9 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: alert ? 0.25 : 0.15),
+            color: _pillFill(color, alert: alert),
             border: Border.all(
-              color: color.withValues(alpha: alert ? 0.6 : 0.3),
+              color: alert ? color : AppColors.border,
               width: alert ? 1.5 : 1,
             ),
             borderRadius: BorderRadius.circular(kHeaderPillTouchTarget / 2),
@@ -222,20 +212,20 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(foreground),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 )
               else
-                Icon(icon, size: 18, color: foreground),
+                Icon(icon, size: 18, color: color),
               const SizedBox(width: 6),
               Text(
                 text,
                 style: TextStyle(
-                  color: foreground,
+                  color: color,
                   // A step larger when something is wrong: the pill has to be
                   // read from across the room, not from the stool.
                   fontSize: alert ? AppFontSizes.lg : AppFontSizes.base,
-                  fontWeight: alert ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: alert ? FontWeight.w600 : FontWeight.w500,
                 ),
               ),
             ],
@@ -257,14 +247,14 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
       case RfidReaderStatus.connected:
         return _pill(
           text: l10n.statusReaderOk,
-          color: AppColors.semanticSuccess,
+          color: AppColors.success,
           icon: Icons.nfc,
           alert: false,
         );
       case RfidReaderStatus.disconnected:
         return _pill(
           text: l10n.statusReaderMissing,
-          color: AppColors.semanticDanger,
+          color: AppColors.danger,
           icon: Icons.sensors_off,
           alert: true,
         );
@@ -282,10 +272,10 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppColors.bgSecondary,
+        color: AppColors.bar,
         border: Border(
           bottom: BorderSide(
-            color: AppColors.semanticPrimary.withValues(alpha: 0.2),
+            color: AppColors.border,
             width: 1,
           ),
         ),
@@ -309,7 +299,7 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
               widget.displayName,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: AppColors.inkSecondary,
                 fontSize: AppFontSizes.lg,
                 fontWeight: FontWeight.w500,
               ),
@@ -338,9 +328,10 @@ class _ClubBarHeaderState extends State<ClubBarHeader> {
                 style: TextStyle(
                   // Was a hardcoded #64748b (3.5:1 here) — the clock is text
                   // a member reads, so it gets the secondary token (#41).
-                  color: AppColors.textSecondary,
+                  color: AppColors.inkSecondary,
                   fontSize: AppFontSizes.lg,
-                  fontFamily: 'JetBrains Mono',
+                  fontFamily: AppFonts.condensed,
+                  fontFeatures: AppFonts.tabularFigures,
                   fontWeight: FontWeight.w500,
                 ),
               ),

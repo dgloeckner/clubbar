@@ -48,7 +48,7 @@ class CreditLimitBanner extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     // Amber for both states: over the limit is not an app error, it is the
     // member's tab doing what tabs do. Red is reserved for failures.
-    final accent = AppColors.semanticWarning;
+    final accent = AppColors.warning;
     final headline = check.blocksCheckout
         ? l10n.creditLimitReached
         : l10n.creditLimitApproaching;
@@ -84,8 +84,8 @@ class CreditLimitBanner extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.15),
-        border: Border.all(color: accent.withValues(alpha: 0.5)),
+        color: AppColors.warningTint,
+        border: Border.all(color: accent),
         borderRadius: BorderRadius.circular(AppBorderRadius.md),
       ),
       child: LayoutBuilder(
@@ -111,7 +111,7 @@ class CreditLimitBanner extends StatelessWidget {
                       child: Text(
                         headline,
                         style: TextStyle(
-                          color: AppColors.textPrimary,
+                          color: AppColors.ink,
                           fontSize: AppFontSizes.lg,
                           fontWeight: FontWeight.w600,
                         ),
@@ -125,7 +125,7 @@ class CreditLimitBanner extends StatelessWidget {
                 child: Text(
                   amounts,
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: AppColors.inkSecondary,
                     fontSize: AppFontSizes.base,
                   ),
                 ),

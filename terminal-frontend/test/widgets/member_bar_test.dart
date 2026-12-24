@@ -101,7 +101,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 1480));
 
       final text = balanceText(tester, 'Offener Betrag: 14,80');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('a tab well short of the band is neutral (#926)',
@@ -112,7 +112,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 2300));
 
       final text = balanceText(tester, 'Offener Betrag: 23,00');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('a tab that reaches their own band is amber', (tester) async {
@@ -120,7 +120,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 8000));
 
       final text = balanceText(tester, 'Offener Betrag: 80,00');
-      expect(text.style?.color, AppColors.semanticWarning);
+      expect(text.style?.color, AppColors.warning);
     });
 
     testWidgets('a member with their own ceiling is warned against it',
@@ -132,7 +132,7 @@ void main() {
       );
 
       final text = balanceText(tester, 'Offener Betrag: 40,00');
-      expect(text.style?.color, AppColors.semanticWarning);
+      expect(text.style?.color, AppColors.warning);
     });
 
     testWidgets('the same tab is neutral for a member on the club default',
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget(balanceCents: 4000));
 
       final text = balanceText(tester, 'Offener Betrag: 40,00');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('a member with no ceiling is never amber', (tester) async {
@@ -151,14 +151,14 @@ void main() {
       );
 
       final text = balanceText(tester, 'Offener Betrag: 500,00');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
 
     testWidgets('labels credit and colours it green', (tester) async {
       await tester.pumpWidget(buildTestWidget(balanceCents: -500));
 
       final text = balanceText(tester, 'Guthaben: 5,00');
-      expect(text.style?.color, AppColors.semanticSuccess);
+      expect(text.style?.color, AppColors.success);
     });
 
     testWidgets('a settled account is never shown as a warning',
@@ -168,7 +168,7 @@ void main() {
       // Settled accounts get their own wording, not "Offener Betrag: 0,00"
       // (#296).
       final text = balanceText(tester, 'Nichts offen');
-      expect(text.style?.color, AppColors.textPrimary);
+      expect(text.style?.color, AppColors.ink);
     });
   });
 
@@ -260,13 +260,13 @@ void main() {
       final decoration =
           tester.widget<Container>(purchasesChip().first).decoration
               as BoxDecoration;
-      // Blue where the logout is grey, so the two do not read as one pair.
-      expect(decoration.color, AppColors.semanticPrimaryStrong);
-      // The fill alone is 2.98:1 on this bar — just under the floor #642 set
-      // here — so the lighter blue draws the edge. contrast_test.dart holds
-      // both ratios; this pins that the button reaches for the right tokens.
+      // The one accent belongs to paying (#1123), so this chip is a secondary
+      // button like the sign-out beside it: what makes it findable is its
+      // edge. contrast_test.dart holds the ratio in both palettes; this pins
+      // that the button reaches for the right token.
+      expect(decoration.color, AppColors.surface);
       expect((decoration.border! as Border).top.color,
-          AppColors.semanticPrimaryLight);
+          AppColors.borderStrong);
     });
 
     testWidgets('is one bar tall, and wide enough to be read', (tester) async {

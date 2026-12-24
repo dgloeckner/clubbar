@@ -277,7 +277,7 @@ void main() {
       // Named, not `balanceColor(1450)`: an assertion that re-runs the
       // function under test agrees with it whatever it does. €14.50 is far
       // short of the shipped 8000 band, so the tab reads as ordinary.
-      expect(balance.style!.color, AppColors.textPrimary);
+      expect(balance.style!.color, AppColors.ink);
     });
 
     // Issue #921: the balance counts from what the tab was before this
@@ -314,7 +314,7 @@ void main() {
       final balance =
           tester.widget<Text>(find.byKey(const Key('receipt-balance')));
       expect(balance.data, 'Offener Betrag: 14,50\u00a0€');
-      expect(balance.style!.color, AppColors.textPrimary);
+      expect(balance.style!.color, AppColors.ink);
     });
 
     testWidgets(
@@ -332,7 +332,7 @@ void main() {
             .widget<Text>(find.byKey(const Key('receipt-balance')))
             .style!
             .color,
-        AppColors.textPrimary,
+        AppColors.ink,
       );
 
       // The session moves on underneath the receipt: no member selected, and
@@ -345,7 +345,7 @@ void main() {
       final balance =
           tester.widget<Text>(find.byKey(const Key('receipt-balance')));
       expect(balance.data, 'Offener Betrag: 14,50\u00a0€');
-      expect(balance.style!.color, AppColors.textPrimary);
+      expect(balance.style!.color, AppColors.ink);
     });
 
     testWidgets('has no buttons at all', (WidgetTester tester) async {

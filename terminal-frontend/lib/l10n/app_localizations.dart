@@ -1286,7 +1286,7 @@ abstract class AppLocalizations {
   /// Explains why sales are disabled and what an administrator has to do
   ///
   /// In de, this message translates to:
-  /// **'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen → Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.'**
+  /// **'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen › Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.'**
   String get credentialExpiredInstruction;
 
   /// Checkout button label while the terminal credential has expired

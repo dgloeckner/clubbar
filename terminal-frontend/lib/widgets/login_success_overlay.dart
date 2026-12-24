@@ -8,6 +8,17 @@ import 'package:clubbar_terminal/providers/rfid_provider.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/greeting.dart';
 
+/// The burst is part of the terminal's own welcome, like the start screen it
+/// grows out of: dark whatever palette a member has chosen.
+const _night = AppPalette.dark;
+
+// The glass is an illustration, so it keeps its own colours — the logo's
+// emerald-to-cyan rim and the pour in its mug (`artwork/clubbar-logo.svg`).
+const _emerald = Color(0xff34d399);
+const _logoCyan = Color(0xff06b6d4);
+const _beerLight = Color(0xfffcd34d);
+const _beerDark = Color(0xfff59e0b);
+
 /// Zero-size listener that plays the login success animation into the **root**
 /// overlay whenever a card scan starts a session.
 ///
@@ -219,7 +230,7 @@ class _LoginBurstState extends State<LoginBurst>
                   children: [
                     Positioned.fill(
                       child: ColoredBox(
-                        color: AppColors.bgPrimary.withValues(alpha: scrim),
+                        color: _night.ground.withValues(alpha: scrim),
                       ),
                     ),
                     Positioned.fill(
@@ -249,9 +260,10 @@ class _LoginBurstState extends State<LoginBurst>
                                       ),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: AppColors.textPrimary,
+                                  color: _night.ink,
                                   fontSize: AppFontSizes.display * 0.8,
-                                  fontWeight: FontWeight.bold,
+                                  fontFamily: AppFonts.condensed,
+                                  fontWeight: FontWeight.w700,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -265,8 +277,8 @@ class _LoginBurstState extends State<LoginBurst>
                                   ),
                                   gradient: const LinearGradient(
                                     colors: [
-                                      AppColors.semanticSuccessLight,
-                                      AppColors.brandCyan,
+                                      _emerald,
+                                      _logoCyan,
                                     ],
                                   ),
                                 ),
@@ -318,8 +330,8 @@ class _LoginBurstPainter extends CustomPainter {
 
   /// The logo's accent pair; rings alternate through it.
   static const _accents = [
-    AppColors.semanticSuccessLight,
-    AppColors.brandCyan,
+    _emerald,
+    _logoCyan,
   ];
 
   /// Star sparkles around the badge: angle (radians), distance (in badge
@@ -430,14 +442,14 @@ class _LoginBurstPainter extends CustomPainter {
       center,
       radius * 1.28,
       Paint()
-        ..color = AppColors.semanticSuccessLight.withValues(alpha: 0.1),
+        ..color = _emerald.withValues(alpha: 0.1),
     );
 
     // Dark glass, like the logo's mug body behind the pour.
     canvas.drawCircle(
       center,
       radius,
-      Paint()..color = AppColors.bgDeep.withValues(alpha: 0.92),
+      Paint()..color = _night.well.withValues(alpha: 0.92),
     );
 
     _paintBeer(canvas, center, radius);
@@ -491,7 +503,7 @@ class _LoginBurstPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.brandBeerGold, AppColors.semanticPending],
+          colors: [_beerLight, _beerDark],
         ).createShader(
           Rect.fromLTRB(left, surface - waveAmp, right, bottom),
         ),
@@ -552,7 +564,7 @@ class _LoginBurstPainter extends CustomPainter {
         ..strokeWidth = 14.0
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = AppColors.bgPrimary.withValues(alpha: 0.28),
+        ..color = _night.ground.withValues(alpha: 0.28),
     );
     canvas.drawPath(
       drawn,

@@ -25,7 +25,7 @@ class ErrorBanner extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final danger = AppColors.semanticDanger;
+    final danger = AppColors.danger;
 
     return Container(
       width: double.infinity,
@@ -38,10 +38,10 @@ class ErrorBanner extends StatelessWidget {
         vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
-        // Danger at low alpha over the dark terminal background, so the strip
-        // reads as urgent without the glare of a solid red block.
-        color: danger.withValues(alpha: 0.15),
-        border: Border.all(color: danger.withValues(alpha: 0.5)),
+        // The danger tint rather than the fill, so the strip reads as urgent
+        // without the glare of a solid red block.
+        color: AppColors.dangerTint,
+        border: Border.all(color: danger),
         borderRadius: BorderRadius.circular(AppBorderRadius.md),
       ),
       child: Row(
@@ -52,14 +52,14 @@ class ErrorBanner extends StatelessWidget {
             child: Text(
               message!,
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: AppColors.ink,
                 fontSize: AppFontSizes.base,
               ),
             ),
           ),
           if (onDismiss != null)
             IconButton(
-              icon: Icon(Icons.close, color: AppColors.textPrimary),
+              icon: Icon(Icons.close, color: AppColors.ink),
               onPressed: onDismiss,
             ),
         ],

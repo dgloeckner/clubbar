@@ -81,7 +81,7 @@ class MainLayout extends StatelessWidget {
     final session = context.watch<SessionController>();
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: AppColors.ground,
       appBar: ClubBarHeader(
         connectionStatus: effectiveStatus,
         readerStatus: readerStatus,
@@ -148,7 +148,7 @@ class _TimeoutWarningOverlay extends StatelessWidget {
 
     return Positioned.fill(
       child: ColoredBox(
-        color: const Color(0xd90a1628),
+        color: AppColors.scrim,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -156,16 +156,16 @@ class _TimeoutWarningOverlay extends StatelessWidget {
               Text(
                 l10n.sessionTimeoutWarningTitle,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppColors.ink,
                   fontSize: AppFontSizes.xxl,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
                 l10n.sessionTimeoutWarningBody(secondsLeft),
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: AppColors.inkSecondary,
                   fontSize: AppFontSizes.lg,
                 ),
               ),
@@ -173,9 +173,8 @@ class _TimeoutWarningOverlay extends StatelessWidget {
               FilledButton(
                 key: const Key('session-timeout-continue'),
                 style: FilledButton.styleFrom(
-                  // Strong blue: white on #3b82f6 is 3.7:1 (#41).
-                  backgroundColor: AppColors.semanticPrimaryStrong,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: AppColors.onAccent,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.xl,
                     vertical: AppSpacing.lg,

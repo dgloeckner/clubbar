@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 
-/// The app's established secondary-action style — transparent-blue fill,
-/// blue border, white label — extracted from [cart_summary_bar]'s
+/// The app's established secondary-action style — surface fill, a findable
+/// edge, ink label — extracted from [cart_summary_bar]'s
 /// `_ViewCartButton` for its second use on the checkout receipt (#295).
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
@@ -34,9 +34,9 @@ class SecondaryButton extends StatelessWidget {
             height: height,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             decoration: BoxDecoration(
-              color: const Color(0x333b82f6),
+              color: AppColors.surface,
               border: Border.all(
-                color: const Color(0x663b82f6),
+                color: AppColors.borderStrong,
                 width: 1,
               ),
               borderRadius: borderRadius,
@@ -45,13 +45,13 @@ class SecondaryButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (icon != null) ...[
-                  Icon(icon, color: Colors.white, size: 24),
+                  Icon(icon, color: AppColors.ink, size: 24),
                   const SizedBox(width: 8),
                 ],
                 Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: AppColors.ink,
                     fontSize: AppFontSizes.lg,
                     fontWeight: FontWeight.w600,
                   ),

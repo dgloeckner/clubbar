@@ -750,7 +750,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get credentialExpiredInstruction =>
-      'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen → Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.';
+      'Das API-Token dieses Terminals ist abgelaufen, deshalb kann kein Verkauf mehr gebucht werden. Ein Administrator rotiert das Token in der Verwaltung unter Einstellungen › Zugangsdaten und trägt das neue Token hier ein. Bis dahin bleibt der Verkauf gesperrt.';
 
   @override
   String get credentialExpiredCheckoutBlocked => 'Verkauf gesperrt';
