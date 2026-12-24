@@ -26,30 +26,33 @@ class PriceTag {
 /// name all live here.
 class ProductTileMetrics {
   const ProductTileMetrics({
-    this.cardMargin = 4.0,
     this.padding = 12.0,
-    this.gap = 8.0,
+    this.verticalPadding = 6.0,
+    this.gap = 4.0,
     this.lineHeight = 1.2,
-    this.baseIconSize = 52.0,
-    this.iconScale = 2.0,
-    this.slack = 4.0,
-    this.pricePillPadding = 4.0,
+    this.baseDiscSize = 46.0,
+    this.discScale = 2.0,
+    this.iconShare = 34.0 / 46.0,
+    this.slack = 2.0,
+    this.pricePillPadding = 2.0,
     this.pricePillBorder = 1.0,
     this.nameLines = 1,
-    this.volumeTextScale = 0.6,
-    this.priceScale = 0.9,
+    this.volumeTextScale = 0.675,
+    this.priceScale = 0.825,
     this.pillOuterPadding = 12.0,
     this.pillInnerPadding = 8.0,
     this.pillDivider = 1.0,
   });
 
-  /// `Card`'s default margin, on every side.
-  final double cardMargin;
-
-  /// Padding inside the card (`AppSpacing.md`).
+  /// Padding left and right inside the card (`AppSpacing.md`).
   final double padding;
 
-  /// Vertical gap under the icon and under the name (`AppSpacing.sm`).
+  /// Padding above the disc and below the pill. Tighter than [padding]: the
+  /// name's own leading already sets it off, and 162 px a tile is what puts
+  /// three whole rows on the panel (#1127).
+  final double verticalPadding;
+
+  /// Vertical gap under the disc and under the name.
   final double gap;
 
   /// Line height of name and price as a multiple of the font size.
@@ -60,27 +63,28 @@ class ProductTileMetrics {
   /// block *exactly* `lineHeight * (nameLines * name + price)`.
   final double lineHeight;
 
-  /// Icon edge when the name is at the floor — the 52 that #369 settled,
-  /// which is what keeps two whole rows on the kiosk at the scale a
-  /// production terminal runs. Deliberately *not* a multiple of the type
-  /// scale: a club that raised `xxxl` to 31 raised the text, and 10 px more
-  /// icon per tile would push the second row under the summary bar again.
-  final double baseIconSize;
+  /// Diameter of the coaster disc when the name is at the floor. Deliberately
+  /// *not* a multiple of the type scale: a club that raises the floor raises
+  /// the text, and a disc growing with it would push the third row under the
+  /// summary bar.
+  final double baseDiscSize;
 
-  /// How much the icon grows per pixel the name grows past the floor, so a
+  /// How much the disc grows per pixel the name grows past the floor, so a
   /// category with room scales as one thing rather than as a bigger caption
   /// under the same small picture.
-  final double iconScale;
+  final double discScale;
+
+  /// The product icon's edge as a share of the disc it sits on.
+  final double iconShare;
 
   /// Headroom over the computed height.
   final double slack;
 
   /// Vertical padding inside the price pill, above and below the number.
   ///
-  /// The pill is chrome the flat price text did not have, and it is 10 px of
-  /// it. Unaccounted for, the card overflowed its own tile by exactly the 6 px
-  /// the [slack] could not absorb — silently in production, and as a
-  /// `RenderFlex overflowed` in tests.
+  /// The pill is chrome the flat price text did not have. Unaccounted for, the
+  /// card overflowed its own tile by exactly what the [slack] could not absorb
+  /// — silently in production, and as a `RenderFlex overflowed` in tests.
   final double pricePillPadding;
 
   /// The price pill's 1 px border, top and bottom.
@@ -110,13 +114,9 @@ class ProductTileMetrics {
 
   /// The price's font size as a multiple of the name's, above [priceFloor].
   ///
-  /// The prototype makes the price the loudest thing on the tile, but it was
-  /// drawn at one name size. The solver can set a name anywhere up to
-  /// `productNameMax` (46.5 in the production config) while the price floor is
-  /// a fixed `xxl` (27), so a flat "price is bigger" would be false at the top
-  /// of the range and enormous at the bottom. Taking the larger of the floor
-  /// and 0.9 x the name spends the height the dropped second name line freed on
-  /// the price without adding a config key nobody asked for.
+  /// The member picks by name and then checks the price, so the price is the
+  /// second-largest thing on the tile at every size: 33 under a name at 40,
+  /// 49.5 under one at 60 (#1127).
   final double priceScale;
 
   /// Horizontal padding at the pill's two rounded ends (`AppSpacing.md`).
@@ -129,19 +129,22 @@ class ProductTileMetrics {
   final double pillDivider;
 
   /// Horizontal room the chrome takes out of a tile.
-  double get horizontalInset => 2 * (cardMargin + padding);
+  double get horizontalInset => 2 * padding;
 
   /// Vertical room that does not scale with the type.
   double get fixedHeight =>
-      2 * cardMargin +
-      2 * padding +
+      2 * verticalPadding +
       2 * gap +
       slack +
       2 * (pricePillPadding + pricePillBorder);
 
-  /// Icon edge for a name at [nameFontSize] when the floor is [floor].
+  /// Disc diameter for a name at [nameFontSize] when the floor is [floor].
+  double discSize(double nameFontSize, double floor) =>
+      baseDiscSize + discScale * (nameFontSize - floor);
+
+  /// Icon edge on that disc.
   double iconSize(double nameFontSize, double floor) =>
-      baseIconSize + iconScale * (nameFontSize - floor);
+      iconShare * discSize(nameFontSize, floor);
 
   /// Width the name may occupy inside a tile of [tileWidth].
   double innerWidth(double tileWidth) => tileWidth - horizontalInset;
@@ -200,7 +203,7 @@ class ProductTileMetrics {
   /// when the name floor is [floor] and the price floor is [priceFloor].
   double tileHeight(double nameFontSize, double priceFloor, double floor) =>
       fixedHeight +
-      iconSize(nameFontSize, floor) +
+      discSize(nameFontSize, floor) +
       lineHeight *
           (nameLines * nameFontSize + priceFontSize(nameFontSize, priceFloor));
 
@@ -211,10 +214,10 @@ class ProductTileMetrics {
   /// rises strictly with the name size, so exactly one of them is consistent
   /// with its own branch condition — try the steeper one first and fall back.
   double nameFontSizeFor(double tileHeight, double priceFloor, double floor) {
-    final base = tileHeight - fixedHeight - baseIconSize + iconScale * floor;
-    final common = iconScale + nameLines * lineHeight;
+    final base = tileHeight - fixedHeight - baseDiscSize + discScale * floor;
+    final common = discScale + nameLines * lineHeight;
 
-    // Above the knee, where the price is 0.9 x the name and grows with it.
+    // Above the knee, where the price grows with the name.
     final scaled = base / (common + lineHeight * priceScale);
     if (scaled > _priceKnee(priceFloor)) return scaled;
 
@@ -232,7 +235,7 @@ class ProductGridGeometry {
     required this.nameFontSize,
     required this.priceFontSize,
     required this.volumeFontSize,
-    required this.iconSize,
+    required this.discSize,
     required this.scrolls,
     required this.namesEllipsized,
     required this.wordsBroken,
@@ -254,7 +257,8 @@ class ProductGridGeometry {
   /// The volume badge's text size, likewise derived from the name's.
   final double volumeFontSize;
 
-  final double iconSize;
+  /// Diameter of the coaster disc the product icon sits on.
+  final double discSize;
 
   /// Whether the rows exceed the viewport at this size.
   final bool scrolls;
@@ -309,8 +313,8 @@ class ProductGridGeometry {
 ///    of the category fits, so tiles never argue with each other.
 /// 3. **Large, adaptive, bounded.** Between [floor] — `productNameMin` in
 ///    config, the size the club wants at minimum — and [ceiling]
-///    (`productNameMax`). The solver tries every column count the width allows and
-///    keeps the one that yields the largest name: a sparse category gets
+///    (`productNameMax`). The solver tries every column count the width allows,
+///    up to [maxColumns], and keeps the one that yields the largest name: a sparse category gets
 ///    fewer, wider tiles that fill the screen; a full one stays at the floor
 ///    and scrolls, as issue #29 settled. It goes *below* the floor only to keep
 ///    a word whole, only after fewer columns have been tried, and never below
@@ -322,6 +326,7 @@ class ProductGridLayout {
     this.bottomPadding = 12.0,
     this.minTileWidth = 160.0,
     this.maxTileWidth = 420.0,
+    this.maxColumns = 3,
   });
 
   final ProductTileMetrics metrics;
@@ -338,6 +343,11 @@ class ProductGridLayout {
   /// Widest tile allowed. Two products on a 1920 px screen would otherwise
   /// become 940 px billboards around a 78 px icon.
   final double maxTileWidth;
+
+  /// Most columns ever used, however wide the screen and short the names
+  /// (#1127). A fourth column buys one more product a row and pays for it with
+  /// the size of every name on the screen.
+  final int maxColumns;
 
   /// Sizes below this are compared as equal, so float noise cannot pick a
   /// column count.
@@ -386,13 +396,11 @@ class ProductGridLayout {
         .map((name) => _longestWordEm(name, wordWidth))
         .fold<double>(0, math.max);
 
-    final maxColumns = math.max(
-      1,
-      math.min(count, ((width + spacing) / (minTileWidth + spacing)).floor()),
-    );
+    final fitting = ((width + spacing) / (minTileWidth + spacing)).floor();
+    final most = math.max(1, math.min(math.min(count, maxColumns), fitting));
 
     _Candidate? best;
-    for (var columns = 1; columns <= maxColumns; columns++) {
+    for (var columns = 1; columns <= most; columns++) {
       final rawTileWidth = (width - (columns - 1) * spacing) / columns;
       final tileWidth = math.min(maxTileWidth, rawTileWidth);
       final rows = (count + columns - 1) ~/ columns;
@@ -475,7 +483,7 @@ class ProductGridLayout {
         nameFontSize: nameFontSize,
         priceFontSize: metrics.priceFontSize(nameFontSize, priceFloor),
         volumeFontSize: metrics.volumeFontSize(nameFontSize),
-        iconSize: metrics.iconSize(nameFontSize, floor),
+        discSize: metrics.discSize(nameFontSize, floor),
         scrolls: scrolls,
         namesEllipsized: namesEllipsized,
         wordsBroken: wordsBroken,

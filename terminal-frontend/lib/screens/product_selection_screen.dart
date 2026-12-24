@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -100,8 +102,8 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
   //    "Alkoholfreies" needs ~190 px at the shipped `xxxl`; at the scale a
   //    production terminal runs it needs ~226 in a 208 px line, and Flutter
   //    splits it mid-word with no hyphen. The solver measures every word of
-  //    the category and chooses a column count and size at which every name
-  //    wraps at spaces into two lines with every word whole.
+  //    the category and chooses a column count — three at most (#1127) — and
+  //    a size at which every name fits its one line.
   //  * One size per category: the largest at which *every* name fits.
   //  * `fontSizes.productNameMin` is the floor — the size the club wants at
   //    minimum — and `fontSizes.productNameMax` the ceiling. A sparse
@@ -311,16 +313,11 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
               Expanded(
                 child: LoadingOverlay(
                   isLoading: isCheckoutInFlight,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _horizontalPadding,
-                    ),
-                    child: _buildProductGrid(
-                      context,
-                      categories[_selectedCategoryIndex],
-                      productsProvider,
-                      cartProvider,
-                    ),
+                  child: _buildProductGrid(
+                    context,
+                    categories[_selectedCategoryIndex],
+                    productsProvider,
+                    cartProvider,
                   ),
                 ),
               ),
@@ -390,9 +387,10 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final emWidth = _emWidth(context);
+        final available = constraints.maxWidth - 2 * _horizontalPadding;
         final geometry = _gridLayout.solve(
           names: names,
-          width: constraints.maxWidth,
+          width: available,
           height: constraints.maxHeight,
           wordWidth: emWidth,
           floor: AppFontSizes.productNameFloor,
@@ -412,6 +410,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           ],
         );
 
+        final margin = _horizontalPadding +
+            math.max(0.0, available - geometry.usedWidth(_gridSpacing)) / 2;
+
         final grid = GridView.builder(
           // A flat `md`, not `CartSummaryBar.height` (#369). #293 reserved a
           // whole bar's worth of space here on the premise that the bar was
@@ -421,7 +422,13 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           // overlap. The 93 px was dead scroll at the end of the list. What
           // #293 actually wanted — the last row visibly clearing the bar's
           // top border — is 12.
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          //
+          // The side margins are the grid's own, not a box around it: the
+          // scrollbar is painted over the viewport's edge, and this way that
+          // edge is the screen's rather than the last tile's. Where the tile
+          // cap bit — two products are two capped tiles, not two billboards —
+          // the margins take up the rest and centre the grid.
+          padding: EdgeInsets.fromLTRB(margin, 0, margin, AppSpacing.md),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: geometry.columns,
             // A pinned height, rather than an aspect ratio: the card's
@@ -453,19 +460,9 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
           ),
         );
 
-        // The tile cap bit: two products on a wide screen are two tiles of
-        // the capped width, centred, rather than two billboards.
         // A row under the summary bar must read as "more below", not as
         // nothing there.
-        final hinted = ScrollMoreHint(child: grid);
-        final usedWidth = geometry.usedWidth(_gridSpacing);
-        if (usedWidth < constraints.maxWidth - 0.5) {
-          return Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(width: usedWidth, child: hinted),
-          );
-        }
-        return hinted;
+        return ScrollMoreHint(child: grid);
       },
     );
   }
@@ -516,7 +513,7 @@ class _ProductSelectionScreenState extends State<ProductSelectionScreen> {
       // solved from, so the card has to draw at exactly them (ADR-0056).
       priceFontSize: geometry.priceFontSize,
       volumeFontSize: geometry.volumeFontSize,
-      iconSize: geometry.iconSize,
+      discSize: geometry.discSize,
       quantity: quantity,
       enabled: sellable,
       unavailableNote: sellable

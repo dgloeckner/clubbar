@@ -895,8 +895,8 @@ for the app to connect). Omitted keys fall back to the defaults shown below.
     "xxl":     22,
     "xxxl":    26,
     "display": 55,
-    "productNameMin": 26,
-    "productNameMax": 39
+    "productNameMin": 40,
+    "productNameMax": 60
   },
 
   "dispenser": {
@@ -939,7 +939,7 @@ for the app to connect). Omitted keys fall back to the defaults shown below.
 | `fontSizes.xl` | number | `20` | Extra-large — quantity badges, line totals, "Neuer Kontostand" in cart. |
 | `fontSizes.xxl` | number | `22` | The price on a product tile, the "Gesamt" label in the cart footer, the checkout confirmation's amounts. |
 | `fontSizes.xxxl` | number | `26` | The member name in the member bar and the base of the checkout confirmation title. |
-| `fontSizes.productNameMin` | number | `xxxl` | The **smallest** a product name on the grid is set at. Each category is set at one size, the largest between this and `productNameMax` at which every name of the category fits its tile with every word whole: a full category sits at this floor and scrolls; a sparse one grows. Falls back to `xxxl` when absent, which is what the name was set at before this key existed. |
+| `fontSizes.productNameMin` | number | the larger of `40` and `xxxl` | The **smallest** a product name on the grid is set at. Each category is set at one size, the largest between this and `productNameMax` at which every name of the category fits its tile on one line, in at most three columns: a full category sits at this floor and scrolls; a sparse one grows. Price and volume follow it (0.825 × and 0.675 ×). Leave it out to get the default; a value set here wins, larger or smaller. Before the redesign the default was `xxxl` alone, so a terminal that does not set this key shows larger names after the update. |
 | `fontSizes.productNameMax` | number | 1.5 × `productNameMin` | The **largest** a product name on the grid is set at, so three snacks do not become billboards. |
 | `fontSizes.display` | number | `55` | Idle screen headline ("Durstig?" / reader-offline title) — the one display-size string in the app. |
 | `dispenser.enabled` | bool | `false` | Enable the sauna token dispenser integration. |

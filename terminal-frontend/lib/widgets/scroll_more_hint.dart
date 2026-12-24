@@ -16,8 +16,10 @@ class ScrollMoreHint extends StatefulWidget {
 
   final Widget child;
 
-  /// Height of the fade over the list's foot.
-  static const double fadeHeight = 56.0;
+  /// Height of the fade over the list's foot: what the kiosk shows of the
+  /// fourth product row (#1127), so the fade lies on that row and not on the
+  /// prices of the third.
+  static const double fadeHeight = 40.0;
 
   @override
   State<ScrollMoreHint> createState() => _ScrollMoreHintState();

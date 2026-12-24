@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
 import 'package:clubbar_terminal/utils/formatters.dart';
-import 'package:clubbar_terminal/utils/icon_registry.dart';
 import 'package:clubbar_terminal/utils/product_grid_layout.dart';
 import 'package:clubbar_terminal/widgets/cart_flight.dart';
+import 'package:clubbar_terminal/widgets/coaster_disc.dart';
 
 class ProductCard extends StatefulWidget {
   final ProductsCacheData product;
@@ -34,10 +34,8 @@ class ProductCard extends StatefulWidget {
 
   /// Size of the product name — the tile's headline.
   ///
-  /// Member feedback: product names were too small. The name was `xl` under a
-  /// price at `xxl`: the amount louder than the thing it is the amount for, on
-  /// a 7" panel read standing up. A member picks by name and reads the price
-  /// second, so the name is the larger of the two (#369).
+  /// A member picks by name and reads the price second, so the name is the
+  /// larger of the two (#369).
   ///
   /// Chosen by `ProductSelectionScreen` for the whole category, not by the
   /// card: one size for every tile the member is looking at, the largest at
@@ -48,22 +46,19 @@ class ProductCard extends StatefulWidget {
   /// on its own still looks like a card.
   final double nameFontSize;
 
-  /// Size of the price — the loudest number on the tile (#878).
-  ///
-  /// Derived from [nameFontSize] by [ProductTileMetrics.priceFontSize]: the
-  /// larger of `xxl` and 0.9 x the name. The height the dropped second name
-  /// line freed goes here, because a member picks by name and then checks the
-  /// price. Passed in rather than recomputed, so the card draws at the number
-  /// the grid solved the tile's height from.
+  /// Size of the price, derived from [nameFontSize] by
+  /// [ProductTileMetrics.priceFontSize]. Passed in rather than recomputed, so
+  /// the card draws at the number the grid solved the tile's height from.
   final double priceFontSize;
 
   /// Size of the volume's text in the price pill, likewise derived from
   /// [nameFontSize].
   final double volumeFontSize;
 
-  /// Edge of the product icon — 52 at the floor, growing with whatever room
-  /// the category's name size has over it, so the tile scales as one thing.
-  final double iconSize;
+  /// Diameter of the coaster disc behind the product icon — 46 at the floor,
+  /// growing with whatever room the category's name size has over it, so the
+  /// tile scales as one thing.
+  final double discSize;
 
   /// The geometry the card draws with and the grid sizes with, shared so the
   /// two cannot drift apart.
@@ -71,15 +66,10 @@ class ProductCard extends StatefulWidget {
 
   /// Line height of the name and the price, as a multiple of the font size.
   ///
-  /// Pinned rather than left to the font, for the same reason the member bar
-  /// pins its own: Roboto's natural line box is ~1.34 em, and at the scale a
-  /// production terminal runs (`xxxl` 31) that is 12 px per tile the grid
-  /// could not spare — the second row sat cut off behind the summary bar
-  /// whenever the credit-limit banner was up. 1.2 is ordinary leading for a
-  /// bold two-line headline, and it makes the tile's text block *exactly*
-  /// `textLineHeight * (2 * name + price)`, which is what the grid sizes the
-  /// tile from — no longer a measured figure that has to be re-measured when
-  /// a font changes.
+  /// Pinned rather than left to the font, so the tile's text block is
+  /// *exactly* `textLineHeight * (name + price)`, which is what the grid sizes
+  /// the tile from — not a measured figure that has to be re-measured when a
+  /// font changes.
   static double get textLineHeight => metrics.lineHeight;
 
   /// Family and weight of everything the tile says: the name, its price and
@@ -111,7 +101,7 @@ class ProductCard extends StatefulWidget {
     double? nameFontSize,
     double? priceFontSize,
     double? volumeFontSize,
-    double? iconSize,
+    double? discSize,
   })  : nameFontSize = nameFontSize ?? AppFontSizes.productNameFloor,
         priceFontSize = priceFontSize ??
             metrics.priceFontSize(
@@ -120,8 +110,8 @@ class ProductCard extends StatefulWidget {
         volumeFontSize = volumeFontSize ??
             metrics.volumeFontSize(
                 nameFontSize ?? AppFontSizes.productNameFloor),
-        iconSize = iconSize ??
-            metrics.iconSize(nameFontSize ?? AppFontSizes.productNameFloor,
+        discSize = discSize ??
+            metrics.discSize(nameFontSize ?? AppFontSizes.productNameFloor,
                 AppFontSizes.productNameFloor);
 
   @override
@@ -276,7 +266,8 @@ class _ProductCardState extends State<ProductCard>
             Opacity(
               opacity: enabled ? 1.0 : 0.45,
               child: Card(
-                color: AppColors.surface,
+                margin: EdgeInsets.zero,
+                color: isInCart ? AppColors.accentTint : AppColors.surface,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppBorderRadius.lg),
@@ -284,30 +275,26 @@ class _ProductCardState extends State<ProductCard>
                     color: isInCart
                         ? AppColors.accent
                         : AppColors.border,
-                    width: isInCart ? 2 : 1,
+                    width: isInCart ? 3 : 1,
                   ),
                 ),
                 child: Container(
-                  // `md`, not `lg` (#369). Together with the smaller icon
-                  // below this takes 24 px off every tile, which is what buys
-                  // the grid a whole second row on a 1280x800 kiosk. The grid
-                  // sizes the tile from [metrics], which carries the same
-                  // number.
-                  padding: EdgeInsets.all(ProductCard.metrics.padding),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppBorderRadius.lg),
-                    boxShadow: const [],
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ProductCard.metrics.padding,
+                    vertical: ProductCard.metrics.verticalPadding,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Icon — 52 at the floor, and `sm` under it: the 12 px
-                      // this gave back is what paid for the larger name.
-                      KeyedSubtree(
-                        key: _iconKey,
-                        child: getProductIcon(widget.product.iconName,
-                            size: widget.iconSize),
+                      // The product on its coaster, whose colour says which
+                      // kind of thing it is.
+                      CoasterDisc(
+                        iconName: widget.product.iconName,
+                        size: widget.discSize,
+                        iconSize:
+                            ProductCard.metrics.iconShare * widget.discSize,
+                        iconKey: _iconKey,
                       ),
                       SizedBox(height: ProductCard.metrics.gap),
 
@@ -341,17 +328,15 @@ class _ProductCardState extends State<ProductCard>
 
                       SizedBox(height: ProductCard.metrics.gap),
 
-                      // Size and price — one pill, `0,5 l │ 2,00 €`, and the
-                      // loudest thing on the tile.
+                      // Size and price — one pill, `0,5 l │ 2,00 €`.
                       //
                       // The member picks by name and then checks the price;
                       // the size (ADR-0056) is read with it, as "this much,
                       // for this price". The pill is one line tall with or
                       // without a volume, so a Sauna-Token's price sits level
                       // with its neighbours' — the invariant commit 2b4d50b5
-                      // pinned the name box for. `semanticInfo` on a fill of
-                      // its own with a 1 px border: the contrast of that
-                      // pairing is asserted in `contrast_test.dart`.
+                      // pinned the name box for. The contrast of its text on
+                      // the well is asserted in `contrast_test.dart`.
                       //
                       // The grid sizes the type so the pill fits the tile;
                       // `scaleDown` is only the fallback for a price floor too
@@ -399,28 +384,30 @@ class _ProductCardState extends State<ProductCard>
                   ),
                 ),
               ),
-            // Minus button — top-left, large touch target
+            // Minus button — top left, beside the disc and clear of the name
+            // below it.
             if (isInCart && widget.onDecrement != null)
               Positioned(
-                top: 8,
-                left: 8,
+                top: 6,
+                left: 6,
                 child: GestureDetector(
                   onTap: widget.onDecrement,
                   child: Container(
-                    width: 44,
-                    height: 44,
+                    key: const ValueKey('product-card-minus'),
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(AppBorderRadius.full),
                       border: Border.all(
-                        color: AppColors.accent,
-                        width: 1.5,
+                        color: AppColors.ink,
+                        width: 2,
                       ),
                     ),
                     child: Icon(
                       Icons.remove,
-                      color: AppColors.inkSecondary,
-                      size: 24,
+                      color: AppColors.ink,
+                      size: 28,
                     ),
                   ),
                 ),
@@ -428,16 +415,17 @@ class _ProductCardState extends State<ProductCard>
             // Count badge — top-right
             if (isInCart)
               Positioned(
-                top: 8,
-                right: 8,
+                top: 7,
+                right: 7,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
+                  key: const ValueKey('product-card-count'),
+                  height: 46,
+                  constraints: const BoxConstraints(minWidth: 56),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppBorderRadius.md),
                   ),
                   // The badge bumps when its number changes (#921), the same
                   // pop the running total plays when a sprite lands there —
@@ -445,10 +433,11 @@ class _ProductCardState extends State<ProductCard>
                   child: PopOnChange(
                     value: widget.quantity,
                     child: Text(
-                      '${widget.quantity}x',
+                      '${widget.quantity}×',
                       style: ProductCard.textStyle.copyWith(
                         color: AppColors.onAccent,
-                        fontSize: AppFontSizes.lg,
+                        fontSize: 28,
+                        height: 1.0,
                       ),
                     ),
                   ),

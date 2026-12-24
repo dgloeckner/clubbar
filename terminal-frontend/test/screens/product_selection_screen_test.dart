@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'dart:convert';
+import 'package:clubbar_terminal/app/kiosk_scroll_behavior.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/l10n/app_localizations.dart';
 import 'package:clubbar_terminal/models/cart_item.dart';
@@ -624,7 +625,7 @@ void main() {
 
         expect(sparse.nameFontSize, greaterThan(full.nameFontSize));
         expect(sparse.nameFontSize, AppFontSizes.productNameCeiling);
-        expect(sparse.iconSize, greaterThan(full.iconSize),
+        expect(sparse.discSize, greaterThan(full.discSize),
             reason: 'the tile scales as one thing, not as a caption');
         // Readable, not screen-tall: three snacks must not become giant cards.
         expect(sparseTile.height, lessThan(320));
@@ -632,7 +633,7 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('a configured productNameMin is the floor, not xxxl',
+      testWidgets('a configured productNameMin is the floor, not the default',
           (WidgetTester tester) async {
         addTearDown(() {
           AppFontSizes.productNameMin = null;
@@ -742,31 +743,69 @@ void main() {
         });
       });
 
-      testWidgets('column count follows the screen width, not a fixed 4',
-          (WidgetTester tester) async {
-        int columnsOf(WidgetTester tester) {
+      int columnsOf(WidgetTester tester) {
+        final cards = find.byType(ProductCard);
+        final firstTop = tester.getTopLeft(cards.first).dy;
+        return Iterable<int>.generate(tester.widgetList(cards).length)
+            .where((i) => tester.getTopLeft(cards.at(i)).dy == firstTop)
+            .length;
+      }
+
+      // Was "column count follows the screen width": wider screens bought more
+      // columns without end. #1127 reverses that on purpose — past three, the
+      // width goes to the type.
+      testWidgets('a narrow screen has fewer columns, a wide one never more '
+          'than three', (WidgetTester tester) async {
+        String short(int i) => 'Weizen';
+        await pumpCatalog(tester, 12,
+            surface: const Size(640, 480), name: (i) => 'Alkoholfreies Weizen');
+        expect(columnsOf(tester), lessThan(3));
+
+        for (final surface in const [Size(1280, 800), Size(1920, 1080)]) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await pumpCatalog(tester, 12, surface: surface, name: short);
+          expect(columnsOf(tester), 3, reason: '$surface');
+          expect(tester.getSize(find.byType(ProductCard).first).width,
+              lessThanOrEqualTo(420));
+          // Centred where the tile cap leaves room over.
           final cards = find.byType(ProductCard);
-          final firstTop = tester.getTopLeft(cards.first).dy;
-          return tester
-              .widgetList(cards)
-              .toList()
-              .asMap()
-              .keys
-              .where((i) => tester.getTopLeft(cards.at(i)).dy == firstTop)
-              .length;
+          expect(tester.getTopLeft(cards.first).dx,
+              closeTo(surface.width - tester.getTopRight(cards.at(2)).dx, 0.5));
         }
+      });
 
-        await pumpCatalog(tester, 12, surface: const Size(1920, 1080));
-        final wideColumns = columnsOf(tester);
-        final wideTile = tester.getSize(find.byType(ProductCard).first);
+      // #1127, from render boxes: the kiosk is 1280x800 and the bar above this
+      // screen takes 80 of it (#1126).
+      testWidgets('three rows are whole on the kiosk and a fourth begins',
+          (WidgetTester tester) async {
+        await pumpCatalog(tester, 12,
+            surface: const Size(1280, 720), name: (i) => 'Tee');
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await pumpCatalog(tester, 12, surface: const Size(1024, 768));
-        final narrowColumns = columnsOf(tester);
+        final cards = find.byType(ProductCard);
+        final viewport = tester.getRect(find.byType(GridView));
+        expect(columnsOf(tester), 3);
+        for (var i = 0; i < 9; i++) {
+          final tile = tester.getRect(cards.at(i));
+          expect(tile.top, greaterThanOrEqualTo(viewport.top));
+          expect(tile.bottom, lessThanOrEqualTo(viewport.bottom),
+              reason: 'tile $i');
+        }
+        final fourth = tester.getRect(cards.at(9));
+        expect(fourth.top, lessThan(viewport.bottom - 20),
+            reason: 'enough of it to say there is one');
+        expect(fourth.bottom, greaterThan(viewport.bottom));
+        expect(viewport.bottom,
+            lessThanOrEqualTo(tester.getRect(find.byType(CartSummaryBar)).top),
+            reason: 'cut by the fade, never hidden behind the bar');
+      });
 
-        expect(wideColumns, greaterThan(narrowColumns));
-        // Wider screen, not wider tiles without bound.
-        expect(wideTile.width, lessThanOrEqualTo(420));
+      testWidgets('the scrollbar runs in the margin, not over the last tile',
+          (WidgetTester tester) async {
+        await pumpCatalog(tester, 40, name: (i) => 'Tee');
+
+        final tile = tester.getRect(find.byType(ProductCard).at(2));
+        expect(tester.getRect(find.byType(GridView)).right - tile.right,
+            greaterThanOrEqualTo(KioskScrollBehavior.thumbGutter));
       });
 
       // The tile height used to be pinned at 218, measured when `xl` was 18.
@@ -822,13 +861,16 @@ void main() {
 
         testWidgets('a bigger scale buys a taller tile, not a clipped one',
             (WidgetTester tester) async {
+          // The second scale is past the name's own default of 40, below which
+          // the scale leaves the tile alone (#1127).
+          //
           // Short names, so the scale is what sizes the tile — a name too
           // wide for the test font would be width-bound at either scale.
           String short(int i) => 'Bier $i';
 
           useScale(tester,
               xs: 12, sm: 13, base: 14, lg: 16, xl: 18, xxl: 20, xxxl: 24);
-          await pumpCatalog(tester, 9, name: short);
+          await pumpCatalog(tester, 40, name: short);
           final small = tester.getSize(find.byType(ProductCard).first).height;
 
           // The screen is pumped as a const widget, so an identical second
@@ -837,8 +879,8 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
 
           useScale(tester,
-              xs: 16, sm: 17, base: 20, lg: 22, xl: 24, xxl: 26, xxxl: 30);
-          await pumpCatalog(tester, 9, name: short);
+              xs: 24, sm: 26, base: 30, lg: 33, xl: 36, xxl: 40, xxxl: 48);
+          await pumpCatalog(tester, 40, name: short);
           final large = tester.getSize(find.byType(ProductCard).first).height;
 
           expect(large, greaterThan(small),
@@ -959,7 +1001,7 @@ void main() {
         // depends on the cart; the padding under the grid is still only `md`.
         expect(find.byType(CartSummaryBar), findsOneWidget);
         final grid = tester.widget<GridView>(find.byType(GridView));
-        expect(grid.padding, const EdgeInsets.only(bottom: AppSpacing.md));
+        expect((grid.padding as EdgeInsets).bottom, AppSpacing.md);
       });
 
       testWidgets(
@@ -969,7 +1011,7 @@ void main() {
 
         expect(find.byType(CartSummaryBar), findsOneWidget);
         final grid = tester.widget<GridView>(find.byType(GridView));
-        expect(grid.padding, const EdgeInsets.only(bottom: AppSpacing.md));
+        expect((grid.padding as EdgeInsets).bottom, AppSpacing.md);
         // The regression this guards: reserving the bar's height here does not
         // move the last row anywhere the viewport can see, it just adds that
         // much emptiness to the scroll.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clubbar_terminal/database/database.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/widgets/coaster_disc.dart';
 import 'package:clubbar_terminal/widgets/styled_components/product_card.dart';
 import '../test_helpers.dart';
 
@@ -155,7 +156,7 @@ void main() {
               nameFontSize: nameFontSize,
               priceFontSize: priceFontSize,
               volumeFontSize: metrics.volumeFontSize(nameFontSize),
-              iconSize: metrics.iconSize(nameFontSize, nameFontSize),
+              discSize: metrics.discSize(nameFontSize, nameFontSize),
             ),
           ),
         ),
@@ -315,11 +316,9 @@ void main() {
       expect(texts.single, contains('2,00'));
     });
 
-    testWidgets('grows with the name once 0.9 x the name clears its floor',
+    testWidgets('grows with the name once 0.825 x the name clears its floor',
         (WidgetTester tester) async {
-      // At the floor the price sits on `xxl`; at the ceiling it is 0.9 x the
-      // name, which is the recommendation #878 left open for review.
-      await pumpTile(tester, name: 'Cola', nameFontSize: 46.5);
+      await pumpTile(tester, name: 'Cola', nameFontSize: 60);
       final atCeiling =
           tester.widget<Text>(find.textContaining('2,00')).style!.fontSize!;
 
@@ -327,7 +326,7 @@ void main() {
       final atFloor =
           tester.widget<Text>(find.textContaining('2,00')).style!.fontSize!;
 
-      expect(atCeiling, closeTo(0.9 * 46.5, 1e-9));
+      expect(atCeiling, closeTo(49.5, 1e-9));
       expect(atFloor, AppFontSizes.xxl,
           reason: 'never below the price floor');
     });
@@ -429,7 +428,7 @@ void main() {
           // Closest first: the badge's own pop, not the whole tile's
           // press-scale further up the tree.
           .widget<ScaleTransition>(find.ancestor(
-            of: find.text('2x'),
+            of: find.text('2×'),
             matching: find.byType(ScaleTransition),
           ).first)
           .scale
@@ -454,6 +453,116 @@ void main() {
       await tester.pumpAndSettle();
       expect(badgeScale(), closeTo(1.0, 0.001));
       expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  /// #1127, in the bundled family and a tile of the kiosk's width.
+  group('ProductCard at the kiosk\'s sizes (#1127)', () {
+    setUpAll(loadRealFonts);
+
+    const metrics = ProductCard.metrics;
+    const floor = AppFontSizes.productNameDefault;
+    // (1240 - 2 x 12) / 3.
+    const tileWidth = 405.0;
+    const longest = 'Alkoholfreies Weizen';
+
+    Future<void> pumpKioskTile(
+      WidgetTester tester, {
+      required String name,
+      double size = floor,
+      int? volumeMl,
+      int quantity = 0,
+    }) =>
+        tester.pumpWidget(
+          createTestApp(
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: tileWidth,
+                  height: metrics.tileHeight(size, AppFontSizes.xxl, floor),
+                  child: ProductCard(
+                    product: product(volumeMl: volumeMl),
+                    productName: name,
+                    locale: 'de',
+                    onTap: () {},
+                    onDecrement: () {},
+                    quantity: quantity,
+                    nameFontSize: size,
+                    discSize: metrics.discSize(size, floor),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    for (final (label, size) in [('floor', floor), ('ceiling', floor * 1.5)]) {
+      for (final volumeMl in [null, 750]) {
+        for (final quantity in [0, 12]) {
+          testWidgets(
+              'nothing overflows at the $label, volume $volumeMl, '
+              '$quantity in the cart', (tester) async {
+            await pumpKioskTile(tester,
+                name: 'Weizen',
+                size: size,
+                volumeMl: volumeMl,
+                quantity: quantity);
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+
+    testWidgets('price at least 33, volume at least 27, name above both',
+        (tester) async {
+      await pumpKioskTile(tester, name: longest, volumeMl: 500);
+
+      double sizeOf(Finder text) => tester.widget<Text>(text).style!.fontSize!;
+      final name = sizeOf(find.text(longest));
+      final price = sizeOf(find.textContaining('2,00'));
+      expect(price, greaterThanOrEqualTo(33));
+      expect(sizeOf(find.text('0,5\u00a0l')), greaterThanOrEqualTo(27));
+      expect(name, greaterThanOrEqualTo(price));
+    });
+
+    testWidgets('minus and count leave the longest name alone', (tester) async {
+      await pumpKioskTile(tester, name: longest, quantity: 12);
+
+      final name = tester.getRect(find.text(longest));
+      final minus =
+          tester.getRect(find.byKey(const ValueKey('product-card-minus')));
+      final count =
+          tester.getRect(find.byKey(const ValueKey('product-card-count')));
+      expect(minus.size, const Size(48, 48));
+      expect(minus.overlaps(name), isFalse);
+      expect(count.overlaps(name), isFalse);
+      final disc = tester.getRect(find.byType(CoasterDisc));
+      expect(minus.overlaps(disc), isFalse);
+      expect(count.overlaps(disc), isFalse);
+      expect(tester.getSize(find.text(longest)).width,
+          lessThanOrEqualTo(metrics.innerWidth(tileWidth)));
+    });
+
+    testWidgets('a tile in the cart is tinted and edged in the accent',
+        (tester) async {
+      Card card() => tester.widget<Card>(find.byType(Card));
+      BorderSide edge() => (card().shape! as RoundedRectangleBorder).side;
+
+      await pumpKioskTile(tester, name: longest);
+      expect(card().color, AppColors.surface);
+      expect(edge(), BorderSide(color: AppColors.border));
+
+      await pumpKioskTile(tester, name: longest, quantity: 1);
+      expect(card().color, AppColors.accentTint);
+      expect(edge(), BorderSide(color: AppColors.accent, width: 3));
+    });
+
+    test('the disc says which kind of thing it is', () {
+      expect(CoasterDisc.colorFor('beer-pils'), AppColors.coasterDrinks);
+      expect(CoasterDisc.colorFor('sauna-token'), AppColors.coasterSauna);
+      expect(CoasterDisc.colorFor('food-bretzel'), AppColors.coasterSnacks);
+      expect(CoasterDisc.colorFor(null), AppColors.coasterDrinks);
     });
   });
 }

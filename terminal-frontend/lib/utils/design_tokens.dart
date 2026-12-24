@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Design tokens and theme constants.
@@ -342,18 +344,27 @@ class AppFontSizes {
   /// also meant "the checkout title" or "the member bar" could not say which
   /// of its readers a club was tuning.
   ///
-  /// `null` means "not in config". [productNameFloor] then falls back to
-  /// [xxxl], which is what the name was set at before the keys existed, so a
-  /// terminal whose config predates them keeps the size it had.
+  /// `null` means "not in config"; [productNameFloor] then supplies
+  /// [productNameDefault].
   static double? productNameMin;
 
   /// Upper bound for a product name on the grid, when set in config.
   /// `null` falls back to 1.5 x [productNameFloor]; see [productNameCeiling].
   static double? productNameMax;
 
-  /// The smallest a product name is set at — the size a club wants at
-  /// minimum. A category grows from here when it has the room.
-  static double get productNameFloor => productNameMin ?? xxxl;
+  /// The name size a terminal gets without asking for one: 7 mm of type on
+  /// the 10.1" panel, read standing up (#1127).
+  static const double productNameDefault = 40.0;
+
+  /// The smallest a product name is set at. A category grows from here when it
+  /// has the room.
+  ///
+  /// A club's own `productNameMin` wins, larger or smaller. Without one it is
+  /// [productNameDefault], or [xxxl] where a club has set its whole scale
+  /// larger than that — so an installed terminal gets the larger names with
+  /// the update, without an edit on the device.
+  static double get productNameFloor =>
+      productNameMin ?? math.max(productNameDefault, xxxl);
 
   /// The largest a product name is set at.
   static double get productNameCeiling =>

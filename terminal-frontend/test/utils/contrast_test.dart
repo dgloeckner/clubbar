@@ -120,19 +120,24 @@ void main() {
       expect(AppFontSizes.xxxl, 26.0);
     });
 
-    // The product name has its own two keys. A config written before they
-    // existed falls back to `xxxl` for the floor, so a terminal that tuned
-    // that step keeps the size it had; the ceiling follows the floor.
+    // The product name has its own two keys. This group used to pin the floor
+    // to `xxxl` when neither was set, so that a terminal kept the size it had.
+    // #1127 reverses that on purpose: the larger names arrive with the update,
+    // on terminals whose config nobody edits.
     group('the product-name range', () {
-      test('falls back to xxxl and 1.5 x that when not configured', () {
+      test('starts at 40 and ends at 1.5 x that when not configured', () {
         expect(AppFontSizes.productNameMin, isNull);
         expect(AppFontSizes.productNameMax, isNull);
-        expect(AppFontSizes.productNameFloor, 26.0);
-        expect(AppFontSizes.productNameCeiling, 39.0);
+        expect(AppFontSizes.productNameFloor, 40.0);
+        expect(AppFontSizes.productNameCeiling, 60.0);
 
         AppFontSizes.applyConfig(const {'xxxl': 31});
-        expect(AppFontSizes.productNameFloor, 31.0);
-        expect(AppFontSizes.productNameCeiling, 46.5);
+        expect(AppFontSizes.productNameFloor, 40.0,
+            reason: 'the scale the production terminal runs');
+
+        AppFontSizes.applyConfig(const {'xxxl': 44});
+        expect(AppFontSizes.productNameFloor, 44.0,
+            reason: 'never smaller than a scale a club set larger still');
       });
 
       test('productNameMin is the floor once set, whatever xxxl is', () {

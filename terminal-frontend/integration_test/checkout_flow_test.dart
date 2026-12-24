@@ -143,7 +143,7 @@ void main() {
       await pumpFrames(tester, count: 5);
 
       // After tapping, the product card should show a quantity badge "1x"
-      expect(find.text('1x'), findsOneWidget);
+      expect(find.text('1×'), findsOneWidget);
 
       // Verify the cart provider reflects the added item
       final productContext = tester.element(find.byType(ProductSelectionScreen));
