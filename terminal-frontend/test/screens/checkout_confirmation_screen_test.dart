@@ -15,7 +15,9 @@ import 'package:clubbar_terminal/screens/checkout_confirmation_screen.dart';
 import 'package:clubbar_terminal/services/config_service.dart';
 import 'package:clubbar_terminal/services/members_service.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/widgets/beer_mat.dart';
 
+import '../support/real_app.dart';
 import '../test_helpers.dart';
 
 class MockCartProvider extends Mock implements CartProvider {}
@@ -79,6 +81,7 @@ void main() {
     late MockTransactionsRepository mockRepo;
 
     setUp(() {
+      useKioskPanel();
       mockCartProvider = MockCartProvider();
       mockMembersProvider = MockMembersProvider();
       mockSessionController = MockSessionController();
@@ -528,6 +531,144 @@ void main() {
         expect(find.byKey(const Key('receipt-mat')), findsOneWidget);
         expect(tester.binding.transientCallbackCount, 0,
             reason: 'reduced motion draws the mat finished, and stops');
+      });
+
+      // One line, and a round long enough for the smaller mat.
+      for (final (label, lines, size) in [
+        ('short round', 1, 470.0),
+        ('long round', 5, 360.0),
+      ]) {
+        List<ReceiptLine> roundOf(int n) =>
+            [for (var i = 0; i < n; i++) line('beer-pils', quantity: i + 1)];
+
+        for (final (moment, at) in [
+          ('before the pencil touches it', Duration.zero),
+          (
+            'mid-stroke',
+            BeerMat.pencilLeadIn + BeerMat.strokeDraw ~/ 2,
+          ),
+          (
+            'between two strokes',
+            BeerMat.pencilLeadIn + BeerMat.strokeDraw + BeerMat.strokeLift ~/ 2,
+          ),
+        ]) {
+          testWidgets('$label: a tap $moment dismisses it cleanly',
+              (WidgetTester tester) async {
+            useKioskPanel();
+            bookedLines([line('beer-pils', quantity: 2), ...roundOf(lines - 1)]);
+            await pumpReceipt(tester);
+            await tester.pump(at);
+            expect(tester.getSize(find.byType(BeerMat)), Size.square(size));
+
+            await tester.tap(find.byKey(const Key('receipt')));
+            await tester.pumpAndSettle();
+
+            expect(tester.takeException(), isNull);
+            expect(find.text('Idle'), findsOneWidget);
+            expect(find.byType(BeerMat), findsNothing);
+            expect(tester.binding.transientCallbackCount, 0);
+            verify(() => mockSessionController.endSession()).called(1);
+          });
+        }
+      }
+
+      testWidgets('the balance counting up does not repaint it',
+          (WidgetTester tester) async {
+        // One stroke is drawn after 550 ms; the balance counts from 300 to
+        // 900. What is left of the count has only itself to paint.
+        useKioskPanel();
+        bookedLines([line('beer-pils')]);
+        await pumpReceipt(tester);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(BeerMat.drawDuration(1));
+        String balance() =>
+            tester.widget<Text>(find.byKey(const Key('receipt-balance'))).data!;
+
+        final painted = BeerMat.debugPaintCount;
+        expect(painted, greaterThan(0));
+        final seen = <String>{balance()};
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          seen.add(balance());
+        }
+        expect(seen.length, greaterThan(2), reason: 'the balance was counting');
+        expect(BeerMat.debugPaintCount, painted);
+      });
+
+      testWidgets('eight lines with the longest name keep the tab on screen',
+          (WidgetTester tester) async {
+        await tester.runAsync(loadRealFonts);
+        RealApp.useProductionType();
+        useKioskPanel();
+        // What the screen is left with under the top bar.
+        tester.view.physicalSize = const Size(1280, 720);
+
+        Future<void> receiptOf(int count) async {
+          bookedLines([
+            for (var i = 0; i < count; i++)
+              ReceiptLine(
+                productId: 'prod-$i',
+                namesJson: i == 0
+                    ? '{"de":"Handtuch-Verleih (groß, mit Waschservice)"}'
+                    : '{"de":"Alkoholfreies Weizen"}',
+                iconName: 'beer-pils',
+                volumeMl: 500,
+                quantity: 12,
+                unitPriceCents: 1250,
+                totalCents: 15000,
+              ),
+          ]);
+          await pumpReceipt(tester);
+          await tester.pumpAndSettle(const Duration(milliseconds: 100),
+              EnginePhase.sendSemanticsUpdate, const Duration(seconds: 7));
+          expect(tester.takeException(), isNull);
+          for (final key in ['receipt-total', 'receipt-tab', 'receipt-dwell']) {
+            final rect = tester.getRect(find.byKey(Key(key)));
+            expect(rect.bottom, lessThanOrEqualTo(720), reason: key);
+            expect(rect.right, lessThanOrEqualTo(1280), reason: key);
+          }
+        }
+
+        ScrollPosition position() => tester
+            .state<ScrollableState>(find.descendant(
+                of: find.byKey(const Key('receipt')),
+                matching: find.byType(Scrollable)))
+            .position;
+
+        await receiptOf(8);
+        expect(position().maxScrollExtent, 0, reason: 'eight fit');
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await receiptOf(14);
+        expect(position().maxScrollExtent, greaterThan(0),
+            reason: 'fourteen scroll, and only they do');
+      });
+
+      testWidgets('the longest first name stays on one line',
+          (WidgetTester tester) async {
+        await tester.runAsync(loadRealFonts);
+        RealApp.useProductionType();
+        useKioskPanel();
+        when(() => mockMembersProvider.selectedMember).thenReturn(
+          MembersCacheData(
+            id: 'member-a',
+            cardUid: '1',
+            firstName: 'Maximiliane-Friederike',
+            lastName: 'Member',
+            preferredLanguage: 'de',
+            isActive: 1,
+            isSepaValid: 1,
+            balanceCents: 0,
+            updatedAt: '2025-02-01T10:00:00Z',
+          ),
+        );
+        bookedLines([line('sauna-session')]);
+        await pumpReceipt(tester);
+
+        final greeting =
+            tester.getRect(find.byKey(const Key('receipt-sendoff')));
+        expect(greeting.right, lessThanOrEqualTo(1280 - 56));
+        expect(greeting.height, lessThan(90), reason: 'one line');
       });
 
       testWidgets('a round of five still fits the kiosk panel',

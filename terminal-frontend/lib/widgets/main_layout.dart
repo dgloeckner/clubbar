@@ -97,7 +97,11 @@ class MainLayout extends StatelessWidget {
     final member =
         location.startsWith('/confirmation') ? null : members.selectedMember;
 
+    // The start screen is dark whatever the last member chose, down to its bar.
+    final palette = location.startsWith('/idle') ? AppPalette.dark : null;
+
     final status = TerminalStatus(
+      palette: palette,
       connectionStatus: effectiveStatus,
       readerStatus: readerStatus,
       isSyncing: isSyncing,
@@ -105,7 +109,7 @@ class MainLayout extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.ground,
+      backgroundColor: (palette ?? AppColors.inForce.value).ground,
       // Every pointer-down anywhere in the app counts as member activity and
       // resets the session inactivity timer (ADR-0027 rule 6) — the bar
       // included, since the member's own buttons are in it.
@@ -116,6 +120,7 @@ class MainLayout extends StatelessWidget {
           children: [
             if (member == null)
               ClubBarHeader(
+                palette: palette,
                 displayName: context.read<ConfigService>().displayName,
                 status: status,
               )

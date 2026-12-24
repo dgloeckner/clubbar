@@ -39,17 +39,23 @@ class ClubBarHeader extends StatelessWidget {
   /// The status cluster, at the right-hand edge.
   final TerminalStatus status;
 
+  /// The palette to draw in; the one in force when not given. The start screen
+  /// is dark whatever the last member chose, and its bar with it (#1129).
+  final AppPalette? palette;
+
   const ClubBarHeader({
     required this.status,
+    this.palette,
     this.displayName = ConfigService.defaultDisplayName,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colours = palette ?? AppColors.inForce.value;
     return Container(
       height: kTopBarHeight,
-      color: AppColors.ground,
+      color: colours.ground,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenMargin),
       child: Row(
         children: [
@@ -62,7 +68,7 @@ class ClubBarHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: AppColors.inkSecondary,
+                color: colours.inkSecondary,
                 fontSize: AppFontSizes.lg,
                 fontWeight: FontWeight.w600,
               ),
@@ -100,8 +106,12 @@ class TerminalStatus extends StatefulWidget {
   /// real one. Null means [DateTime.now].
   final DateTime Function()? now;
 
+  /// See [ClubBarHeader.palette].
+  final AppPalette? palette;
+
   const TerminalStatus({
     required this.connectionStatus,
+    this.palette,
     this.readerStatus = RfidReaderStatus.unknown,
     this.isSyncing = false,
     this.onStatusTap,
@@ -126,6 +136,8 @@ class TerminalStatus extends StatefulWidget {
 class _TerminalStatusState extends State<TerminalStatus> {
   late DateTime _currentTime;
   Timer? _timer;
+
+  AppPalette get _colours => widget.palette ?? AppColors.inForce.value;
 
   DateTime _now() => (widget.now ?? DateTime.now)();
 
@@ -187,11 +199,11 @@ class _TerminalStatusState extends State<TerminalStatus> {
   Color _badgeColor() {
     switch (widget.connectionStatus) {
       case ConnectionStatus.online:
-        return AppColors.success;
+        return _colours.success;
       case ConnectionStatus.offline:
-        return AppColors.danger;
+        return _colours.danger;
       case ConnectionStatus.error:
-        return AppColors.warning;
+        return _colours.warning;
     }
   }
 
@@ -202,10 +214,10 @@ class _TerminalStatusState extends State<TerminalStatus> {
   /// worse. `contrast_test.dart` holds each of these pairs in both palettes.
   /// A quiet pill has no fill — it is not asking for anything.
   Color _pillFill(Color color, {required bool alert}) {
-    if (!alert) return AppColors.ground;
-    return color == AppColors.danger
-        ? AppColors.dangerTint
-        : AppColors.warningTint;
+    if (!alert) return _colours.ground;
+    return color == _colours.danger
+        ? _colours.dangerTint
+        : _colours.warningTint;
   }
 
   String _badgeText(BuildContext context) {
@@ -309,14 +321,14 @@ class _TerminalStatusState extends State<TerminalStatus> {
       case RfidReaderStatus.connected:
         return _pill(
           text: l10n.statusReaderOk,
-          color: AppColors.success,
+          color: _colours.success,
           icon: Icons.nfc,
           alert: false,
         );
       case RfidReaderStatus.disconnected:
         return _pill(
           text: l10n.statusReaderMissing,
-          color: AppColors.danger,
+          color: _colours.danger,
           icon: Icons.sensors_off,
           alert: true,
         );
@@ -345,7 +357,8 @@ class _TerminalStatusState extends State<TerminalStatus> {
               : statusText,
         ),
         const SizedBox(width: AppSpacing.sm),
-        Text(_formatTime(_currentTime), style: TerminalStatus.clockStyle),
+        Text(_formatTime(_currentTime),
+            style: TerminalStatus.clockStyle.copyWith(color: _colours.ink)),
       ],
     );
   }

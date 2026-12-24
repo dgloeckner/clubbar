@@ -265,6 +265,9 @@ class _LoginBurstState extends State<LoginBurst>
                                   fontFamily: AppFonts.condensed,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 1.5,
+                                  // The root overlay has no Material above it,
+                                  // and Flutter underlines such text in yellow.
+                                  decoration: TextDecoration.none,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.sm),

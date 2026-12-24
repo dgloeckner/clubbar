@@ -50,6 +50,7 @@ import 'package:clubbar_terminal/services/rfid_reader_health_service.dart';
 import 'package:clubbar_terminal/services/sound_service.dart';
 import 'package:clubbar_terminal/services/sync_service.dart';
 import 'package:clubbar_terminal/utils/design_tokens.dart';
+import 'package:clubbar_terminal/widgets/beer_mat.dart';
 import 'package:clubbar_terminal/widgets/dispenser_error_dialog.dart';
 import 'package:clubbar_terminal/widgets/dispensing_progress_dialog.dart';
 import 'package:clubbar_terminal/widgets/error_modal.dart';
@@ -562,6 +563,77 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('receipt partial', (tester) async {
+    final db = await boot(tester);
+    await scan(tester, 'card-jane');
+    final session = shell(tester).read<MembersProvider>().sessionId!;
+    // Five asked for, three came out of the dispenser.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 3; i++) {
+        await db.into(db.transactionsLocal).insert(
+              TransactionsLocalCompanion.insert(
+                id: 'tx-partial-$i',
+                memberId: 'm-jane',
+                sessionId: Value(session),
+                productId: const Value('p-sauna'),
+                amountCents: _byId('p-sauna').priceCents,
+                unitPriceCents: Value(_byId('p-sauna').priceCents),
+                dispenserRequested: const Value(5),
+                transactionType: 'purchase',
+                createdAt: DateTime.now().toUtc().toIso8601String(),
+              ),
+            );
+      }
+    });
+    GoRouter.of(tester.element(find.byType(ProductSelectionScreen)))
+        .go('/confirmation/$session');
+    await io(tester);
+    await frames(tester, 20);
+    await shoot(tester, 'receipt-partial');
+    await done(tester);
+  });
+
+  // The pencil at 0, 25, 50, 75 and 100 % of its run (#1129).
+  for (final strokes in const [3, 15]) {
+    testWidgets('deckel strip $strokes', (tester) async {
+      const strip = Size(5 * 490 + 20, 510);
+      await tester.binding.setSurfaceSize(strip);
+      tester.view.physicalSize = strip;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final mats = [for (var i = 0; i < 5; i++) GlobalKey<_HeldFrameState>()];
+      await tester.pumpWidget(ColoredBox(
+        color: AppColors.ground,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final key in mats)
+                _HeldFrame(
+                  key: key,
+                  child: BeerMat(
+                      size: 470, strokes: strokes, rimText: 'FRGS Ruderbar'),
+                ),
+            ],
+          ),
+        ),
+      ));
+      await tester.pump();
+      mats.first.currentState!.hold();
+      await tester.pump();
+      for (final mat in mats.skip(1)) {
+        await tester.pump(BeerMat.drawDuration(strokes) * 0.25);
+        mat.currentState!.hold();
+        await tester.pump();
+      }
+      await expectLater(
+        find.byType(Row),
+        matchesGoldenFile('$_shotDir/deckel-strip-$strokes-$_paletteName.png'),
+      );
+    });
+  }
+
   testWidgets('member sheet', (tester) async {
     final db = await boot(tester);
     await scan(tester, 'card-jane');
@@ -701,10 +773,12 @@ void main() {
   });
 
   testWidgets('receipt fallback', (tester) async {
-    await boot(tester);
+    final db = await boot(tester);
     await scan(tester, 'card-jane');
     final session = shell(tester).read<MembersProvider>().sessionId!;
-    // A session with nothing booked against it: the #16 fallback.
+    // Its lines cannot be read back: the #16 fallback.
+    await tester.runAsync(() =>
+        db.customStatement('ALTER TABLE products_cache RENAME TO gone'));
     GoRouter.of(tester.element(find.byType(ProductSelectionScreen)))
         .go('/confirmation/$session');
     await io(tester);
@@ -719,6 +793,27 @@ void showFailed(WidgetTester tester) {
   final quarantine = context.read<QuarantineProvider>();
   expect(quarantine.hasFailedSales, isTrue);
   tester.widget<InkWell>(find.byKey(const Key('failed-sales-banner'))).onTap!();
+}
+
+/// Stops its child's animation where it is, so five moments of one run can
+/// stand side by side.
+class _HeldFrame extends StatefulWidget {
+  const _HeldFrame({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<_HeldFrame> createState() => _HeldFrameState();
+}
+
+class _HeldFrameState extends State<_HeldFrame> {
+  bool _held = false;
+
+  void hold() => setState(() => _held = true);
+
+  @override
+  Widget build(BuildContext context) =>
+      TickerMode(enabled: !_held, child: widget.child);
 }
 
 /// Puts [_paletteName] in force for the frames below.

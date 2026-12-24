@@ -20,6 +20,15 @@ class IdleWaitingScreen extends StatefulWidget {
 }
 
 class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
+  /// Dark whatever the last member chose: this is the terminal's own face, not
+  /// theirs, and it is lit all night (#1129).
+  static const _colours = AppPalette.dark;
+
+  /// Headline and subtitle as multiples of `fontSizes.display`: 151 and 40 at
+  /// the shipped 55, read from the far end of the bar.
+  static const _headlineScale = 2.75;
+  static const _subtitleScale = 0.73;
+
   static const _errorDisplayDuration = Duration(seconds: 5);
   static const _errorFadeDuration = Duration(milliseconds: 500);
 
@@ -97,166 +106,174 @@ class _IdleWaitingScreenState extends State<IdleWaitingScreen> {
     // without this the screen keeps asking for them forever (issue #35).
     final readerOffline = _readerOffline(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment.center,
-          radius: 0.7,
-          colors: [
-            AppColors.surface,
-            AppColors.ground,
-          ],
+    final headlineSize =
+        AppFontSizes.display * (readerOffline ? 1.75 : _headlineScale);
+    final subtitleSize = AppFontSizes.display * _subtitleScale;
+
+    final invitation = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          readerOffline ? l10n.readerDisconnectedTitle : l10n.idleTitle,
+          style: TextStyle(
+            color: readerOffline ? _colours.danger : _colours.ink,
+            fontSize: headlineSize,
+            fontFamily: AppFonts.condensed,
+            fontWeight: FontWeight.w700,
+            height: 1.05,
+          ),
         ),
-      ),
-      child: Center(
-        // Nothing here is meant to be scrolled through — the ScrollView only
-        // absorbs a viewport shorter than the content so it never overflows.
-        // `KioskScrollBehavior`'s always-visible thumb is for genuine lists
-        // (e.g. the cart); on this fixed splash screen it would just paint a
-        // stray scrollbar.
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: SingleChildScrollView(
+        const SizedBox(height: AppSpacing.lg),
+        ConstrainedBox(
+          // About fifteen characters: two short lines under a short headline,
+          // rather than one long one that outruns it.
+          constraints: BoxConstraints(maxWidth: subtitleSize * 8.4),
+          child: Text(
+            readerOffline ? l10n.readerDisconnectedSubtitle : l10n.idleSubtitle,
+            style: TextStyle(
+              color: _colours.inkSecondary,
+              fontSize: subtitleSize,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+            ),
+          ),
+        ),
+        if (context.read<ConfigService>().demoMode) ...[
+          const SizedBox(height: AppSpacing.xl),
+          _demoButton(l10n),
+        ],
+      ],
+    );
+
+    return ColoredBox(
+      color: _colours.ground,
+      child: Stack(
+        children: [
+          // Laid out once at the panel's size and shrunk as a whole where
+          // there is less room — under three alert banners, or on a small
+          // development window — so nothing is ever cut off or scrolled.
+          Positioned.fill(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppSpacing.xxxl,
-                horizontal: AppSpacing.lg,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screenMargin,
+                AppSpacing.md,
+                AppSpacing.screenMargin,
+                AppSpacing.xxxl,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // RFID button with error overlay (no layout jump)
-                  Consumer<RfidProvider>(
-                    builder: (context, rfidProvider, child) {
-                      if (rfidProvider.error != null &&
-                          rfidProvider.error != _shownError) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _startErrorDismissTimer(rfidProvider.error!);
-                        });
-                      }
-
-                      return SizedBox(
-                        width: 300,
-                        height: 237,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            RfidDetectorButton(
-                              hasError: rfidProvider.error != null,
-                              errorOpacity: _errorOpacity,
-                              isOffline: readerOffline,
-                            ),
-                            if (rfidProvider.error != null)
-                              Positioned(
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                child: AnimatedOpacity(
-                                  opacity: _errorOpacity,
-                                  // Must match the clear timer, or the banner is
-                                  // torn out of the tree mid-fade.
-                                  duration: _errorFadeDuration,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.md,
-                                      vertical: AppSpacing.sm,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.dangerFill,
-                                      borderRadius: BorderRadius.circular(AppBorderRadius.md),
-                                      border: Border.all(
-                                        color: AppColors.danger,
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      rfidProvider.error!
-                                          .message(AppLocalizations.of(context)!),
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: AppColors.onDangerFill,
-                                        fontSize: AppFontSizes.sm,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.xxxl),
-
-                  Text(
-                    readerOffline ? l10n.readerDisconnectedTitle : l10n.idleTitle,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: readerOffline
-                          ? AppColors.danger
-                          : AppColors.ink,
-                      fontSize: AppFontSizes.display,
-                      fontFamily: AppFonts.condensed,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-
-                  Text(
-                    readerOffline
-                        ? l10n.readerDisconnectedSubtitle
-                        : l10n.idleSubtitle,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.inkSecondary,
-                      fontSize: AppFontSizes.xxl,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxxl),
-                  if (context.read<ConfigService>().demoMode)
-                    Consumer<RfidProvider>(
-                      builder: (context, rfidProvider, child) {
-                        return ElevatedButton(
-                          onPressed: !rfidProvider.isScanning
-                              ? () => rfidProvider.simulateCardDetection(context)
-                              : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            disabledBackgroundColor: AppColors.border,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xl,
-                              vertical: AppSpacing.md,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppBorderRadius.md),
-                            ),
-                          ),
-                          child: Text(
-                            l10n.demoScanCard,
-                            style: TextStyle(
-                              color: AppColors.onAccent,
-                              fontSize: AppFontSizes.base,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  const SizedBox(height: AppSpacing.xxxl),
-                  Text(
-                    AppConfig.version,
-                    style: TextStyle(
-                      // 40% opacity put this at 2.2:1 (#41). The version is
-                      // tertiary, not invisible — that is what textMuted is for.
-                      color: AppColors.inkSecondary,
-                      fontSize: AppFontSizes.xs,
-                    ),
-                  ),
-                ],
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(width: 580, child: invitation),
+                    const SizedBox(width: 68),
+                    _scanTarget(readerOffline),
+                  ],
+                ),
               ),
             ),
+          ),
+          Positioned(
+            left: AppSpacing.screenMargin,
+            bottom: AppSpacing.md,
+            child: Text(
+              AppConfig.version,
+              style: TextStyle(
+                // Tertiary, not invisible (#41).
+                color: _colours.inkSecondary,
+                fontSize: AppFontSizes.xs,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The disc, and over its foot the banner of a failed scan — over, so that
+  /// nothing jumps when it comes and goes.
+  Widget _scanTarget(bool readerOffline) {
+    return Consumer<RfidProvider>(
+      builder: (context, rfidProvider, child) {
+        final error = rfidProvider.error;
+        if (error != null && error != _shownError) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _startErrorDismissTimer(error);
+          });
+        }
+
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            RfidDetectorButton(
+              hasError: error != null,
+              errorOpacity: _errorOpacity,
+              isOffline: readerOffline,
+            ),
+            if (error != null)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _errorOpacity,
+                  // Must match the clear timer, or the banner is torn out of
+                  // the tree mid-fade.
+                  duration: _errorFadeDuration,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _colours.dangerFill,
+                      borderRadius: BorderRadius.circular(AppBorderRadius.md),
+                      border: Border.all(color: _colours.danger),
+                    ),
+                    child: Text(
+                      error.message(AppLocalizations.of(context)!),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _colours.onDangerFill,
+                        fontSize: AppFontSizes.lg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _demoButton(AppLocalizations l10n) {
+    return Consumer<RfidProvider>(
+      builder: (context, rfidProvider, child) => ElevatedButton(
+        onPressed: !rfidProvider.isScanning
+            ? () => rfidProvider.simulateCardDetection(context)
+            : null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _colours.accent,
+          disabledBackgroundColor: _colours.disabledFill,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.lg,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppBorderRadius.md),
+          ),
+        ),
+        child: Text(
+          l10n.demoScanCard,
+          style: TextStyle(
+            color: rfidProvider.isScanning
+                ? _colours.inkSecondary
+                : _colours.onAccent,
+            fontSize: AppFontSizes.base,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
