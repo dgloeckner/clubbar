@@ -132,3 +132,27 @@ Barlow Semi Condensed 600/700 for names and numbers, Barlow 500/600 for labels.
 | Cart quantity buttons | 64 × 64 px, neutral; delete set apart from minus |
 | Receipt | Bierdeckel about 470 px on the left; greeting, lines, total and the tab after the booking on the right |
 | Theme switch | In the member sheet, not in the top bar: a labelled control, "Hell" / "Dunkel", at least 64 px tall |
+
+## Follow-up, 2026-12-24: the Bierdeckel on the receipt (#1135)
+
+After the redesign landed, the checkout was played on `main` in a real window
+and recorded. The owner's two observations, and what the recording showed:
+
+- **Strokes are on the mat before the pencil starts.** Confirmed. The printed
+  motif is itself a tally of eight; at 470 px it is the largest thing on the
+  mat and reads as strokes already kept.
+- **Odd squares during the animation.** Not reproduced in a software-rendered
+  window. Left to the device check (#1133).
+
+Owner decisions:
+
+14. The printed tally goes. A mat without strokes is cardboard, rings and the
+    club's name.
+15. The pencil gets the whole inner ring, fitted to the circle and centred,
+    with the pencil's width following the scale.
+16. The pencil starts once the mat has landed; no stroke stands as a lone dot;
+    the drawing takes five seconds at most.
+
+![Bierdeckel today and target, 0 to 15 strokes](20-target-deckel.png)
+
+Top row today, bottom row target. The numbers are in #1135.
