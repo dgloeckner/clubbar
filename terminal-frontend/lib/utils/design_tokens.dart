@@ -319,8 +319,8 @@ class AppSpacing {
 
 /// Type scale.
 ///
-/// The defaults are sized for the deployment target — a 7″ touchscreen read
-/// standing up, at arm's length, in bar lighting — not for a phone held at
+/// The defaults are sized for the deployment target — a 10.1″ touchscreen of
+/// 1280 × 800 (`docs/terminal-hardware.md`), read standing up, at arm's length, in bar lighting — not for a phone held at
 /// 30 cm (#41). Every step is ~12% larger than the phone-ish scale the app
 /// started with (base was 14). Deployments that need something else override
 /// the steps from `config.json` via [applyConfig]; see `INSTALL.md`.
@@ -424,7 +424,7 @@ class AppAnimations {
   ///
   /// They live here rather than as literals at the call sites so the loop can
   /// be retuned as one thing. The login burst's 1250 ms is the ceiling for
-  /// the whole app and none of these comes near it: a member on a 7" panel
+  /// the whole app and none of these comes near it: a member at the panel
   /// taps fast, and an animation they have to wait out is not a reward.
 
   /// The tapped tile's icon arcing into the running total.

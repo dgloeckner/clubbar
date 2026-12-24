@@ -63,15 +63,15 @@ Member scans RFID card
 | Date | Transaction date (e.g., "Mon, 15 Jan") |
 | Time | Transaction time (e.g., "14:32") |
 | Product | Product name (in member's language) |
-| Quantity | If > 1, show "2x Product Name" |
+| Quantity | If > 1, show "2× Product Name" |
 | Amount | Positive (charge) or negative (storno) |
 
 ### Transaction Types
 
 | Type | Display | Amount Color |
 |------|---------|--------------|
-| Purchase | Product name | Red/negative |
-| Storno | "Storno: [Product]" or reason | Green/positive |
+| Purchase | Product name | Neutral, the colour of ordinary text |
+| Storno | "Storno: [Product]" or reason | Green |
 
 ### Grouping
 - Transactions grouped by date

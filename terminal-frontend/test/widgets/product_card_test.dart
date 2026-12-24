@@ -104,7 +104,7 @@ void main() {
 
   // Member feedback: product names were too small. The name was `xl` under a
   // price at `xxl` — the amount louder than the thing it is the amount for —
-  // on a 7" panel read standing up.
+  // on a 10.1" panel read standing up.
   group('ProductCard name is the tile\'s headline (member feedback)', () {
     testWidgets('the name is set at least as large as the price',
         (WidgetTester tester) async {

@@ -1,6 +1,6 @@
 # Terminal Use Cases
 
-Use cases for the Bar Terminal application (800x480px touchscreen POS interface).
+Use cases for the Bar Terminal application (1280×800 px touchscreen POS interface, see [terminal hardware](../../docs/terminal-hardware.md)).
 
 ## System Purpose
 
@@ -103,8 +103,8 @@ Products in inactive categories are hidden even if the product itself is active.
 | Transaction Time | < 1s |
 | Inactivity Timeout | 30s |
 | Offline Capability | Queue transactions, sync when online |
-| Display | 800x480px touchscreen |
-| Minimum Tap Target | 48x48px |
+| Display | 10.1″ touchscreen, 1280×800 px |
+| Minimum Tap Target | 56x56px |
 
 ## Use Case Format
 

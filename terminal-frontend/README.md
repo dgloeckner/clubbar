@@ -56,7 +56,7 @@ Create `config.json` at the platform-specific path:
   "demoMode": false,
   "seedTestData": false,
   "fontSizes": {
-    "xs": 12, "sm": 14, "base": 16, "lg": 18, "xl": 24, "xxl": 32, "xxxl": 48
+    "xs": 13, "sm": 14, "base": 16, "lg": 18, "xl": 20, "xxl": 22, "xxxl": 26
   },
   "dispenser": {
     "enabled": false,
@@ -72,7 +72,7 @@ Create `config.json` at the platform-specific path:
 | `soundsEnabled` | `true` | Audio feedback for scans, checkout, cart actions |
 | `demoMode` | `false` | Shows a "Simulate Card Scan" button on idle screen (no RFID reader needed) |
 | `seedTestData` | `false` | Seeds mock categories, products, and members into local DB (dev only) |
-| `fontSizes` | — | Override the 7 font size scale steps |
+| `fontSizes` | the values above | Override single steps of the type scale; the keys are in [INSTALL.md](./INSTALL.md#key-descriptions) |
 | `dispenser` | — | Token dispenser hardware integration (ESP8266 / Azkoyen Hopper) |
 
 ### 3. Alternative: Environment Variables

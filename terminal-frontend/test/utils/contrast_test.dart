@@ -77,7 +77,7 @@ void main() {
     setUp(_resetFontSizes);
     tearDown(_resetFontSizes);
 
-    test('body text defaults to 16 for a 7-inch panel', () {
+    test('body text defaults to 16 for the 10.1-inch panel', () {
       expect(AppFontSizes.base, greaterThanOrEqualTo(16.0));
     });
 

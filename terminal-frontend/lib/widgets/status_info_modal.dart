@@ -134,7 +134,7 @@ class _StatusInfoDialog extends StatefulWidget {
 
 class _StatusInfoDialogState extends State<_StatusInfoDialog> {
   /// How many scan-log entries the section shows: enough to cover a member
-  /// trying again before fetching staff, short enough to stay readable on a 7"
+  /// trying again before fetching staff, short enough to stay readable on a 10.1"
   /// panel.
   static const int _recentScansShown = 6;
 
