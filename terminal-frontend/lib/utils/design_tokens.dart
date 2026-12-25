@@ -436,6 +436,12 @@ class AppAnimations {
   /// The summary bar's total tweening between two amounts.
   static const Duration countUp = Duration(milliseconds: 250);
 
+  /// The receipt scaling in after a checkout. The balance waits this long
+  /// before it counts, and the pencil on the Bierdeckel this long and a beat
+  /// more (`BeerMat.pencilLeadIn`): neither moves on a receipt that has not
+  /// landed.
+  static const Duration receiptScaleIn = Duration(milliseconds: 300);
+
   /// The receipt's balance counting to its final value — longer, because it
   /// is the number the member walks away with and plays exactly once.
   static const Duration balanceCountUp = Duration(milliseconds: 600);

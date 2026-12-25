@@ -652,7 +652,7 @@ void main() {
   // the balance — so "Dein Deckel jetzt" over there reads as a thing the
   // member has rather than a caption.
   group('the coaster beside the balance (#929)', () {
-    testWidgets('is there, printed only, and starts no ticker',
+    testWidgets('is there, bare, and starts no ticker',
         (tester) async {
       await tester.pumpWidget(buildTestWidget(balanceCents: 1480));
       await tester.pump();

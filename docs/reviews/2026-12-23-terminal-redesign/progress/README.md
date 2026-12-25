@@ -299,3 +299,96 @@ Every surface of the real app at 1280 × 800 with the production type scale, ren
 | A long name | A long name |
 |---|---|
 | ![1131-member-sheet-long-name-dark-after](1131-member-sheet-long-name-dark-after.png) | ![1131-member-sheet-long-name-light-after](1131-member-sheet-long-name-light-after.png) |
+
+## #1135 Bierdeckel: no printed tally, the pencil gets the inner ring
+
+### Recorded from a real window
+
+| Eight strokes, every captured frame from the mat appearing: before, then after |
+|---|
+| ![1135](1135-real-window-start.png) |
+
+| The whole drawing, 3, 8 and 15 strokes |
+|---|
+| ![1135](1135-real-window-full.png) |
+
+### Finished mats, 0, 1, 3, 5, 8, 12 and 15 strokes
+
+| Before |
+|---|
+| ![1135](1135-deckel-counts-dark-before.png) |
+
+| After |
+|---|
+| ![1135](1135-deckel-counts-dark-after.png) |
+
+### The pencil: 0, 25, 50, 75 and 100 % of the draw
+
+| Three strokes, before |
+|---|
+| ![1135](1135-deckel-strip-3-dark-before.png) |
+
+| Three strokes, after |
+|---|
+| ![1135](1135-deckel-strip-3-dark-after.png) |
+
+| Fifteen strokes, before |
+|---|
+| ![1135](1135-deckel-strip-15-dark-before.png) |
+
+| Fifteen strokes, after |
+|---|
+| ![1135](1135-deckel-strip-15-dark-after.png) |
+
+### Receipt and top bar, dark
+
+| 1 stroke, before | 1 stroke, after |
+|---|---|
+| ![1135](1135-receipt-1-dark-before.png) | ![1135](1135-receipt-1-dark-after.png) |
+
+| 4 strokes, before | 4 strokes, after |
+|---|---|
+| ![1135](1135-receipt-4-dark-before.png) | ![1135](1135-receipt-4-dark-after.png) |
+
+| 8 strokes, before | 8 strokes, after |
+|---|---|
+| ![1135](1135-receipt-8-dark-before.png) | ![1135](1135-receipt-8-dark-after.png) |
+
+| 15 strokes, before | 15 strokes, after |
+|---|---|
+| ![1135](1135-receipt-15-dark-before.png) | ![1135](1135-receipt-15-dark-after.png) |
+
+| Lines could not be read back (no mat, unchanged), before | Lines could not be read back (no mat, unchanged), after |
+|---|---|
+| ![1135](1135-receipt-fallback-dark-before.png) | ![1135](1135-receipt-fallback-dark-after.png) |
+
+| Top bar with the small mat, before | Top bar with the small mat, after |
+|---|---|
+| ![1135](1135-top-bar-dark-before.png) | ![1135](1135-top-bar-dark-after.png) |
+
+### Receipt and top bar, light
+
+| 1 stroke, before | 1 stroke, after |
+|---|---|
+| ![1135](1135-receipt-1-light-before.png) | ![1135](1135-receipt-1-light-after.png) |
+
+| 4 strokes, before | 4 strokes, after |
+|---|---|
+| ![1135](1135-receipt-4-light-before.png) | ![1135](1135-receipt-4-light-after.png) |
+
+| 8 strokes, before | 8 strokes, after |
+|---|---|
+| ![1135](1135-receipt-8-light-before.png) | ![1135](1135-receipt-8-light-after.png) |
+
+| 15 strokes, before | 15 strokes, after |
+|---|---|
+| ![1135](1135-receipt-15-light-before.png) | ![1135](1135-receipt-15-light-after.png) |
+
+| Lines could not be read back (no mat, unchanged), before | Lines could not be read back (no mat, unchanged), after |
+|---|---|
+| ![1135](1135-receipt-fallback-light-before.png) | ![1135](1135-receipt-fallback-light-after.png) |
+
+| Top bar with the small mat, before | Top bar with the small mat, after |
+|---|---|
+| ![1135](1135-top-bar-light-before.png) | ![1135](1135-top-bar-light-after.png) |
+
