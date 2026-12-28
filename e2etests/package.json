@@ -12,7 +12,6 @@
     "test:rate-limit": "playwright test --project=rate-limit --workers=1",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
-    "walkthrough": "playwright test --project=walkthrough --workers=1",
     "walkthrough:screenshots": "playwright test --project=walkthrough-screenshots --workers=1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

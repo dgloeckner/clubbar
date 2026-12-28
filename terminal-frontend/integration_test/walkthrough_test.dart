@@ -296,7 +296,11 @@ void main() {
   // macOS sandboxes the app to ~/Library/Containers/<bundle-id>/Data/, so
   // relative paths land there; on Linux they land in terminal-frontend/.
   // The build script knows both locations.
-  final screenshotsDir = Directory('walkthrough-screenshots');
+  // One directory per README clip: scripts/walkthrough-clip.sh builds
+  // docs/media/walkthroughs/<id>.{gif,mp4} from each. The id is a plain name —
+  // lower-case letters, digits and hyphens.
+  const clipId = 'terminal-walkthrough';
+  final screenshotsDir = Directory('walkthrough-screenshots/$clipId');
   final manifestPath = '${screenshotsDir.path}/manifest.json';
   final entries = <Map<String, dynamic>>[];
   var counter = 0;
