@@ -159,11 +159,38 @@ class _MockHttpHeaders implements HttpHeaders {
 /// A [NetworkService] that reports healthy and returns empty sync responses.
 /// Used in integration tests so the UI shows "Online" status without
 /// making any real HTTP calls.
+///
+/// Set [healthy] to false to take the backend away: the next sync cycle's
+/// health check fails and the terminal goes offline, exactly as it does when
+/// the club's network drops.
 class FakeNetworkService extends NetworkService {
   FakeNetworkService({required super.baseUrl});
 
+  bool healthy = true;
+
+  /// What the backend holds for a member's history, by member id. A member
+  /// with no entry gets what the HTTP mock answers: an empty history.
+  final Map<String, List<TransactionHistoryResponse$Transactions$Item>>
+      history = {};
+
   @override
-  Future<bool> checkHealth() async => true;
+  Future<bool> checkHealth() async => healthy;
+
+  @override
+  Future<TransactionHistoryResponse?> getTransactionHistory(
+    String memberId, {
+    int limit = 50,
+  }) async {
+    final transactions = history[memberId];
+    if (transactions == null) {
+      return super.getTransactionHistory(memberId, limit: limit);
+    }
+    return TransactionHistoryResponse(
+      memberId: memberId,
+      count: transactions.length,
+      transactions: transactions,
+    );
+  }
 
   @override
   Future<MemberDeltaResponse?> syncMembers({int? since}) async =>
@@ -266,6 +293,7 @@ Future<Widget> buildTestApp(
   ClubBarDatabase database, {
   CartService? cartService,
   TransactionsRepository? transactionsRepository,
+  void Function(FakeNetworkService network)? onNetworkService,
 }) async {
   // Install mock HTTP overrides so all dart:io HTTP calls return 200 OK.
   // This prevents TransactionHistoryService (which bypasses NetworkService)
@@ -303,6 +331,7 @@ Future<Widget> buildTestApp(
     baseUrl: configService.apiUrl!,
   );
   networkService.setAuthToken(configService.apiToken!);
+  onNetworkService?.call(networkService);
 
   final membersService = MembersService(
     repository: membersRepo,

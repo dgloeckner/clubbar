@@ -1,6 +1,6 @@
 # README Walkthroughs: Short Stories Instead of Two Reels
 
-**Status:** In progress — M1 (pipeline) implemented and tested; no clip recorded yet. M2 is next.
+**Status:** In progress — M1 (pipeline) and M2 (terminal clips T1–T3, recorded) done. M3 (admin clips) is next.
 **Date:** 2026-12-28
 **Scope:** the walkthrough media on the repository's landing page (`README.md`), for the Terminal App and the Admin Panel.
 
@@ -57,13 +57,21 @@ stills each, one sentence of caption per still. Each clip answers one question a
 | Id | Title | Stills | Shows |
 |----|-------|--------|-------|
 | **T1** (hero) | Tap, pick, pay | idle screen → card scan → three-column products → two drinks and a snack → pay → Bierdeckel receipt with the new strokes | The whole buying loop, and that it takes seconds |
-| **T2** | My Deckel | member sheet: open tab, bookings grouped by day → switch German → English → sheet closes, products in English | Personal tab at the terminal; member language |
-| **T3** | When the bar says no | under-age member and a beer → refusal at checkout; member near the limit → credit-limit banner; network gone → offline indicator, the sale still books | Jugendschutz offline (ADR-0045), credit limits (ADR-0047), offline-first |
+| **T2** | My Deckel | open tab in the member bar → member sheet with the bookings grouped by day → light palette → switch German → English, sheet closes, products in English | Personal tab at the terminal; palette and member language |
+| **T3** | When the bar says no | under-age member: the beers greyed out, "Erst ab 16 Jahren"; member near the limit → warning banner; over it → checkout disabled; network gone → offline indicator, the sale still books | Jugendschutz offline (ADR-0045), credit limits (ADR-0047), offline-first |
 | **T4** (optional) | Sauna token | token product → dispensing progress → dispensed → receipt; the jam dialog | The dispenser integration the README gives a whole section to |
 
 T1 and T2 are today's single test split in two and re-recorded. T3 and T4 are new; the states
 they need already have capture harnesses in `tool/screenshots/surfaces_screenshot_test.dart`
 (banners, alerts, dispensing, status), so the fixtures exist and only the story is new.
+
+**As built (M2):** the clips are no longer an integration test on a desktop window. They are
+`terminal-frontend/test/walkthrough/walkthrough_test.dart`, an ordinary `flutter test` that drives
+the real app (router, providers, database) off screen at 1280×800 with the shipped fonts. Run
+plainly it only asserts; run with `WALKTHROUGH_SCREENSHOTS` set it also writes the stills. The
+reason is practical — a desktop integration test needs Xcode on a Mac and a display server on
+Linux, and the machine M2 was built on had neither — and the gain is that the clips now run in
+the unit suite on every pull request, which is the terminal half of what M6 asked for.
 
 ### Admin clips
 
@@ -126,14 +134,18 @@ Each is one pull request. `[ ]` not started · `[~]` in progress · `[x]` passed
 - [x] Caption band below the frame — *verified:* the picture's bottom 100 rows match the source still (PSNR 46 dB) and the band holds the caption. Checked against a builder altered to draw the caption on the picture: both cases fail (PSNR 27 dB)
 - [x] Size budget enforced: 2 MB per GIF, 3 MB for `a1` and `t1`, `--budget-kb 0` to switch it off — *verified:* an over-budget build exits 3, names the file and leaves the previous clip in place. Today's nine terminal stills come to 2804 kB and are refused, which is the budget doing its job
 - [x] Leftovers removed: `e2etests/walkthrough-subtitles.json`, `scripts/build-walkthrough-video.sh`, the `walkthrough` Playwright project and its `subtitle-reporter` (which was loaded on every local run to feed a pipeline with no captions left in it) — *verified:* `npm run test:lint-rules` 155/155, `tsc --noEmit` and `eslint` clean, `playwright test --project=walkthrough-screenshots --list` finds the 14 scenes
-- [~] The two captures, end to end. Each now writes into `walkthrough-screenshots/<clip>/` (the admin clip id is the spec's file name; the terminal's is set in the test). **Neither capture was run for M1:** the admin one resets and seeds the database of whatever stack is on `localhost:8080`, and the terminal one needs Flutter 3.50.4 where the machine this was built on has 3.47.3. The build half was run against nine stills cut from the current terminal recording. Both captures run for the first time in M2 and M3, which is where a mistake in the two small capture changes would show
+- [~] The two captures, end to end. Each writes into `walkthrough-screenshots/<clip>/` (the admin clip id is the spec's file name; the terminal's is set in the test). **Terminal: passed in M2** — `scripts/build-terminal-walkthrough.sh` ran capture and build in one go. **Admin: not run yet** — it resets and seeds the database of whatever stack is on `localhost:8080`; it runs for the first time in M3
 
 Not done here, on purpose: the cursor and pause fixtures in `fixtures/walkthrough.ts` existed for the removed video capture and go when M3 replaces the spec that still calls them; `scripts/test/walkthrough-clip.sh` needs ffmpeg and is not in CI until M6 gives it a runner that has it.
 
 ### M2 — Terminal T1, T2 (re-record), T3 (new)
-- [ ] `walkthrough_test.dart` split into one `testWidgets` per clip, tagged `walkthrough` — *test:* `flutter test integration_test/walkthrough_test.dart --tags walkthrough` green; each writes its own manifest
-- [ ] T3 fixtures: under-age member, member near limit, offline sync state — *test:* the clip's test asserts the refusal, the banner and the offline indicator before each capture
-- [ ] Three clips built within budget and looked at frame by frame
+- [x] One `testWidgets` per clip in `test/walkthrough/walkthrough_test.dart`, each writing its own manifest; `integration_test/walkthrough_test.dart` removed — *verified:* `flutter test test/walkthrough/` 3/3 on Flutter 3.50.4 (Linux container); the whole unit suite 1642/1642 with the two shared helpers changed (`FakeNetworkService.healthy` and `.history`, `RealApp.start(database:)`)
+- [x] T3 fixtures: Tim (fifteen today), Max (82 € of 100 €), a backend that stops answering — *verified:* before each still the test asserts what the caption claims: three "Erst ab 16 Jahren" tiles and a tap on Pils that leaves the cart at 0,00 €; the warning banner; the limit banner and a checkout tap that does not leave the screen; `ConnectionStatus.offline` and the "Offline" pill; the receipt, and exactly one unsynced booking held locally
+- [x] Three clips built within budget and looked at frame by frame — `t1` 6 stills, 18 s, GIF 1458 kB of 3072; `t2` 4 stills, 12 s, 1242 kB of 2048; `t3` 5 stills, 15 s, 1259 kB of 2048. Each still was read in the built MP4, caption included
+- [x] Found on the way and fixed in the builder: **ffmpeg 6.1 (Ubuntu 24.04) cuts a caption short** by one character per byte its UTF-8 is longer than its character count — "…own language" was drawn as "…own langua", silently. The builder asks the ffmpeg it runs on whether it cuts and pads the line by exactly what will be taken — *verified:* new case in `scripts/test/walkthrough-clip.sh`, red on 6.1.1 before the fix (72 px against 135 px), 26/26 on both 6.1.1 and 7.1.1 after, same width on both
+- [x] Captions are set in the terminal's own Barlow from `terminal-frontend/assets/fonts/`, not in whatever font the building machine has — a clip looks the same wherever it is built
+
+Not done here, on purpose: the old `docs/media/terminal-walkthrough.*` stays until M4 swaps the README over. `receipt_screenshot_test.dart` and `transaction_history_screenshot_test.dart` keep their `walkthrough` tag, so `--exclude-tags=walkthrough` in CI still means something.
 
 ### M3 — Admin A1, A2 (regroup), A3 (new)
 - [ ] `admin-walkthrough.spec.ts` replaced by one spec per clip; seed extended for A3 (a pending registration) — *test:* `npx playwright test --project=walkthrough-screenshots --workers=1` green
@@ -152,7 +164,7 @@ Not done here, on purpose: the cursor and pause fixtures in `fixtures/walkthroug
 ### M6 — Recording in CI (manual)
 - [ ] `record-walkthroughs.yaml`, `workflow_dispatch` only: starts the stack, records every clip, uploads the media as an artifact — *test:* a run on the branch produces all clips within budget
 - [ ] `scripts/test/walkthrough-clip.sh` runs in CI on a runner with ffmpeg — *test:* the job is green, and red when the builder draws on the picture
-- [ ] The walkthrough specs run as ordinary tests somewhere CI reaches, so a UI change that breaks a clip fails a pull request rather than the next recording — *decide in the PR:* which lane, and what it costs in minutes
+- [ ] The admin walkthrough specs run as ordinary tests somewhere CI reaches, so a UI change that breaks a clip fails a pull request rather than the next recording — *decide in the PR:* which lane, and what it costs in minutes. (The terminal clips already do since M2: they are part of `flutter test`.)
 
 ## Out of scope
 

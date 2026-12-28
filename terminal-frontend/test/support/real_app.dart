@@ -27,13 +27,25 @@ class RealApp {
   final WidgetTester tester;
   final ClubBarDatabase db;
 
-  static Future<RealApp> start(WidgetTester tester) async {
+  /// The backend the app believes it is talking to. Set its `healthy` to
+  /// false and run a sync cycle to take the terminal offline.
+  late final FakeNetworkService network;
+
+  /// [database] seeds the app; the default is the two-product database most
+  /// tests need.
+  static Future<RealApp> start(
+    WidgetTester tester, {
+    Future<ClubBarDatabase> Function() database = createTestDatabase,
+  }) async {
     useKioskPanel();
 
-    final ClubBarDatabase db = (await tester.runAsync(createTestDatabase))!;
+    final ClubBarDatabase db = (await tester.runAsync(database))!;
     addTearDown(db.close);
     final app = RealApp._(tester, db);
-    await tester.pumpWidget((await tester.runAsync(() => buildTestApp(db)))!);
+    await tester.pumpWidget((await tester.runAsync(() => buildTestApp(
+          db,
+          onNetworkService: (network) => app.network = network,
+        )))!);
     await app.frames(10);
     return app;
   }

@@ -56,6 +56,11 @@ MAX_CAPTION_CHARS=64
 
 BAND_COLOUR="0x0b1220"
 
+# The caption is set in the typeface the terminal ships, from this repository,
+# so a clip looks the same whichever machine built it. ffmpeg's own default is
+# whatever fontconfig finds first, which differs between a Mac and a runner.
+CAPTION_FONT="$PROJECT_ROOT/terminal-frontend/assets/fonts/Barlow-Medium.ttf"
+
 CLIP_ID=""
 FROM_DIR=""
 OUT_DIR="$PROJECT_ROOT/docs/media/walkthroughs"
@@ -129,6 +134,8 @@ for tool in ffmpeg ffprobe jq; do
   fi
 done
 
+[[ -f "$CAPTION_FONT" ]] || refuse "The caption font is missing: $CAPTION_FONT"
+
 # ---------- The manifest and its stills ----------
 
 MANIFEST="$FROM_DIR/manifest.json"
@@ -141,6 +148,8 @@ FROM_ABS="$(cd "$FROM_DIR" && pwd)"
 
 STILLS=()
 CAPTIONS=()
+# How many bytes each caption's UTF-8 runs longer than its character count.
+CAPTION_EXTRA_BYTES=()
 WIDTH=""
 HEIGHT=""
 
@@ -154,8 +163,14 @@ for ((i = 0; i < COUNT; i++)); do
 
   [[ -n "$caption" && "$caption" != "null" ]] \
     || refuse "$file has no caption."
-  [[ ${#caption} -le $MAX_CAPTION_CHARS ]] \
-    || refuse "The caption of $file is ${#caption} characters; one line holds $MAX_CAPTION_CHARS: \"$caption\""
+  # Counted by jq, not by the shell: `${#caption}` is bytes or characters
+  # depending on the locale, and a container usually has none.
+  chars="$(jq ".screenshots[$i].subtitle | length" "$MANIFEST")"
+  bytes="$(jq ".screenshots[$i].subtitle | utf8bytelength" "$MANIFEST")"
+  [[ "$chars" -le $MAX_CAPTION_CHARS ]] \
+    || refuse "The caption of $file is $chars characters; one line holds $MAX_CAPTION_CHARS: \"$caption\""
+  [[ "$caption" != *$'\n'* ]] \
+    || refuse "The caption of $file runs over more than one line; the band holds one."
 
   size="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$still")"
   if [[ -z "$WIDTH" ]]; then
@@ -167,6 +182,7 @@ for ((i = 0; i < COUNT; i++)); do
 
   STILLS+=("$still")
   CAPTIONS+=("$caption")
+  CAPTION_EXTRA_BYTES+=("$((bytes - chars))")
 done
 
 # ---------- Geometry ----------
@@ -198,6 +214,31 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Run inside the work directory so the caption files and the font are plain
+# relative names in the filter graph — a path is not something to escape
+# correctly.
+cp "$CAPTION_FONT" "$WORK/caption-font.ttf"
+cd "$WORK"
+
+# ffmpeg 6.1 — what Ubuntu 24.04 ships — hands a line to the text shaper with
+# its length in characters where the shaper wants bytes, so a line loses one
+# character off its end for every byte its UTF-8 is longer: "…own language"
+# is drawn as "…own langua", and nothing is logged. 7.0 counts correctly.
+#
+# Asked rather than read off a version number, since distributions backport:
+# two texts that differ only in their last letter are drawn alike exactly
+# when that letter is cut.
+probe_text() {
+  printf '%s' "$1" > probe.txt
+  ffmpeg -v error -f lavfi -i "color=c=black:s=160x48" \
+    -vf "drawtext=fontfile=caption-font.ttf:textfile=probe.txt:expansion=none:fontsize=24:fontcolor=white:x=4:y=8" \
+    -frames:v 1 -f md5 - 2>/dev/null
+}
+CUTS_MULTIBYTE=0
+if [[ "$(probe_text 'äMX')" == "$(probe_text 'äMY')" ]]; then
+  CUTS_MULTIBYTE=1
+fi
+
 log "Clip '$CLIP_ID': $COUNT stills at ${WIDTH}x${HEIGHT}, hold ${HOLD_SEC}s, fade ${FADE_SEC}s"
 
 # Every still but the last runs `fade` longer than it is held: that tail is
@@ -216,10 +257,16 @@ for ((i = 0; i < COUNT; i++)); do
   # The caption goes through a file and `expansion=none`: it is text, and must
   # not be read as a filter expression whatever punctuation it holds.
   printf '%s' "${CAPTIONS[$i]}" > "$WORK/caption-$i.txt"
+  # Where ffmpeg cuts, give it exactly as many spaces to cut as it will take:
+  # with them the line's character count equals the caption's byte count, so
+  # the caption is drawn whole and none of the padding is.
+  if ((CUTS_MULTIBYTE)); then
+    printf '%*s' "${CAPTION_EXTRA_BYTES[$i]}" '' >> "$WORK/caption-$i.txt"
+  fi
 
   FILTER+="[$i:v]crop=${PIC_W}:${PIC_H}:0:0,"
   FILTER+="pad=${PIC_W}:$((PIC_H + BAND_H)):0:0:color=${BAND_COLOUR},"
-  FILTER+="drawtext=textfile=caption-$i.txt:expansion=none:fontsize=${FONT_SIZE}:fontcolor=white:"
+  FILTER+="drawtext=fontfile=caption-font.ttf:textfile=caption-$i.txt:expansion=none:fontsize=${FONT_SIZE}:fontcolor=white:"
   FILTER+="x=(w-text_w)/2:y=${BASELINE}-max_glyph_a,"
   FILTER+="format=yuv420p,setsar=1[s$i];"
 done
@@ -238,9 +285,6 @@ else
   FILTER="${FILTER%;}"
 fi
 
-# Run inside the work directory so the caption files are plain relative names
-# in the filter graph — a temp path is not something to escape correctly.
-cd "$WORK"
 
 if ! ffmpeg -v error -y "${INPUTS[@]}" \
   -filter_complex "$FILTER" -map "$LAST" \

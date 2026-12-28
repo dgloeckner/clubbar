@@ -291,6 +291,38 @@ else
   fail "awkward caption gave rc=$RC: $OUT_TEXT"
 fi
 
+# A caption is drawn to its last character, whatever its bytes. ffmpeg 6.1 —
+# what Ubuntu 24.04 ships — cuts one character off the end of a line for every
+# byte its UTF-8 runs longer than its character count, without a word: "…own
+# language" came out as "…own langua" in the first clips recorded on Linux.
+#
+# Two captions that differ only in their umlauts take the same room, so their
+# ink is equally wide. With the cut, the six W would be gone from the first.
+caption_ink_width() {
+  local dir="$1" out="$2"
+  run_builder --id a1 --from "$dir" --out "$out" --hold 1 --fade 0.2
+  [[ $RC -eq 0 ]] || return 1
+  # Every column of the band squeezed into one pixel, which is above zero
+  # where the column holds any bright pixel; the ink runs from the first such
+  # column to the last.
+  ffmpeg -v error -ss 0.5 -i "$out/a1.mp4" -frames:v 1 \
+    -vf "crop=${W}:$(($(video_height "$out/a1.mp4") - H)):0:${H},format=gray,lutyuv=y='gte(val,128)*255',scale=${W}:1:flags=area" \
+    -f rawvideo -pix_fmt gray - | od -An -v -tu1 | awk '
+      { for (i = 1; i <= NF; i++) { n++; if ($i > 0) { if (!first) first = n; last = n } } }
+      END { if (first) print last - first + 1 }'
+}
+
+make_stills "$SANDBOX/umlaut" "${W}x${H}" "Ä Ö Ü ä ö ü … WWWWWW"
+make_stills "$SANDBOX/plain"  "${W}x${H}" "A O U a o u . WWWWWW"
+UMLAUT_W="$(caption_ink_width "$SANDBOX/umlaut" "$SANDBOX/umlaut-out")"
+PLAIN_W="$(caption_ink_width "$SANDBOX/plain" "$SANDBOX/plain-out")"
+if [[ -n "$UMLAUT_W" && -n "$PLAIN_W" ]] \
+  && awk -v u="$UMLAUT_W" -v p="$PLAIN_W" 'BEGIN { d = u - p; exit !(d > -16 && d < 16) }'; then
+  pass "draws a caption with umlauts to its last character (${UMLAUT_W}px, plain ${PLAIN_W}px)"
+else
+  fail "a caption with umlauts is ${UMLAUT_W:-?}px wide, the same caption without is ${PLAIN_W:-?}px"
+fi
+
 # ---------------------------------------------------------------------------
 
 echo ""
