@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 #
-# build-walkthrough-slideshow.sh — Screenshot slideshow: capture PNGs → crossfade video
+# build-walkthrough-slideshow.sh — Admin Panel walkthrough clips: capture stills → build clips
+#
+# Each spec in e2etests/tests/walkthrough/ is one clip. `<id>.spec.ts` captures
+# its stills into e2etests/walkthrough-screenshots/<id>/, and
+# scripts/walkthrough-clip.sh turns them into docs/media/walkthroughs/<id>.{gif,mp4}.
 #
 # Usage:
-#   ./scripts/build-walkthrough-slideshow.sh                  # full pipeline: reset → screenshots → video
-#   ./scripts/build-walkthrough-slideshow.sh --video-only     # skip capture, just build video from existing PNGs
-#   ./scripts/build-walkthrough-slideshow.sh --no-reset       # skip DB reset, run capture + video
-#   ./scripts/build-walkthrough-slideshow.sh --hold 4         # hold each screenshot for 4 seconds (default: 3)
+#   ./scripts/build-walkthrough-slideshow.sh                  # reset → capture every clip → build every clip
+#   ./scripts/build-walkthrough-slideshow.sh a1 a2            # only the clips a1 and a2
+#   ./scripts/build-walkthrough-slideshow.sh --video-only     # skip capture, build from the stills already there
+#   ./scripts/build-walkthrough-slideshow.sh --no-reset       # skip the DB reset, capture + build
+#   ./scripts/build-walkthrough-slideshow.sh --hold 4         # hold each still for 4 seconds (default: 3)
 #   ./scripts/build-walkthrough-slideshow.sh --fade 0.8       # crossfade duration in seconds (default: 0.5)
+#   ./scripts/build-walkthrough-slideshow.sh --gif-width 800  # narrower GIFs (default: 960)
+#   ./scripts/build-walkthrough-slideshow.sh --budget-kb 0    # build a clip that is over its size budget
 #
-# Requirements: ffmpeg, jq, node/npx
+# The reset wipes the database of the stack on localhost:8080. It is the
+# default because a clip has to start from known data; pass --no-reset when
+# that stack holds something you want to keep.
+#
+# Requirements: ffmpeg, jq, node/npx, and the stack from scripts/dev-setup.sh --with-frontend
 
 set -euo pipefail
 
@@ -17,13 +28,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 E2E_DIR="$PROJECT_ROOT/e2etests"
 SCREENSHOTS_DIR="$E2E_DIR/walkthrough-screenshots"
-MANIFEST_JSON="$SCREENSHOTS_DIR/manifest.json"
-OUTPUT_DIR="$PROJECT_ROOT/walkthrough-output"
-FINAL_VIDEO="$PROJECT_ROOT/walkthrough-slideshow.mp4"
+CLIP_BUILDER="$SCRIPT_DIR/walkthrough-clip.sh"
 
-# Timing defaults
-HOLD_SEC="3"
-FADE_SEC="0.5"
+# Passed through to walkthrough-clip.sh, which owns the defaults.
+CLIP_ARGS=()
+# The clips asked for on the command line; empty means every clip.
+CLIPS=()
 
 # Colors
 RED='\033[0;31m'
@@ -60,186 +70,76 @@ reset_db() {
   ok "Database reset complete."
 }
 
-# ---------- Step 2: Run walkthrough to capture screenshots ----------
+# ---------- Step 2: Run the walkthrough specs to capture stills ----------
 
 run_walkthrough() {
-  log "Running walkthrough tests (capturing screenshots)..."
+  log "Running walkthrough specs (capturing stills)..."
 
-  # Clean previous screenshots
-  rm -rf "$SCREENSHOTS_DIR"
+  local specs=()
+  if [[ ${#CLIPS[@]} -eq 0 ]]; then
+    # Every clip is being re-captured, so no still of a clip that has since
+    # been renamed or removed may survive to be built.
+    rm -rf "$SCREENSHOTS_DIR"
+  else
+    local clip
+    for clip in "${CLIPS[@]}"; do
+      if [[ ! -f "$E2E_DIR/tests/walkthrough/$clip.spec.ts" ]]; then
+        err "No spec for clip '$clip' (expected e2etests/tests/walkthrough/$clip.spec.ts)."
+        exit 1
+      fi
+      rm -rf "${SCREENSHOTS_DIR:?}/$clip"
+      specs+=("tests/walkthrough/$clip.spec.ts")
+    done
+  fi
 
   cd "$E2E_DIR"
-  npx playwright test --project=walkthrough-screenshots --workers=1
+  npx playwright test --project=walkthrough-screenshots --workers=1 ${specs[@]+"${specs[@]}"}
   cd "$PROJECT_ROOT"
-
-  if [[ ! -f "$MANIFEST_JSON" ]]; then
-    err "Manifest not found at $MANIFEST_JSON"
-    err "The walkthrough tests may not have produced screenshots."
-    exit 1
-  fi
-
-  local count
-  count=$(jq '.screenshots | length' "$MANIFEST_JSON")
-  ok "Walkthrough complete: $count screenshots captured."
 }
 
-# ---------- Step 3: Build slideshow video ----------
+# ---------- Step 3: Build one clip per captured directory ----------
 
-build_video() {
-  log "Building slideshow video..."
-
-  if [[ ! -f "$MANIFEST_JSON" ]]; then
-    err "Manifest not found at $MANIFEST_JSON"
-    exit 1
+# The clips to build: the ones named on the command line, else every directory
+# the capture left a manifest in.
+clips_to_build() {
+  if [[ ${#CLIPS[@]} -gt 0 ]]; then
+    printf '%s\n' "${CLIPS[@]}"
+    return
   fi
-
-  local count
-  count=$(jq '.screenshots | length' "$MANIFEST_JSON")
-
-  if [[ "$count" -eq 0 ]]; then
-    err "No screenshots found in manifest."
-    exit 1
-  fi
-
-  mkdir -p "$OUTPUT_DIR"
-
-  log "Processing $count screenshots (hold=${HOLD_SEC}s, fade=${FADE_SEC}s)..."
-
-  # The effective display time for each image:
-  # - First image: HOLD_SEC
-  # - Middle images: HOLD_SEC (the crossfade overlaps with previous/next)
-  # - Last image: HOLD_SEC
-
-  # Build the ffmpeg command with xfade filters for crossfades
-  # Strategy: create individual clips per image with subtitle, then crossfade
-
-  # Step 3a: Create individual video clips from each screenshot
-  for i in $(seq 0 $((count - 1))); do
-    local entry
-    entry=$(jq -c ".screenshots[$i]" "$MANIFEST_JSON")
-
-    local filename subtitle
-    filename=$(echo "$entry" | jq -r '.file')
-    subtitle=$(echo "$entry" | jq -r '.subtitle')
-
-    local input_png="$SCREENSHOTS_DIR/$filename"
-    local output_clip="$OUTPUT_DIR/clip-$(printf '%03d' $((i+1))).mp4"
-
-    if [[ ! -f "$input_png" ]]; then
-      warn "Screenshot not found: $input_png (skipping)"
-      continue
-    fi
-
-    # Escape special chars for ffmpeg drawtext
-    local escaped_subtitle
-    escaped_subtitle=$(echo "$subtitle" | sed "s/'/\\\\\\\\'/g" | sed 's/:/\\:/g')
-
-    log "  [$((i+1))/$count] $subtitle"
-
-    # Create a video clip from the still image with subtitle burned in
-    # Duration = HOLD_SEC + FADE_SEC (extra for crossfade overlap, except last)
-    local clip_duration
-    if [[ $i -lt $((count - 1)) ]]; then
-      clip_duration=$(echo "$HOLD_SEC + $FADE_SEC" | bc)
-    else
-      clip_duration="$HOLD_SEC"
-    fi
-
-    # crop=trunc(iw/2)*2:trunc(ih/2)*2 ensures even dimensions for libx264
-    ffmpeg -y \
-      -loop 1 -i "$input_png" \
-      -t "$clip_duration" \
-      -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2,drawtext=text='${escaped_subtitle}':fontsize=28:fontcolor=white:borderw=2:bordercolor=black:box=1:boxcolor=black@0.6:boxborderw=8:x=(w-text_w)/2:y=h-text_h-40" \
-      -c:v libx264 -preset fast -crf 18 \
-      -pix_fmt yuv420p \
-      -r 30 \
-      "$output_clip" 2>/dev/null
+  local manifest
+  for manifest in "$SCREENSHOTS_DIR"/*/manifest.json; do
+    [[ -f "$manifest" ]] && basename "$(dirname "$manifest")"
   done
+}
 
-  # Step 3b: Build xfade filter chain to crossfade all clips
+build_clips() {
   local clips=()
-  for f in "$OUTPUT_DIR"/clip-*.mp4; do
-    [[ -f "$f" ]] && clips+=("$f")
-  done
+  local clip
+  while IFS= read -r clip; do
+    [[ -n "$clip" ]] && clips+=("$clip")
+  done < <(clips_to_build)
 
-  local num_clips=${#clips[@]}
-
-  if [[ "$num_clips" -eq 0 ]]; then
-    err "No clips were produced."
+  if [[ ${#clips[@]} -eq 0 ]]; then
+    err "No stills found under $SCREENSHOTS_DIR."
+    err "The walkthrough specs may not have captured anything."
     exit 1
   fi
 
-  if [[ "$num_clips" -eq 1 ]]; then
-    cp "${clips[0]}" "$FINAL_VIDEO"
-  else
-    # Build complex xfade filter chain
-    # For N clips, we need N-1 xfade filters
-    local inputs=""
-    local filter_complex=""
-    local prev_label="[0:v]"
+  # Build every clip before reporting, so one clip over budget does not hide
+  # the state of the others.
+  local failed=()
+  for clip in "${clips[@]}"; do
+    if ! "$CLIP_BUILDER" --id "$clip" --from "$SCREENSHOTS_DIR/$clip" ${CLIP_ARGS[@]+"${CLIP_ARGS[@]}"}; then
+      failed+=("$clip")
+    fi
+  done
 
-    for i in $(seq 0 $((num_clips - 1))); do
-      inputs+=" -i ${clips[$i]}"
-    done
-
-    for i in $(seq 0 $((num_clips - 2))); do
-      local next_label="[$((i+1)):v]"
-      local out_label
-      if [[ $i -eq $((num_clips - 2)) ]]; then
-        out_label="[outv]"
-      else
-        out_label="[v$((i+1))]"
-      fi
-
-      # Offset = when the crossfade starts (cumulative hold times)
-      local offset
-      offset=$(echo "$HOLD_SEC * ($i + 1)" | bc)
-
-      filter_complex+="${prev_label}${next_label}xfade=transition=fade:duration=${FADE_SEC}:offset=${offset}${out_label};"
-      prev_label="$out_label"
-    done
-
-    # Remove trailing semicolon
-    filter_complex="${filter_complex%;}"
-
-    log "Crossfading $num_clips clips..."
-
-    eval ffmpeg -y $inputs \
-      -filter_complex "'${filter_complex}'" \
-      -map "'[outv]'" \
-      -c:v libx264 -preset fast -crf 18 \
-      -pix_fmt yuv420p \
-      -movflags +faststart \
-      "'$FINAL_VIDEO'" 2>/dev/null
+  if [[ ${#failed[@]} -gt 0 ]]; then
+    err "Not built: ${failed[*]}"
+    exit 1
   fi
 
-  ok "Final video: $FINAL_VIDEO"
-
-  # Show info
-  local duration
-  duration=$(ffprobe -v error -show_entries format=duration \
-    -of default=noprint_wrappers=1:nokey=1 "$FINAL_VIDEO" 2>/dev/null || echo "unknown")
-  local size
-  size=$(du -h "$FINAL_VIDEO" | cut -f1)
-
-  echo ""
-  ok "Slideshow video complete!"
-  echo "   Screenshots: $num_clips"
-  echo "   Hold:        ${HOLD_SEC}s per image"
-  echo "   Crossfade:   ${FADE_SEC}s"
-  echo "   Duration:    ${duration}s"
-  echo "   Size:        $size"
-  echo "   File:        $FINAL_VIDEO"
-  echo ""
-}
-
-# ---------- Cleanup ----------
-
-cleanup() {
-  if [[ -d "$OUTPUT_DIR" ]]; then
-    log "Cleaning up intermediate files..."
-    rm -rf "$OUTPUT_DIR"
-  fi
+  ok "Built ${#clips[@]} clip(s): ${clips[*]}"
 }
 
 # ---------- Main ----------
@@ -254,9 +154,18 @@ main() {
     case "$1" in
       --video-only) video_only=true; shift ;;
       --no-reset)   no_reset=true; shift ;;
-      --hold)       HOLD_SEC="$2"; shift 2 ;;
-      --fade)       FADE_SEC="$2"; shift 2 ;;
-      *) err "Unknown option: $1"; exit 1 ;;
+      --hold|--fade|--gif-width|--gif-fps|--budget-kb)
+        if [[ $# -lt 2 ]]; then err "$1 needs a value"; exit 1; fi
+        CLIP_ARGS+=("$1" "$2"); shift 2 ;;
+      -*) err "Unknown option: $1"; exit 1 ;;
+      *)
+        # A clip id becomes a directory name that is deleted and rebuilt, so
+        # it is a name and nothing else.
+        if [[ ! "$1" =~ ^[a-z][a-z0-9-]*$ ]]; then
+          err "'$1' is not a clip id (lower-case letters, digits and hyphens)."
+          exit 1
+        fi
+        CLIPS+=("$1"); shift ;;
     esac
   done
 
@@ -267,8 +176,7 @@ main() {
     run_walkthrough
   fi
 
-  build_video
-  cleanup
+  build_clips
 
   ok "Done!"
 }
