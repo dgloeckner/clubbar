@@ -1174,7 +1174,8 @@
     },
     "limits": {
       "label": "Standard-Limit des Vereins",
-      "helper": "Höchststand, den ein Deckel erreichen darf, bevor das Terminal die nächste Buchung ablehnt. Gilt für alle Mitglieder ohne eigenes Limit — wird dieser Wert erhöht, gilt das sofort für sie alle. **0 bedeutet: kein Limit.**",
+      "helper": "Höchststand, den ein Deckel erreichen darf, bevor das Terminal die nächste Buchung ablehnt. Gilt für alle Mitglieder ohne eigenes Limit — wird dieser Wert erhöht, gilt das sofort für sie alle.",
+      "helperNoLimit": "0 bedeutet: kein Limit.",
       "warnLabel": "Warnschwelle",
       "warnHelper": "Ab welchem Anteil des Limits das Terminal warnt, das Mitglied aber weiter bedient (1–100 %). Gilt vereinsweit — ein eigenes Limit setzt die Höhe, nie die Warnschwelle.",
       "warnAtLabel": "Gewarnt wird ab",
