@@ -11,10 +11,10 @@ Admin
 - Terminal ID is valid
 
 ## Trigger
-Admin clicks "Rotate token" for a terminal on the Settings → Security & Credentials page
+Admin clicks "Rotate token" for a terminal on the Settings → Terminals page
 
 ## Main Flow
-1. Admin navigates to Settings → Security & Credentials
+1. Admin navigates to Settings → Terminals
 2. Admin clicks "Rotate token" for the target terminal
 3. System displays a confirmation dialog explaining that the current token
    keeps working until the new one is used at the terminal for the first
@@ -108,7 +108,7 @@ Admin clicks "Rotate token" for a terminal on the Settings → Security & Creden
 - Cannot rotate a token for a nonexistent terminal
 - "Rotation pending" (an issued-but-not-yet-used replacement) is a distinct
   state from the Dashboard's ONLINE/OFFLINE status; it is surfaced on the
-  Security & Credentials page (`has_pending_token`), not on the Dashboard
+  Settings → Terminals table (`has_pending_token`), not on the Dashboard
 
 ## API Mapping
 - Endpoint: `POST /api/admin/terminals/{id}/rotate-token`

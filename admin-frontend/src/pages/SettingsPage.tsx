@@ -1,9 +1,18 @@
 /**
  * Settings Page
- * Configuration management for system settings (SEPA configuration, admin users)
+ *
+ * Six tabs, grouped by what an admin is trying to do — Terminals, Club,
+ * Payments, Mail, Admin Users, Security — each carrying one or more
+ * *sections*. `SETTINGS_TABS` is the grouping and `SETTINGS_SECTION_ROLES` the
+ * grants (`utils/adminRoles.ts`); this page renders both and decides neither.
+ *
+ * The open tab is the URL (`/settings/<tab>`), not component state, so a
+ * dashboard warning can link to the tab it is about, a reload stays where it
+ * was, and the browser's back button walks the tabs.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useApiError } from '../hooks/useApiError'
 import { PageHeader } from '../components/layout/PageHeader'
@@ -18,7 +27,7 @@ import { getCreditLimits } from '../api/generated/credit-limits/credit-limits'
 import { getProfile } from '../auth/session'
 import { useInstanceConfig } from '../context/InstanceConfigContext'
 import { useAuth } from '../context/AuthContext'
-import { settingsTabsFor, firstSettingsTab } from '../utils/adminRoles'
+import { settingsTabsFor, settingsSectionsFor, firstSettingsTab } from '../utils/adminRoles'
 import type { SepaConfig, AdminUser as GeneratedAdminUser, Terminal as GeneratedTerminal } from '../api/generated/model'
 import { AdminRole } from '../api/generated/model/adminRole'
 
@@ -38,6 +47,8 @@ import { StepUpConfirmDialog, type StepUpCredentials } from '../components/modal
 import { TerminalsTab } from '../components/settings/TerminalsTab'
 import { SecurityCheckTab } from '../components/settings/SecurityCheckTab'
 import { CredentialsTab } from '../components/settings/CredentialsTab'
+import { SelfRegistrationCredentials } from '../components/settings/SelfRegistrationCredentials'
+import { SettingsSection } from '../components/settings/SettingsSection'
 import { InstanceBrandingTab } from '../components/settings/InstanceBrandingTab'
 import { MailSettingsTab } from '../components/settings/MailSettingsTab'
 import {
@@ -60,16 +71,65 @@ import {
   type SepaConfigFormData,
 } from '../utils/sepaConfig'
 
-/** The Settings tabs, named as `SETTINGS_TAB_ROLES` and the test IDs name them. */
-type SettingsTab =
-  | 'admin-users'
-  | 'sepa'
-  | 'terminals'
-  | 'security'
-  | 'credentials'
-  | 'instance'
-  | 'mail'
-  | 'limits'
+/** The Settings tabs, named as `SETTINGS_TABS`, the URL and the test IDs name them. */
+type SettingsTab = 'terminals' | 'club' | 'payments' | 'mail' | 'admin-users' | 'security'
+
+/** Each tab's label and icon. Order and membership are `SETTINGS_TABS`'s, not this table's. */
+const TAB_PRESENTATION: Record<SettingsTab, { labelKey: string; icon: React.ReactNode }> = {
+  terminals: {
+    labelKey: 'settings.tabs.terminals',
+    icon: (
+      <>
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+        <line x1="8" y1="21" x2="16" y2="21" />
+        <line x1="12" y1="17" x2="12" y2="21" />
+      </>
+    ),
+  },
+  club: {
+    labelKey: 'settings.tabs.club',
+    icon: (
+      <>
+        <path d="M3 21h18" />
+        <path d="M5 21V8l7-5 7 5v13" />
+        <path d="M10 21v-6h4v6" />
+      </>
+    ),
+  },
+  payments: {
+    labelKey: 'settings.tabs.payments',
+    icon: (
+      <>
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <line x1="2" y1="10" x2="22" y2="10" />
+      </>
+    ),
+  },
+  mail: {
+    labelKey: 'settings.tabs.mail',
+    icon: (
+      <>
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <polyline points="2 7 12 14 22 7" />
+      </>
+    ),
+  },
+  'admin-users': {
+    labelKey: 'settings.tabs.adminUsers',
+    icon: (
+      <>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="8.5" cy="7" r="4" />
+        <circle cx="18.5" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      </>
+    ),
+  },
+  security: {
+    labelKey: 'settings.tabs.security',
+    icon: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  },
+}
 
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -81,20 +141,34 @@ export function SettingsPage() {
   // State management
   // Which tabs this caller may see (ADR-0047, #562). `/settings` is TREASURY
   // now, and the boundary moved one level down: a Kassenwart reaches the page
-  // for the Limits tab and finds nothing else on it. Default-deny lives in
-  // SETTINGS_TAB_ROLES, so a tab added without a classification is invisible
-  // to the lesser roles until somebody grants it in a diff a reviewer sees.
+  // for the Limits section and finds nothing else on it. Default-deny lives in
+  // SETTINGS_SECTION_ROLES, so a section added without a classification is
+  // invisible until somebody grants it in a diff a reviewer sees.
   const { roles } = useAuth()
   const visibleTabs = useMemo(() => settingsTabsFor(roles) as SettingsTab[], [roles])
 
-  // Null until the roles are known: the landing tab is the first one the
-  // caller may actually open, not a hardcoded default that answers 403 for
-  // everybody but `admin`. Every tab-keyed load below is therefore also held
-  // until then, which is what keeps a Kassenwart from firing an admin-only
-  // request on mount.
-  const [activeTab, setActiveTab] = useState<SettingsTab | null>(null)
+  // The open tab is whatever the URL names, provided the caller may open it.
+  // Null otherwise — while the roles are still unknown, on a bare `/settings`,
+  // and on a tab this caller has no section of — and the effect below then
+  // sends them to the first tab they may actually open, not to a hardcoded
+  // default that answers 403 for everybody but `admin`. Every section-keyed
+  // load is held while this is null, which is what keeps a Kassenwart from
+  // firing an admin-only request on mount.
+  const { tab: requestedTab } = useParams<{ tab?: string }>()
+  const navigate = useNavigate()
+  const activeTab: SettingsTab | null = visibleTabs.includes(requestedTab as SettingsTab)
+    ? (requestedTab as SettingsTab)
+    : null
+  // The sections of the open tab this caller may see. A string, so the loads
+  // keyed on it below re-run when the set changes and not on every render.
+  const visibleSections = activeTab ? settingsSectionsFor(roles, activeTab) : []
+  const sectionsKey = visibleSections.join(',')
+  const shows = (section: string) => visibleSections.includes(section)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  // Its own flag: Limits shares a tab with the SEPA form now, and one save
+  // must not grey out the other form's button.
+  const [limitsSaving, setLimitsSaving] = useState(false)
   // Page-level failure, rendered above the tab content. A modal covers that
   // banner, so a failure raised while one is open goes to `modalError` instead.
   const [error, setError] = useState<string | null>(null)
@@ -298,29 +372,29 @@ export function SettingsPage() {
     }
   }, [])
 
-  // The tab the caller lands on, once the roles are known. Also the correction
-  // when a role change takes the open tab away — leaving it selected would
-  // render a panel whose requests the server refuses.
+  // The tab the caller lands on, once the roles are known: a bare `/settings`,
+  // a tab that does not exist, and a tab they hold no section of all resolve
+  // here. `replace`, so the address they could not open is not left in the
+  // history for the back button to return to.
   useEffect(() => {
-    if (visibleTabs.length === 0) return
-    if (activeTab === null || !visibleTabs.includes(activeTab)) {
-      setActiveTab((firstSettingsTab(roles) as SettingsTab) ?? null)
-    }
-  }, [visibleTabs, activeTab, roles])
+    if (activeTab !== null) return
+    const landing = firstSettingsTab(roles)
+    if (landing) navigate(`/settings/${landing}`, { replace: true })
+  }, [activeTab, roles, navigate])
 
-  // Load the club's credit limits when the Limits tab is active
+  // Load the club's credit limits when the Limits section is on screen
   useEffect(() => {
-    if (activeTab === 'limits') {
+    if (sectionsKey.split(',').includes('limits')) {
       loadCreditLimits()
     }
-  }, [activeTab])
+  }, [sectionsKey])
 
-  // Load admin users when admin-users tab is active
+  // Load admin users when the Admin Users section is on screen
   useEffect(() => {
-    if (activeTab === 'admin-users') {
+    if (sectionsKey.split(',').includes('admin-users')) {
       loadAdminUsers()
     }
-  }, [activeTab])
+  }, [sectionsKey])
 
   // The step-up dialogs (2FA reset, password reset, #337) need to know
   // whether the *signed-in* admin has 2FA enabled, to decide whether to ask
@@ -339,19 +413,19 @@ export function SettingsPage() {
       })
   }, [])
 
-  // Load terminals when terminals tab is active
+  // Load terminals when the Terminals section is on screen
   useEffect(() => {
-    if (activeTab === 'terminals') {
+    if (sectionsKey.split(',').includes('terminals')) {
       loadTerminals()
     }
-  }, [activeTab])
+  }, [sectionsKey])
 
-  // Load instance branding when the Instance tab is active
+  // Load instance branding when the Instance section is on screen
   useEffect(() => {
-    if (activeTab === 'instance') {
+    if (sectionsKey.split(',').includes('instance')) {
       loadInstanceConfig()
     }
-  }, [activeTab])
+  }, [sectionsKey])
 
   /**
    * Report a failure on the page banner, preferring what the API said over the
@@ -387,7 +461,7 @@ export function SettingsPage() {
     // The banner reports what failed on the tab that is being left behind.
     setError(null)
     setActionSuccess(null)
-    setActiveTab(tab)
+    navigate(`/settings/${tab}`)
   }
 
   const loadAdminUsers = async () => {
@@ -454,7 +528,7 @@ export function SettingsPage() {
     }
 
     try {
-      setSaving(true)
+      setLimitsSaving(true)
       const saved = await getCreditLimits().updateCreditLimitConfig({
         default_limit_cents: cents,
         warn_threshold_percent: percent,
@@ -474,7 +548,7 @@ export function SettingsPage() {
       setLimitsFieldErrors(getApiFieldErrors(err))
       reportError(err, 'settings.limits.errors.save')
     } finally {
-      setSaving(false)
+      setLimitsSaving(false)
     }
   }
 
@@ -978,10 +1052,11 @@ export function SettingsPage() {
     setError(null)
   }
 
-  // Tab styles (prototype styling: button group container). Eight tabs
-  // fit neither a phone nor a tablet. On a phone the row scrolls — swiping it
-  // is expected there; from 769px it wraps, because a row that scrolls with no
-  // scrollbar just reads as cut off, and a mouse cannot swipe it.
+  // Tab styles (prototype styling: button group container). Six tabs fit a
+  // desktop and a tablet in one row, and still not a phone. On a phone the row
+  // scrolls — swiping it is expected there; from 769px it wraps, because a row
+  // that scrolls with no scrollbar just reads as cut off, and a mouse cannot
+  // swipe it.
   const tabContainerStyle: React.CSSProperties = {
     display: 'flex',
     background: theme.colors.bg.card,
@@ -997,7 +1072,7 @@ export function SettingsPage() {
     msOverflowStyle: 'none',
   }
 
-  const tabStyle = (isActive: boolean) => ({
+  const tabStyle = (isActive: boolean): React.CSSProperties => ({
     // On mobile the row scrolls instead of squeezing the tabs to fit, so
     // each tab keeps its natural width rather than sharing the row via flex:1.
     flexShrink: isMobile ? 0 : undefined,
@@ -1014,7 +1089,7 @@ export function SettingsPage() {
     alignItems: 'center',
     justifyContent: 'center',
     gap: isMobile ? '4px' : theme.spacing.sm,
-    whiteSpace: 'nowrap' as const,
+    whiteSpace: 'nowrap',
   })
 
   if (loading) {
@@ -1032,134 +1107,24 @@ export function SettingsPage() {
       {/* Tabs Navigation */}
       <div style={{ marginBottom: theme.spacing.xl }}>
         <style>{`[data-testid="settings-tabs"]::-webkit-scrollbar { display: none; }`}</style>
-        <div
-          data-testid="settings-tabs"
-          style={tabContainerStyle}
-        >
-          {visibleTabs.includes('admin-users') && (
+        <div data-testid="settings-tabs" role="tablist" style={tabContainerStyle}>
+          {visibleTabs.map((tab) => (
             <button
-              data-testid="settings-tab-admin-users"
-              onClick={() => switchTab('admin-users')}
-              style={tabStyle(activeTab === 'admin-users') as any}
+              key={tab}
+              role="tab"
+              aria-selected={activeTab === tab}
+              data-testid={`settings-tab-${tab}`}
+              onClick={() => switchTab(tab)}
+              style={tabStyle(activeTab === tab)}
             >
               {!isMobile && (
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="8.5" cy="7" r="4" />
-                  <circle cx="18.5" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  {TAB_PRESENTATION[tab].icon}
                 </svg>
               )}
-              {t('settings.adminUsers')}
+              {t(TAB_PRESENTATION[tab].labelKey)}
             </button>
-          )}
-          {visibleTabs.includes('sepa') && (
-            <button
-              data-testid="settings-tab-sepa"
-              onClick={() => switchTab('sepa')}
-              style={tabStyle(activeTab === 'sepa') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="2" y="5" width="20" height="14" rx="2" />
-                  <line x1="2" y1="10" x2="22" y2="10" />
-                </svg>
-              )}
-              {isMobile ? 'SEPA' : t('settings.sepaConfig')}
-            </button>
-          )}
-          {visibleTabs.includes('terminals') && (
-            <button
-              data-testid="settings-tab-terminals"
-              onClick={() => switchTab('terminals')}
-              style={tabStyle(activeTab === 'terminals') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                  <line x1="8" y1="21" x2="16" y2="21" />
-                  <line x1="12" y1="17" x2="12" y2="21" />
-                </svg>
-              )}
-              {t('settings.terminals')}
-            </button>
-          )}
-          {visibleTabs.includes('security') && (
-            <button
-              data-testid="settings-tab-security"
-              onClick={() => switchTab('security')}
-              style={tabStyle(activeTab === 'security') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                </svg>
-              )}
-              {t('settings.security.tab')}
-            </button>
-          )}
-          {visibleTabs.includes('credentials') && (
-            <button
-              data-testid="settings-tab-credentials"
-              onClick={() => switchTab('credentials')}
-              style={tabStyle(activeTab === 'credentials') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 2l-2 2m-3.5 3.5a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78z" />
-                  <path d="M15.5 7.5L19 4l3 3-3.5 3.5" />
-                </svg>
-              )}
-              {t('settings.credentials.tab')}
-            </button>
-          )}
-          {visibleTabs.includes('instance') && (
-            <button
-              data-testid="settings-tab-instance"
-              onClick={() => switchTab('instance')}
-              style={tabStyle(activeTab === 'instance') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M4 4h16v4H4z" />
-                  <path d="M9 8v12" />
-                  <path d="M15 8v12" />
-                </svg>
-              )}
-              {t('settings.instance.tab')}
-            </button>
-          )}
-          {visibleTabs.includes('mail') && (
-            <button
-              data-testid="settings-tab-mail"
-              onClick={() => switchTab('mail')}
-              style={tabStyle(activeTab === 'mail') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="2" y="4" width="20" height="16" rx="2" />
-                  <polyline points="2 7 12 14 22 7" />
-                </svg>
-              )}
-              {t('settings.mail.tab')}
-            </button>
-          )}
-          {visibleTabs.includes('limits') && (
-            <button
-              data-testid="settings-tab-limits"
-              onClick={() => switchTab('limits')}
-              style={tabStyle(activeTab === 'limits') as any}
-            >
-              {!isMobile && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 2v20" />
-                  <path d="M5 7h9a3 3 0 0 1 0 6H5" />
-                  <path d="M19 17H8" />
-                </svg>
-              )}
-              {t('settings.limits.tab')}
-            </button>
-          )}
+          ))}
         </div>
       </div>
 
@@ -1172,124 +1137,164 @@ export function SettingsPage() {
         <Alert variant="success" message={actionSuccess} dismissible testId="settings-success-message" />
       )}
 
-      {/* SEPA Configuration Tab */}
-      {activeTab === 'sepa' && (
-        <SepaConfigTab
-          creditorIdLocked={creditorIdLocked}
-          storedCreditorIban={existingConfig?.creditor_iban}
-          loading={false}
-          saving={saving}
-          successMessage={successMessage}
-          formData={formData}
-          fieldErrors={fieldErrors}
-          onFieldChange={handleFieldChange}
-          onSave={handleSave}
-          onCancel={handleCancel}
-          validateIban={validateIban}
-        />
+      {/* Every section below is wrapped in a SettingsSection naming its key in
+          SETTINGS_SECTION_ROLES, and rendered only when `shows()` says this
+          caller may see it. The wrapper draws the rule between two sections
+          sharing a tab; the unit suite reads these ids to check that the page
+          and the role table still describe the same set. */}
+
+      {/* ── Terminals ─────────────────────────────────────────────────── */}
+      {shows('terminals') && (
+        <SettingsSection id="terminals">
+          <TerminalsTab
+            terminals={terminals}
+            loading={terminalsLoading}
+            onCreateTerminal={() => {
+              clearModalError()
+              setShowCreateTerminalModal(true)
+            }}
+            onEditTerminal={(terminal) => {
+              clearModalError()
+              setEditingTerminal(terminal)
+              setEditTerminalFormData({ name: terminal.name })
+              setShowEditTerminalModal(true)
+            }}
+            onRotateToken={handleRotateToken}
+            onRevokeAccess={handleRevokeAccess}
+            onDeactivateTerminal={handleDeactivateTerminal}
+            onReactivateTerminal={handleReactivateTerminal}
+            onAnomalyAcknowledged={loadTerminals}
+          />
+        </SettingsSection>
       )}
 
-      {/* Admin Users Tab */}
-      {activeTab === 'admin-users' && (
-        <AdminUsersTab
-          users={adminUsers}
-          loading={adminUsersLoading}
-          currentAdminId={callerAdminId}
-          onCreateUser={() => {
-            clearModalError()
-            setShowCreateAdminModal(true)
-          }}
-          onEditUser={(admin) => {
-            clearModalError()
-            setEditingAdmin(admin)
-            const roles = admin.roles ?? []
-            setEditAdminFormData({
-              email: admin.email,
-              display_name: admin.display_name,
-              locale: (admin.locale === 'en' ? 'en' : 'de') as 'de' | 'en',
-              roles,
-            })
-            setEditAdminInitialRoles(roles)
-            setShowEditAdminModal(true)
-          }}
-          onResetPassword={handleResetPassword}
-          onResendInvitation={handleResendInvitation}
-          onReset2fa={handleReset2fa}
-          onDeactivateUser={handleDeactivateAdmin}
-          onReactivateUser={handleReactivateAdmin}
-          onDeleteUser={handleDeleteAdmin}
-        />
+      {/* ── Club: what the installation is called, and how members join ── */}
+      {/* Instance branding (ADR-0034 / UC-A64) */}
+      {shows('instance') && (
+        <SettingsSection id="instance" title={t('settings.sections.instance')}>
+          <InstanceBrandingTab
+            loading={instanceLoading}
+            saving={instanceSaving}
+            successMessage={instanceSuccessMessage}
+            value={instanceName}
+            fieldErrors={instanceFieldErrors}
+            onChange={handleInstanceNameChange}
+            onSave={handleSaveInstance}
+            onCancel={handleCancelInstance}
+          />
+        </SettingsSection>
       )}
 
-      {/* Terminals Tab */}
-      {activeTab === 'terminals' && (
-        <TerminalsTab
-          terminals={terminals}
-          loading={terminalsLoading}
-          onCreateTerminal={() => {
-            clearModalError()
-            setShowCreateTerminalModal(true)
-          }}
-          onEditTerminal={(terminal) => {
-            clearModalError()
-            setEditingTerminal(terminal)
-            setEditTerminalFormData({ name: terminal.name })
-            setShowEditTerminalModal(true)
-          }}
-          onRotateToken={handleRotateToken}
-          onRevokeAccess={handleRevokeAccess}
-          onDeactivateTerminal={handleDeactivateTerminal}
-          onReactivateTerminal={handleReactivateTerminal}
-          onAnomalyAcknowledged={loadTerminals}
-        />
+      {/* Self-registration (ADR-0052, UC-A69): the switch, the document URL
+          and the poster. It carries a secret, and used to sit under Keys for
+          that reason — where nobody looking for "is registration on?" looked. */}
+      {shows('self-registration') && (
+        <SettingsSection id="self-registration">
+          <SelfRegistrationCredentials />
+        </SettingsSection>
       )}
 
-      {/* Security self-check (#247): measured, never assumed — so it is fetched
-          when the tab is opened rather than cached with the rest of the page. */}
-      {activeTab === 'security' && <SecurityCheckTab />}
-
-      {/* IBAN encryption keys and their lifecycle (#394). Like the self-check
-          it fetches when its tab is opened: warning tiers are computed at
-          request time, so a cached list would be a stale warning. */}
-      {activeTab === 'credentials' && <CredentialsTab callerTotpEnabled={callerTotpEnabled} />}
-
-      {/* Instance Branding Tab (ADR-0034 / UC-A64) */}
-      {activeTab === 'instance' && (
-        <InstanceBrandingTab
-          loading={instanceLoading}
-          saving={instanceSaving}
-          successMessage={instanceSuccessMessage}
-          value={instanceName}
-          fieldErrors={instanceFieldErrors}
-          onChange={handleInstanceNameChange}
-          onSave={handleSaveInstance}
-          onCancel={handleCancelInstance}
-        />
+      {/* ── Payments: how the club collects, and how far a tab may run ── */}
+      {shows('sepa') && (
+        <SettingsSection id="sepa" title={t('settings.sections.sepa')}>
+          <SepaConfigTab
+            creditorIdLocked={creditorIdLocked}
+            storedCreditorIban={existingConfig?.creditor_iban}
+            loading={false}
+            saving={saving}
+            successMessage={successMessage}
+            formData={formData}
+            fieldErrors={fieldErrors}
+            onFieldChange={handleFieldChange}
+            onSave={handleSave}
+            onCancel={handleCancel}
+            validateIban={validateIban}
+          />
+        </SettingsSection>
       )}
 
+      {/* Credit limits (ADR-0047, UC-A65) — the one section a Kassenwart sees. */}
+      {shows('limits') && (
+        <SettingsSection id="limits" title={t('settings.sections.limits')}>
+          <CreditLimitsTab
+            loading={limitsLoading}
+            saving={limitsSaving}
+            successMessage={limitsSuccess}
+            limitEuros={limitsForm.limitEuros}
+            warnPercent={limitsForm.warnPercent}
+            fieldErrors={limitsFieldErrors}
+            onLimitChange={(limitEuros) => setLimitsForm((form) => ({ ...form, limitEuros }))}
+            onWarnPercentChange={(warnPercent) => setLimitsForm((form) => ({ ...form, warnPercent }))}
+            onSave={handleSaveCreditLimits}
+            onCancel={() => {
+              setLimitsForm(limitsOriginal)
+              setLimitsFieldErrors({})
+            }}
+          />
+        </SettingsSection>
+      )}
+
+      {/* ── Mail ──────────────────────────────────────────────────────── */}
       {/* Mail settings (#407, ADR-0038). Self-contained like SecurityCheckTab:
           it owns a form, a measured transport panel and the test-mail action.
           Nothing is threaded in: it stopped needing callerTotpEnabled when the
           cron-secret rotation left it for the installer (#744). */}
-      {activeTab === 'mail' && <MailSettingsTab />}
+      {shows('mail') && (
+        <SettingsSection id="mail">
+          <MailSettingsTab />
+        </SettingsSection>
+      )}
 
-      {/* Credit Limits Tab (ADR-0047, UC-A65) */}
-      {activeTab === 'limits' && (
-        <CreditLimitsTab
-          loading={limitsLoading}
-          saving={saving}
-          successMessage={limitsSuccess}
-          limitEuros={limitsForm.limitEuros}
-          warnPercent={limitsForm.warnPercent}
-          fieldErrors={limitsFieldErrors}
-          onLimitChange={(limitEuros) => setLimitsForm((form) => ({ ...form, limitEuros }))}
-          onWarnPercentChange={(warnPercent) => setLimitsForm((form) => ({ ...form, warnPercent }))}
-          onSave={handleSaveCreditLimits}
-          onCancel={() => {
-            setLimitsForm(limitsOriginal)
-            setLimitsFieldErrors({})
-          }}
-        />
+      {/* ── Admin Users ───────────────────────────────────────────────── */}
+      {shows('admin-users') && (
+        <SettingsSection id="admin-users">
+          <AdminUsersTab
+            users={adminUsers}
+            loading={adminUsersLoading}
+            currentAdminId={callerAdminId}
+            onCreateUser={() => {
+              clearModalError()
+              setShowCreateAdminModal(true)
+            }}
+            onEditUser={(admin) => {
+              clearModalError()
+              setEditingAdmin(admin)
+              const roles = admin.roles ?? []
+              setEditAdminFormData({
+                email: admin.email,
+                display_name: admin.display_name,
+                locale: (admin.locale === 'en' ? 'en' : 'de') as 'de' | 'en',
+                roles,
+              })
+              setEditAdminInitialRoles(roles)
+              setShowEditAdminModal(true)
+            }}
+            onResetPassword={handleResetPassword}
+            onResendInvitation={handleResendInvitation}
+            onReset2fa={handleReset2fa}
+            onDeactivateUser={handleDeactivateAdmin}
+            onReactivateUser={handleReactivateAdmin}
+            onDeleteUser={handleDeleteAdmin}
+          />
+        </SettingsSection>
+      )}
+
+      {/* ── Security ──────────────────────────────────────────────────── */}
+      {/* Security self-check (#247): measured, never assumed — so it is fetched
+          when the tab is opened rather than cached with the rest of the page. */}
+      {shows('security') && (
+        <SettingsSection id="security">
+          <SecurityCheckTab />
+        </SettingsSection>
+      )}
+
+      {/* IBAN encryption keys and their lifecycle (#394). Like the self-check
+          it fetches when its tab is opened: warning tiers are computed at
+          request time, so a cached list would be a stale warning. */}
+      {shows('credentials') && (
+        <SettingsSection id="credentials">
+          <CredentialsTab callerTotpEnabled={callerTotpEnabled} />
+        </SettingsSection>
       )}
 
       {/* Modals */}

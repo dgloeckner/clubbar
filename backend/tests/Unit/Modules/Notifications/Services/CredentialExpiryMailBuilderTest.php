@@ -122,7 +122,7 @@ class CredentialExpiryMailBuilderTest extends TestCase
         $this->assertStringContainsString('ruderbar-2026', $message->text);
         // The tier decides the tone; 30 is the middle one, so no urgency prefix.
         $this->assertStringNotContainsString('Dringend', $message->subject);
-        $this->assertStringContainsString('Einstellungen → Schlüssel', $message->text);
+        $this->assertStringContainsString('Einstellungen → Sicherheit', $message->text);
     }
 
     public function test_the_seven_day_tier_says_so_in_the_subject_line(): void

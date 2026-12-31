@@ -195,6 +195,9 @@ test.describe('Terminal Devices Management', () => {
     await authenticatedSettingsPage.closeTokenModal()
     await terminalsLoaded
 
+    // A freshly enrolled terminal has one token and no rotation under way.
+    await authenticatedSettingsPage.expectTerminalRotationPending(testData.name, false)
+
     // Rotate token — behind a step-up credential (#395)
     await authenticatedSettingsPage.clickRotateTokenButton(testData.name)
     await authenticatedSettingsPage.confirmRotateTokenStepUp()
@@ -206,6 +209,54 @@ test.describe('Terminal Devices Management', () => {
     expect(newToken!.length).toBeGreaterThan(0)
 
     await authenticatedSettingsPage.closeTokenModal()
+
+    // Rotation is overlap rotation: the replacement is staged beside the token
+    // in the field until the device presents it. The row has to say so — it is
+    // the only thing on screen that tells an admin a token is still waiting to
+    // be typed in at the bar.
+    await authenticatedSettingsPage.expectTerminalRotationPending(testData.name, true)
+  })
+
+  /**
+   * The seeded terminals stand in for a real club's: nothing is submitted, the
+   * point is that a token cannot be minted on the strength of the session
+   * alone. The rotation itself is proved end to end in
+   * tests/api/terminal-token-expiry.spec.ts.
+   */
+  test('rotating a terminal token asks for a step-up credential first', async ({
+    authenticatedSettingsPage,
+  }) => {
+    await authenticatedSettingsPage.waitForLoad()
+    await authenticatedSettingsPage.clickTerminalsTab()
+
+    await authenticatedSettingsPage.clickRotateTokenButton('Expired Test Terminal')
+
+    await authenticatedSettingsPage.expectRotateTokenStepUpPending()
+  })
+
+  /**
+   * Terminal tokens are warned about on the server's tiers (#395), the same
+   * 90/30/7 days as the IBAN encryption key — not on a rule of this table's own.
+   */
+  test('every terminal row carries a token state and its last sync', async ({
+    authenticatedSettingsPage,
+  }) => {
+    await authenticatedSettingsPage.waitForLoad()
+    await authenticatedSettingsPage.clickTerminalsTab()
+
+    const terminals = await authenticatedSettingsPage.getTerminalTokenStates()
+
+    // The seed enrols two, so the table is never empty in a running install.
+    expect(terminals.length).toBeGreaterThan(0)
+    for (const terminal of terminals) {
+      expect(['none', 'valid', 'info', 'warning', 'critical', 'expired'], terminal.id).toContain(
+        terminal.tokenState,
+      )
+      // Every authenticated request refreshes it, so "last sync" is also when
+      // the credential was last used — how a device somebody quietly took home
+      // shows up: a token that is still valid and has not been seen in months.
+      await authenticatedSettingsPage.expectTerminalLastSyncShown(terminal.id)
+    }
   })
 
   /**

@@ -9,7 +9,7 @@ Admin
 - Admin is logged in
 
 ## Trigger
-Admin opens Settings → Instance
+Admin opens Settings → Club
 
 ## Main Flow
 1. Admin clicks "Instance" tab in Settings

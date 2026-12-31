@@ -82,7 +82,7 @@ panel.
 | Field | Page |
 |---|---|
 | Product price | `ProductsPage` |
-| Club credit ceiling | `CreditLimitsTab` (Settings → Treasury) |
+| Club credit ceiling | `CreditLimitsTab` (Settings → Payments) |
 | Member credit ceiling | `MembersPage` |
 
 An integer is not money: minimum age and the warning percentage stay
