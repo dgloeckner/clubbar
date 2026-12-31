@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 #
-# build-terminal-walkthrough.sh — Terminal walkthrough clips: Flutter integration test → stills → clips
+# build-terminal-walkthrough.sh — Terminal walkthrough clips: Flutter test → stills → clips
 #
-# integration_test/walkthrough_test.dart captures each clip's stills into
-# terminal-frontend/walkthrough-screenshots/<id>/, and scripts/walkthrough-clip.sh
-# turns them into docs/media/walkthroughs/<id>.{gif,mp4}.
+# terminal-frontend/test/walkthrough/walkthrough_test.dart holds one test per
+# clip. It runs in the ordinary unit suite, where it only asserts; run from
+# here it also writes each clip's stills into
+# terminal-frontend/walkthrough-screenshots/<id>/, and
+# scripts/walkthrough-clip.sh turns them into docs/media/walkthroughs/<id>.{gif,mp4}.
 #
 # Usage:
 #   ./scripts/build-terminal-walkthrough.sh                  # capture every clip → build every clip
@@ -15,20 +17,19 @@
 #   ./scripts/build-terminal-walkthrough.sh --gif-width 800  # narrower GIFs (default: 960)
 #   ./scripts/build-terminal-walkthrough.sh --budget-kb 0    # build a clip that is over its size budget
 #
-# Requirements: ffmpeg, jq, flutter (+ xvfb-run on Linux without a display)
+# Requirements: ffmpeg, jq, and the Flutter version build.yaml pins
 #
-# Runs on the macOS desktop device on a Mac and on the Linux desktop device
-# elsewhere — on Linux under xvfb-run when there is no $DISPLAY, which is how a
-# cloud session or CI runner has to do it.
+# The capture is a plain `flutter test`: the app is rendered off screen at the
+# terminal's 1280x800, with the fonts it ships. It needs no window, no display
+# server and no desktop toolchain — it used to be an integration test on the
+# macOS or Linux desktop device, which a machine without Xcode, or a runner
+# without a display, could not run at all.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TERMINAL_DIR="$PROJECT_ROOT/terminal-frontend"
-# macOS sandboxes the Flutter app — screenshots land in the container.
-# Bundle ID from macos/Runner/Configs/AppInfo.xcconfig: PRODUCT_BUNDLE_IDENTIFIER = de.clubbar.clubbarTerminal
-MACOS_CONTAINER="$HOME/Library/Containers/de.clubbar.clubbarTerminal/Data/walkthrough-screenshots"
 SCREENSHOTS_DIR="$TERMINAL_DIR/walkthrough-screenshots"
 CLIP_BUILDER="$SCRIPT_DIR/walkthrough-clip.sh"
 
@@ -56,9 +57,6 @@ check_deps() {
   command -v ffmpeg  >/dev/null 2>&1 || missing+=(ffmpeg)
   command -v jq      >/dev/null 2>&1 || missing+=(jq)
   command -v flutter >/dev/null 2>&1 || missing+=(flutter)
-  if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" ]]; then
-    command -v xvfb-run >/dev/null 2>&1 || missing+=(xvfb)
-  fi
 
   if [[ ${#missing[@]} -gt 0 ]]; then
     err "Missing required tools: ${missing[*]}"
@@ -67,43 +65,19 @@ check_deps() {
   fi
 }
 
-# ---------- Step 1: Run Flutter integration test to capture screenshots ----------
+# ---------- Step 1: Run the walkthrough test to capture stills ----------
 
 run_walkthrough() {
-  log "Running terminal walkthrough integration test..."
+  log "Running the terminal walkthrough test (capturing stills)..."
 
   # Every clip is re-captured, so no still of a clip that has since been
-  # renamed or removed may survive to be built. Both paths are fixed names
-  # under this checkout and the app's own sandbox container.
+  # renamed or removed may survive to be built. A fixed name under this
+  # checkout.
   rm -rf "$SCREENSHOTS_DIR"
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-    rm -rf "$MACOS_CONTAINER"
-  fi
 
   cd "$TERMINAL_DIR"
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-    flutter test integration_test/walkthrough_test.dart --device-id macos
-  elif [[ -n "${DISPLAY:-}" ]]; then
-    flutter test integration_test/walkthrough_test.dart --device-id linux
-  else
-    xvfb-run -a -s "-screen 0 1920x1080x24" \
-      flutter test integration_test/walkthrough_test.dart --device-id linux
-  fi
+  WALKTHROUGH_SCREENSHOTS="$SCREENSHOTS_DIR" flutter test test/walkthrough/
   cd "$PROJECT_ROOT"
-
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-    # Copy screenshots from macOS sandbox container to project tree
-    if [[ ! -d "$MACOS_CONTAINER" ]]; then
-      err "Screenshots not found at $MACOS_CONTAINER"
-      err "The walkthrough test may not have produced screenshots."
-      exit 1
-    fi
-
-    cp -r "$MACOS_CONTAINER" "$SCREENSHOTS_DIR"
-    log "Copied screenshots from macOS container to $SCREENSHOTS_DIR"
-  fi
-  # On Linux the app is not sandboxed: the test's relative path already is
-  # $SCREENSHOTS_DIR.
 }
 
 # ---------- Step 2: Build one clip per captured directory ----------

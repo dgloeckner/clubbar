@@ -10,15 +10,15 @@ library;
 // test/widgets/member_details_modal_test.dart. Run it by hand when the design
 // changes and the change needs looking at.
 //
-// Runs as an integration test on a real macOS/Linux window for the same reason
-// walkthrough_test.dart does: it renders with real fonts and a real compositor,
-// so the image is what a member would see. A widget test renders the same tree
-// but is not what anyone would trust a typography decision to.
+// Runs as an integration test on a real macOS/Linux window: it renders with
+// real fonts and a real compositor, so the image is what a member would see. A
+// widget test renders the same tree but is not what anyone would trust a
+// typography decision to.
 //
 //   flutter test integration_test/transaction_history_screenshot_test.dart -d macos
 //
-// The PNG lands in the app's sandbox container (macOS) — see
-// scripts/build-terminal-walkthrough.sh for the path.
+// The PNG lands in the app's sandbox container on macOS:
+// ~/Library/Containers/de.clubbar.clubbarTerminal/Data/walkthrough-screenshots/
 
 import 'dart:convert';
 import 'dart:io';

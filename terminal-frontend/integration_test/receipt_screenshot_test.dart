@@ -9,16 +9,15 @@ library;
 // test/screens/checkout_confirmation_screen_test.dart. Run it by hand when the
 // receipt changes and the change needs looking at.
 //
-// Runs as an integration test on a real desktop window for the same reason
-// walkthrough_test.dart does: real fonts, real compositor, so the image is what
-// a member would see.
+// Runs as an integration test on a real desktop window: real fonts, real
+// compositor, so the image is what a member would see.
 //
 //   xvfb-run flutter test integration_test/receipt_screenshot_test.dart -d linux
 //   flutter test integration_test/receipt_screenshot_test.dart -d macos
 //
 // The PNGs land in `walkthrough-screenshots/receipt-*.png` relative to the
-// app's working directory (macOS: its sandbox container — see
-// scripts/build-terminal-walkthrough.sh for the path).
+// app's working directory (macOS: its sandbox container,
+// ~/Library/Containers/de.clubbar.clubbarTerminal/Data/).
 //
 // Every scene but the partial dispense goes through the real checkout: the
 // member's card is scanned, items are added and the checkout button tapped,
