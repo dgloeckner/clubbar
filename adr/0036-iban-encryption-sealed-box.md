@@ -8,6 +8,10 @@
 
 **Amended**: 2026-11-28 — printing open mandates with the full IBAN is a second place the private key is supplied (see *Amended 2026-11-28* under *API surface*)
 
+> **Note 2026-12-31 — where this now lives in the admin panel.** This ADR names the Settings screen as it was when the decision was taken, and that wording is left as written. Since [#1147](https://github.com/dgloeckner/clubbar/pull/1147) the Settings page has six tabs by topic (Terminals, Club, Payments, Mail, Admin Users, Security), each with its own address. What this ADR calls "the Security & Credentials page" for the encryption keys is the *IBAN encryption keys* section of **Settings → Security** (`/settings/security`), below the self-check.
+>
+> One sentence under *Terminal tokens share this lifecycle* no longer describes the screen: terminal tokens are **not** managed from the same page as the keys any more. They are rotated from **Settings → Terminals** (`/settings/terminals`) only, where the table carries the expiry tiers, the days left and the pending-rotation marker; the second list beside the keys was removed because both called the same endpoint. What that sentence was protecting — an admin not having to know which page a credential lives on — now rests on the expiry mail, which names the tab for each credential, and on the dashboard warning for the key, which links to its tab. The shared cryptoperiod, the warning tiers and everything else decided here are unchanged.
+
 ---
 
 ## Context
