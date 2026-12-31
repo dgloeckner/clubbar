@@ -84,6 +84,58 @@ Sub-routes inherit their section: `/members/excluded` is covered by
    several endpoints takes the intersection: showing a page whose sidebar panel
    answers 403 is worse than not showing the page.
 
+## One level further in: the Settings tabs
+
+`/settings` is the one page whose content is not all one office's: the limits
+are the Kassenwart's, everything else is `admin`-only. So the same two rules —
+default-deny, additive — are applied once more inside the page, by two tables
+in `src/utils/adminRoles.ts`:
+
+| Table | Answers | Keyed by |
+|-------|---------|----------|
+| `SETTINGS_SECTION_ROLES` | Who may see a *section* — one self-contained panel (the SEPA form, the key list) | Section id, published as `settings-section-<id>` |
+| `SETTINGS_TABS` | Which sections a *tab* carries, and the order of the tabs | Tab id, which is the URL (`/settings/<id>`) and `settings-tab-<id>` |
+
+**A tab is a heading, not a grant.** It is shown when the caller may see at
+least one of its sections, and it shows only those. That is what lets Limits
+and the SEPA form share the Payments tab without sharing a grant: a Kassenwart
+opens Payments and finds Limits.
+
+| Tab | Sections |
+|-----|----------|
+| `terminals` | `terminals` |
+| `club` | `instance`, `self-registration` |
+| `payments` | `sepa`, `limits` |
+| `mail` | `mail` |
+| `admin-users` | `admin-users` |
+| `security` | `security`, `credentials` |
+
+The open tab is the URL, never component state. `/settings` and a tab the
+caller holds no section of both redirect (`replace`) to `firstSettingsTab()`,
+so a forwarded link cannot render a refused panel or strand anybody on an
+empty page.
+
+### Adding a section
+
+1. Render it in `SettingsPage.tsx` inside `<SettingsSection id="…">`, guarded
+   by `shows('…')`. Pass `title` only when the panel has no heading of its own.
+2. Classify it in `SETTINGS_SECTION_ROLES`, from what its endpoints are
+   granted in `RouteRoleMap` — the same rule as step 4 above.
+3. Put it on exactly one tab in `SETTINGS_TABS`. Prefer an existing tab; a new
+   one needs an entry in `TAB_PRESENTATION` and `settings.tabs.<id>` in both
+   locale files.
+
+`adminRoles.test.ts` fails when a rendered section is not classified, when a
+classified one is not rendered, and when a section sits on no tab or on two.
+
+### Linking into Settings
+
+Link to the section, not to the page: `settingsPathFor('credentials')` returns
+`/settings/security`. A bare `/settings` opens whichever tab is first, which is
+how three dashboard warnings about three different things once all opened the
+admin accounts. The path follows the section if it is ever moved to another
+tab.
+
 ## Landing
 
 `landingPath(roles)` answers where "home" is for a session: the first page the
@@ -121,3 +173,6 @@ role-less account's refresh would 403 and ask for another one.
   office via `createIsolatedAdmin(playwright, prefix, roles)` and asserts the
   whole visible nav set, not one entry at a time — a per-entry assertion
   quietly misses an entry that should *not* be there.
+- The Settings tabs: the same spec asserts the whole tab set *and* the whole
+  section set per office; `settings-tabs.spec.ts` holds the addresses (deep
+  link, reload, back button, unknown tab).

@@ -23,7 +23,7 @@
  * out was called a page change rather than a grant change, and ADR-0047 made
  * it due: the club's credit ceiling is the Kassenwart's own setting.
  *
- * That split is {@link SETTINGS_TAB_ROLES} below. The section is TREASURY now,
+ * That split is {@link SETTINGS_SECTION_ROLES} below. The section is TREASURY now,
  * and the boundary moved one level down rather than disappearing — same two
  * rules, in a table one screen further in.
  */
@@ -90,43 +90,85 @@ export function holdsAnyRole(held: AdminRole[], allowed: AdminRole[]): boolean {
 }
 
 /**
- * Settings tab → the roles that may see it (ADR-0047, #562).
+ * Settings section → the roles that may see it (ADR-0047, #562).
  *
  * The second half of opening `/settings` to the treasury. `SECTION_ROLES` says
  * who reaches the page; this says what they find on it, under the same rules:
- * **default-deny**, so a tab added without an entry is `admin`-only until
+ * **default-deny**, so a section added without an entry is invisible until
  * somebody grants it in a diff a reviewer sees, and **additive**, so holding
  * several roles is the union.
  *
+ * A *section* is one self-contained panel — the SEPA form, the limits form, the
+ * key list. Until the tabs were regrouped by topic each section was a tab of
+ * its own and this table was keyed by tab; the keys are the same ones, so the
+ * grants did not move when the tabs did. {@link SETTINGS_TABS} is the grouping
+ * laid over it, and it grants nothing.
+ *
  * The Kassenwart gets Limits alone. SEPA is the near miss worth naming:
  * `GET /sepa-config` is TREASURY, but `PATCH` is `admin`-only, so showing that
- * tab means building a read-only mode for it — a non-goal of the epic rather
- * than something half-done here.
+ * section means building a read-only mode for it — a non-goal of the epic
+ * rather than something half-done here. It is also why the two share a tab
+ * without sharing a grant: the treasurer opens Payments and finds Limits.
  *
- * Keys are the `data-testid` suffixes the page renders, which is what lets a
- * unit test check that the two lists still describe the same set of tabs.
+ * Keys are the `data-testid` suffixes the page renders
+ * (`settings-section-<key>`), which is what lets a unit test check that the
+ * two lists still describe the same set of sections.
  */
-export const SETTINGS_TAB_ROLES: Record<string, AdminRole[]> = {
-  'admin-users': ADMIN_ONLY,
-  sepa: ADMIN_ONLY,
+export const SETTINGS_SECTION_ROLES: Record<string, AdminRole[]> = {
   terminals: ADMIN_ONLY,
+  instance: ADMIN_ONLY,
+  // The poster secret and the switch that depends on it (ADR-0052, UC-A69).
+  // `[ADMIN]` on every route behind it; it was a block inside `credentials`
+  // before it had a key of its own, so this is the same grant, stated.
+  'self-registration': ADMIN_ONLY,
+  sepa: ADMIN_ONLY,
+  limits: TREASURY,
+  mail: ADMIN_ONLY,
+  'admin-users': ADMIN_ONLY,
   security: ADMIN_ONLY,
   credentials: ADMIN_ONLY,
-  instance: ADMIN_ONLY,
-  mail: ADMIN_ONLY,
-  limits: TREASURY,
 }
 
-/** Whether `held` may see one Settings tab — false for a tab with no entry. */
-export function maySeeSettingsTab(held: AdminRole[], tab: string): boolean {
-  const allowed = SETTINGS_TAB_ROLES[tab]
+/**
+ * The Settings tabs, in render order, and the sections each one carries.
+ *
+ * Grouped by what an admin is trying to do rather than by the order the
+ * sections were built in: eight tabs in a row had put the self-registration
+ * switch under "Keys" and listed the terminals on two different tabs.
+ *
+ * A tab is a heading, not a grant. It is shown when the caller may see at
+ * least one of its sections and it shows only those — so nothing here can
+ * widen what {@link SETTINGS_SECTION_ROLES} says. The ids are the URL
+ * (`/settings/<id>`) and the `settings-tab-<id>` test ids.
+ */
+export const SETTINGS_TABS: { id: string; sections: string[] }[] = [
+  // First because it is the only tab with live state: the page an admin opens
+  // to see whether the till in the kitchen has synced.
+  { id: 'terminals', sections: ['terminals'] },
+  { id: 'club', sections: ['instance', 'self-registration'] },
+  { id: 'payments', sections: ['sepa', 'limits'] },
+  { id: 'mail', sections: ['mail'] },
+  { id: 'admin-users', sections: ['admin-users'] },
+  { id: 'security', sections: ['security', 'credentials'] },
+]
+
+/** Whether `held` may see one Settings section — false for one with no entry. */
+export function maySeeSettingsSection(held: AdminRole[], section: string): boolean {
+  const allowed = SETTINGS_SECTION_ROLES[section]
 
   return allowed ? held.some((role) => allowed.includes(role)) : false
 }
 
-/** The Settings tabs `held` may see, in the order the page renders them. */
+/** The sections of one tab that `held` may see, in the order the tab renders them. */
+export function settingsSectionsFor(held: AdminRole[], tab: string): string[] {
+  const sections = SETTINGS_TABS.find((entry) => entry.id === tab)?.sections ?? []
+
+  return sections.filter((section) => maySeeSettingsSection(held, section))
+}
+
+/** The Settings tabs with something in them for `held`, in render order. */
 export function settingsTabsFor(held: AdminRole[]): string[] {
-  return Object.keys(SETTINGS_TAB_ROLES).filter((tab) => maySeeSettingsTab(held, tab))
+  return SETTINGS_TABS.filter((tab) => settingsSectionsFor(held, tab.id).length > 0).map((tab) => tab.id)
 }
 
 /**
@@ -135,6 +177,18 @@ export function settingsTabsFor(held: AdminRole[]): string[] {
  */
 export function firstSettingsTab(held: AdminRole[]): string | undefined {
   return settingsTabsFor(held)[0]
+}
+
+/** The tab a section sits on — what a link to that section has to name. */
+export function settingsTabOf(section: string): string | undefined {
+  return SETTINGS_TABS.find((tab) => tab.sections.includes(section))?.id
+}
+
+/** The path that opens Settings on the tab carrying `section`. */
+export function settingsPathFor(section: string): string {
+  const tab = settingsTabOf(section)
+
+  return tab ? `/settings/${tab}` : '/settings'
 }
 
 /**

@@ -80,6 +80,7 @@ const list = useListQuery<Item, ItemFilters, ItemSortKey>({
 - ✅ Per-role landing, and why it reads the roles off the auth result
 - ✅ The named `insufficient_role` refusal screen, and the mid-session case
 - ✅ The completeness test that fails when a nav entry is left unclassified
+- ✅ The Settings tabs: sections carry the grant, tabs only group them, and the open tab is the URL
 
 **When to use**: when adding a page, a nav entry or a role
 
@@ -243,7 +244,7 @@ To add a new pattern:
 | [Table Implementation](./table-implementation.md) | 2.0 | Active | 2026-01-26 |
 | [Components](./components.md) | 1.0 | Active | 2026-01-26 |
 | [Data Fetching](./data-fetching.md) | 1.0 | Active | 2026-08-08 |
-| [Role-Aware Navigation](./role-visibility.md) | 1.1 | Active | 2026-08-19 |
+| [Role-Aware Navigation](./role-visibility.md) | 1.2 | Active | 2026-12-31 |
 | [Shell](./shell.md) | 1.0 | Active | 2026-12-22 |
 | [Date Field](./date-field.md) | 1.0 | Active | 2026-08-21 |
 | [Money Field](./money-field.md) | 1.0 | Active | 2026-09-09 |

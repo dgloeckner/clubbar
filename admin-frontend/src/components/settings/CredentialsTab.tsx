@@ -1,6 +1,6 @@
 /**
- * Security & Credentials: the IBAN encryption keypairs and their lifecycle
- * (#394, ADR-0036).
+ * The IBAN encryption keypairs and their lifecycle (#394, ADR-0036) — the
+ * second section of the Security tab, under the self-check.
  *
  * Member IBANs are sealed under the club's public key and the server holds no
  * private key, so the keypair is not an implementation detail an admin can
@@ -32,8 +32,6 @@ import { Badge } from '../common/Badge'
 import { StepUpConfirmDialog, type StepUpCredentials } from '../modals/StepUpConfirmDialog'
 import { KeyRotationDialog, type KeyRotationProgress } from '../modals/KeyRotationDialog'
 import { PrivateKeyInput } from '../modals/PrivateKeyInput'
-import { TerminalCredentials } from './TerminalCredentials'
-import { SelfRegistrationCredentials } from './SelfRegistrationCredentials'
 import { modalInputStyle, modalLabelStyle } from '../modals/ModalError'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { getSecurity } from '../../api/generated/security/security'
@@ -414,17 +412,6 @@ export function CredentialsTab({ callerTotpEnabled }: CredentialsTabProps) {
         onComplete={handleCompleteRotation}
         onClose={closeDialogs}
       />
-
-      {/* The other long-lived credential the club owns (#395). Same page, same
-          warning tiers — an admin should not have to know that one lives under
-          "Terminals" and the other under "Credentials" to find out which is
-          about to lapse. */}
-      <TerminalCredentials callerTotpEnabled={callerTotpEnabled} />
-
-      {/* The poster secret is a credential in the same sense as the two above:
-          long-lived, printed on something in the physical world, and replacing
-          it takes that thing out of service (#783). */}
-      <SelfRegistrationCredentials />
     </div>
   )
 }

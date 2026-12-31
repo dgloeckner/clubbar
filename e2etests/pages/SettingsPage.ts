@@ -30,7 +30,7 @@ export class SettingsPage {
   private readonly successMessage: Locator
   private readonly loadingIndicator: Locator
   private readonly ibanValidationIndicator: Locator
-  // Credit limits (ADR-0047, UC-A65) — the treasurer's own tab on this page.
+  // Credit limits (ADR-0047, UC-A65) — the treasurer's own section of this page.
   private readonly limitsTab: Locator
   private readonly limitsForm: Locator
   private readonly limitsDefaultInput: Locator
@@ -47,7 +47,8 @@ export class SettingsPage {
 
     // Initialize locators using test IDs (Pattern 005)
     this.pageContainer = page.getByTestId('settings-page')
-    this.sepaTab = page.getByTestId('settings-tab-sepa')
+    // The SEPA form is the first section of the Payments tab.
+    this.sepaTab = page.getByTestId('settings-tab-payments')
     this.sepaForm = page.getByTestId('settings-sepa-form')
     this.creditorIdInput = page.getByTestId('settings-sepa-input-creditor_id')
     this.creditorNameInput = page.getByTestId('settings-sepa-input-creditor_name')
@@ -65,7 +66,8 @@ export class SettingsPage {
     this.successMessage = page.getByTestId('settings-sepa-success-message')
     this.loadingIndicator = page.getByTestId('settings-page-loading')
     this.ibanValidationIndicator = page.getByTestId('settings-sepa-validation-creditor_iban')
-    this.limitsTab = page.getByTestId('settings-tab-limits')
+    // Limits shares the Payments tab with the SEPA form (an admin sees both).
+    this.limitsTab = page.getByTestId('settings-tab-payments')
     this.limitsForm = page.getByTestId('settings-limits-form')
     this.limitsDefaultInput = page.getByTestId('settings-limits-input-default')
     this.limitsDefaultValue = page.getByTestId('settings-limits-input-default-value')
@@ -79,7 +81,7 @@ export class SettingsPage {
 
   // ── Credit limits tab (ADR-0047, UC-A65) ─────────────────────────────────
 
-  /** Open the Limits tab. For a Kassenwart it is already open — see #562. */
+  /** Open the tab carrying Limits. For a Kassenwart it is already open — see #562. */
   async openLimitsTab() {
     await this.limitsTab.click()
     await expect(this.limitsForm).toBeVisible()
@@ -90,6 +92,44 @@ export class SettingsPage {
     return await this.page
       .locator('[data-testid^="settings-tab-"]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /**
+   * The sections the open tab shows this caller, in render order.
+   *
+   * A tab is a heading and a section is the grant (`SETTINGS_SECTION_ROLES`),
+   * so "what may this office see" is asked of the sections: a Kassenwart and
+   * an admin both open Payments, and find different things on it.
+   */
+  async getVisibleSectionTestIds(): Promise<string[]> {
+    return await this.page
+      .locator('[data-testid^="settings-section-"]:not([data-testid^="settings-section-title-"])')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid') ?? ''))
+  }
+
+  /** Open Settings on one tab by its address, as a bookmark or a dashboard link does. */
+  async gotoTab(tab: string) {
+    await this.page.goto(`/settings/${tab}`)
+    await this.pageContainer.waitFor({ state: 'visible' })
+  }
+
+  /** Expect this tab to be the open one — the address and the tab bar agree. */
+  async expectTabOpen(tab: string) {
+    await expect(this.page).toHaveURL(new RegExp(`/settings/${tab}$`))
+    await expect(this.page.getByTestId(`settings-tab-${tab}`)).toHaveAttribute('aria-selected', 'true')
+  }
+
+  async clickTab(tab: string) {
+    await this.page.getByTestId(`settings-tab-${tab}`).click()
+    await this.expectTabOpen(tab)
+  }
+
+  async expectSectionVisible(section: string) {
+    await expect(this.page.getByTestId(`settings-section-${section}`)).toBeVisible()
+  }
+
+  async expectSectionAbsent(section: string) {
+    await expect(this.page.getByTestId(`settings-section-${section}`)).toHaveCount(0)
   }
 
   async expectLimitsFormVisible() {
@@ -173,12 +213,13 @@ export class SettingsPage {
       // Loading indicator may not appear, that's ok
     }
 
-    // Wait for either admin users table OR sepa form to be visible (depends on which tab is active)
-    // Default tab is admin-users, so wait for either content
-    await Promise.race([
-      this.page.getByTestId('settings-admin-users-table').waitFor({ state: 'visible', timeout: 10000 }),
-      this.sepaForm.waitFor({ state: 'visible', timeout: 10000 }),
-    ])
+    // Whichever tab the caller landed on, it has rendered once it shows a
+    // section. Which tab that is depends on the caller's roles — Terminals for
+    // an admin, Payments for a Kassenwart — so no particular panel is named.
+    await this.page
+      .locator('[data-testid^="settings-section-"]')
+      .first()
+      .waitFor({ state: 'visible', timeout: 10000 })
   }
 
   /**
@@ -438,7 +479,7 @@ export class SettingsPage {
   }
 
   /**
-   * Expect SEPA tab to be visible
+   * Expect the tab carrying the SEPA form to be visible
    */
   async expectSepaTabVisible() {
     // Pattern 008: Use Playwright assertions
@@ -456,7 +497,7 @@ export class SettingsPage {
   }
 
   /**
-   * Click SEPA tab to switch to that tab
+   * Open the Payments tab, where the SEPA form is the first section
    */
   async clickSepaTab() {
     await this.sepaTab.click()
@@ -1508,6 +1549,54 @@ export class SettingsPage {
   }
 
   /**
+   * Every terminal's token state as the table publishes it (#395).
+   *
+   * `tokenState` is `none`, `valid`, or one of the server's warning tiers —
+   * the same 90/30/7 days the IBAN encryption key is warned about on.
+   */
+  async getTerminalTokenStates(): Promise<
+    Array<{ id: string; tokenState: string; hasPendingToken: boolean }>
+  > {
+    const rows = this.page.locator('[data-testid^="settings-terminal-row-"]')
+    await rows.first().waitFor({ state: 'attached', timeout: 15000 })
+
+    return await rows.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        id: (node.getAttribute('data-testid') ?? '').replace('settings-terminal-row-', ''),
+        tokenState:
+          node.querySelector('[data-token-expiry-state]')?.getAttribute('data-token-expiry-state') ?? '',
+        hasPendingToken: node.getAttribute('data-has-pending-token') === 'true',
+      }))
+    )
+  }
+
+  /**
+   * Expect the row to say a rotation has been started and not finished: a
+   * replacement token is issued and waiting to be typed in at the device.
+   */
+  async expectTerminalRotationPending(name: string, pending: boolean): Promise<void> {
+    const terminalId = await this.getTerminalIdByName(name)
+    expect(terminalId, `no terminal row named ${name}`).not.toBeNull()
+    await expect(this.page.getByTestId(`settings-terminal-row-${terminalId}`)).toHaveAttribute(
+      'data-has-pending-token',
+      String(pending),
+    )
+    const marker = this.page.getByTestId(`settings-terminal-token-pending-${terminalId}`)
+    await (pending ? expect(marker).toBeVisible() : expect(marker).toHaveCount(0))
+  }
+
+  /** Expect the row to say when the terminal last presented its credential. */
+  async expectTerminalLastSyncShown(id: string): Promise<void> {
+    await expect(this.page.getByTestId(`settings-terminal-last-sync-${id}`)).toBeVisible()
+  }
+
+  /** Expect the rotation prompt to be waiting for a credential, nothing submitted. */
+  async expectRotateTokenStepUpPending(): Promise<void> {
+    await expect(this.page.getByTestId('step-up-password')).toBeVisible()
+    await expect(this.page.getByTestId('confirm-dialog-ok')).toBeDisabled()
+  }
+
+  /**
    * A terminal whose token has run out — or is about to — carries a badge in
    * the expiry cell; one with a healthy token shows the date alone.
    */
@@ -1806,14 +1895,15 @@ export class SettingsPage {
   // ==================== Credentials Tab (#394, ADR-0036) ====================
 
   /**
-   * Open the Security & Credentials tab and wait for the key list to land.
+   * Open the Security tab and wait for the key list — its second section — to land.
    *
    * Like the self-check it is fetched when the tab is opened rather than cached
    * with the page: the warning tiers are computed at request time, so a list
    * from five minutes ago would be a stale warning.
    */
   async clickCredentialsTab() {
-    await this.page.getByTestId('settings-tab-credentials').click()
+    // The key list is the second section of the Security tab, under the self-check.
+    await this.page.getByTestId('settings-tab-security').click()
     await expect(this.page.getByTestId('credentials-tab')).toBeVisible({ timeout: 15000 })
     await expect(this.page.getByTestId('credentials-loading')).toBeHidden({ timeout: 15000 })
   }
@@ -1851,49 +1941,31 @@ export class SettingsPage {
     await this.page.getByTestId(`credentials-rotate-${id}`).click()
   }
 
-  /**
-   * The terminal tokens listed on the same page (#395) — the other long-lived
-   * credential the club owns, on the same 90/30/7 tiers.
-   */
-  async getTerminalCredentials(): Promise<
-    Array<{ id: string; lifecycleState: string; hasPendingToken: boolean }>
-  > {
-    await expect(this.page.getByTestId('credentials-terminals')).toBeVisible({ timeout: 15000 })
-    await expect(this.page.getByTestId('credentials-terminals-loading')).toBeHidden({ timeout: 15000 })
+  // ==================== Self-registration (Club tab, UC-A69) ====================
 
-    return await this.page.locator('[data-testid^="credentials-terminal-"]').evaluateAll((nodes) =>
-      nodes
-        // The badges and detail lines share the prefix; only the card itself
-        // declares a lifecycle attribute.
-        .filter((node) => node.hasAttribute('data-lifecycle-state'))
-        .map((node) => ({
-          id: (node.getAttribute('data-testid') ?? '').replace('credentials-terminal-', ''),
-          lifecycleState: node.getAttribute('data-lifecycle-state') ?? '',
-          hasPendingToken: node.getAttribute('data-has-pending-token') === 'true',
-        }))
-    )
-  }
-
-  /** Open the rotation prompt for one terminal's token. */
-  async clickRotateTerminalCredential(id: string) {
-    await this.page.getByTestId(`credentials-terminal-rotate-${id}`).click()
+  /** Open the Club tab and wait for the self-registration section to load. */
+  async clickSelfRegistrationTab() {
+    await this.page.getByTestId('settings-tab-club').click()
+    await expect(this.page.getByTestId('settings-section-self-registration')).toBeVisible({ timeout: 15000 })
+    await expect(this.page.getByTestId('self-registration-status')).toBeVisible({ timeout: 15000 })
   }
 
   // ==================== Instance Branding Tab (ADR-0034 / UC-A64) ====================
 
   /**
-   * Click the Instance tab to switch to it and wait for its form to load.
+   * Open the Club tab and wait for the instance form to load.
    */
   async clickInstanceTab() {
-    await this.page.getByTestId('settings-tab-instance').click()
+    // The instance name is the first section of the Club tab.
+    await this.page.getByTestId('settings-tab-club').click()
     await this.page.getByTestId('settings-instance-form').waitFor({ state: 'visible' })
   }
 
   /**
-   * Expect the Instance tab button to be visible.
+   * Expect the tab carrying the instance form to be visible.
    */
   async expectInstanceTabVisible() {
-    await expect(this.page.getByTestId('settings-tab-instance')).toBeVisible()
+    await expect(this.page.getByTestId('settings-tab-club')).toBeVisible()
   }
 
   /**

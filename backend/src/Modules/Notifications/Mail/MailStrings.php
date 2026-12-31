@@ -324,10 +324,10 @@ final class MailStrings
             'credential_expiry.consequence_short.backup_secret' => 'keine Sicherung mehr außer Haus',
 
             // Beide Texte benennen den Weg so, wie die Oberfläche ihn
-            // beschriftet — Reiter „Schlüssel“, Knopf „Token rotieren“. Eine
+            // beschriftet — Reiter „Sicherheit“, Knopf „Token rotieren“. Eine
             // Mail, die zu einem Menüpunkt schickt, den es nicht gibt, kostet
             // mehr Zeit als sie spart.
-            'credential_expiry.next.key' => 'Unter Einstellungen → Schlüssel registrierst und aktivierst Du den '
+            'credential_expiry.next.key' => 'Unter Einstellungen → Sicherheit registrierst und aktivierst Du den '
                                            . 'Nachfolger; das geht ohne den privaten Schlüssel. Zum Umschlüsseln '
                                            . 'der bereits gespeicherten Bankverbindungen wird anschließend die '
                                            . 'private Hälfte des bisherigen Schlüssels gebraucht — die liegt '
@@ -575,7 +575,7 @@ final class MailStrings
                                     . 'Offline-Generator beim Erzeugen des Schlüsselpaars angezeigt '
                                     . 'hat. Stimmt er überein, war es der Schlüssel des Vereins.',
             'key_event.unexpected' => 'Wenn niemand im Verein das veranlasst hat, prüfe bitte sofort '
-                                    . 'unter Einstellungen → Sicherheit & Zugangsdaten, welcher '
+                                    . 'unter Einstellungen → Sicherheit, welcher '
                                     . 'Schlüssel aktiv ist — und ändere vorher keine Bankverbindungen.',
 
             // ── Member lifecycle (ADR-0051) ─────────────────────────────────
@@ -899,7 +899,7 @@ final class MailStrings
             'credential_expiry.consequence_short.terminal' => 'nothing can be rung up on this terminal',
             'credential_expiry.consequence_short.backup_secret' => 'backups stop leaving the server',
 
-            'credential_expiry.next.key' => 'Settings → Credentials is where you register and activate the '
+            'credential_expiry.next.key' => 'Settings → Security is where you register and activate the '
                                            . 'successor, and that part needs no private key. Re-encrypting the '
                                            . 'bank details already stored does need the private half of the old '
                                            . 'key afterwards — the one the club keeps offline.',
@@ -1108,7 +1108,7 @@ final class MailStrings
                                     . 'generator showed when the keypair was created. If they match, '
                                     . 'this was the club’s own key.',
             'key_event.unexpected' => 'If nobody at the club did this, check which key is active under '
-                                    . 'Settings → Security & Credentials straight away — and do not '
+                                    . 'Settings → Security straight away — and do not '
                                     . 'change any bank details before you have.',
 
             // ── Member lifecycle (ADR-0051) ─────────────────────────────────

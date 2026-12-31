@@ -23,6 +23,7 @@ import { HomeIcon } from '../components/icons/HomeIcon'
 import { getTransactionAmountColor } from '../utils/transactions'
 import { encryptionKeyMessage, sepaConfigMessage } from '../utils/dashboardAlerts'
 import { getClubTimeZone } from '../utils/clubTimeZone'
+import { settingsPathFor } from '../utils/adminRoles'
 import { useInstanceConfig } from '../context/InstanceConfigContext'
 
 const AUTO_REFRESH_INTERVAL = 10_000 // 10 seconds
@@ -326,7 +327,7 @@ export function DashboardPage() {
           <span>{t(encryptionKeyText.key, encryptionKeyText.values ?? {})}</span>
           <Link
             data-testid="dashboard-encryption-key-link"
-            to="/settings"
+            to={settingsPathFor('credentials')}
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
@@ -371,7 +372,7 @@ export function DashboardPage() {
           <span>{t(sepaConfigText.key, sepaConfigText.values ?? {})}</span>
           <Link
             data-testid="dashboard-sepa-config-link"
-            to="/settings"
+            to={settingsPathFor('sepa')}
             style={{
               padding: '6px 14px',
               borderRadius: '6px',
@@ -512,7 +513,7 @@ export function DashboardPage() {
           <span>{terminalAnomalyMessage}</span>
           <Link
             data-testid="dashboard-terminal-anomaly-link"
-            to="/settings"
+            to={settingsPathFor('terminals')}
             style={{
               padding: '6px 14px',
               borderRadius: '6px',

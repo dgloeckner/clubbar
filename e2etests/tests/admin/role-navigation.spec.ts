@@ -199,8 +199,37 @@ test.describe('Role-aware navigation', () => {
     // The tab they may use is the one they land on, without a click.
     const settings = new SettingsPage(page)
     await settings.expectLimitsFormVisible()
+    await settings.expectTabOpen('payments')
 
-    expect(await settings.getVisibleTabTestIds()).toEqual(['settings-tab-limits'])
+    expect(await settings.getVisibleTabTestIds()).toEqual(['settings-tab-payments'])
+
+    // Limits shares that tab with the SEPA form, and sharing a tab is not
+    // sharing a grant: `PATCH /sepa-config` is `admin`-only, so the form an
+    // admin finds above Limits is not there for a treasurer.
+    expect(await settings.getVisibleSectionTestIds()).toEqual(['settings-section-limits'])
+  })
+
+  /**
+   * A tab has an address now, so a refusal has to hold for the address too: a
+   * bookmark or a forwarded link to a tab this office holds no section of must
+   * not render it — and must not strand them on an empty page either.
+   */
+  test('a Kassenwart following a link to an admin-only tab is taken to their own', async ({
+    loginPage,
+    page,
+    playwright,
+  }) => {
+    const { email, password } = await createIsolatedAdmin(playwright, 'role-treasury-deeplink', [
+      'kassenwart',
+    ])
+    await signInAndEnroll(loginPage, page, email, password)
+
+    const settings = new SettingsPage(page)
+    await settings.gotoTab('admin-users')
+
+    await settings.expectTabOpen('payments')
+    await settings.expectLimitsFormVisible()
+    await settings.expectSectionAbsent('admin-users')
   })
 
   /**
@@ -346,24 +375,49 @@ test.describe('Role-aware navigation', () => {
  * that loses nothing to it.
  */
 test.describe('Settings tabs for an admin', () => {
-  test('an admin still sees every tab and lands on Administrators', async ({ page }) => {
+  test('an admin sees every tab and lands on Terminals', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.locator('[data-testid="settings-page"]')).toBeVisible()
 
-    const tabs = await new SettingsPage(page).getVisibleTabTestIds()
+    const settings = new SettingsPage(page)
 
-    expect(tabs).toEqual([
-      'settings-tab-admin-users',
-      'settings-tab-sepa',
+    expect(await settings.getVisibleTabTestIds()).toEqual([
       'settings-tab-terminals',
-      'settings-tab-security',
-      'settings-tab-credentials',
-      'settings-tab-instance',
+      'settings-tab-club',
+      'settings-tab-payments',
       'settings-tab-mail',
-      'settings-tab-limits',
+      'settings-tab-admin-users',
+      'settings-tab-security',
     ])
 
-    // Landing tab unchanged for the office that could always open all of them.
-    await expect(page.locator('[data-testid="settings-admin-users-table"], [data-testid="settings-admin-users"]').first()).toBeVisible()
+    // The first tab, and the only one with live state: whether the tills synced.
+    await settings.expectTabOpen('terminals')
+    await settings.expectTerminalsTableVisible()
+  })
+
+  /**
+   * The tabs are grouped by topic, so one tab can carry two sections. An admin
+   * holds every grant and therefore finds both halves of each.
+   */
+  test('an admin finds both sections on the tabs that carry two', async ({ page }) => {
+    const settings = new SettingsPage(page)
+
+    await settings.gotoTab('payments')
+    expect(await settings.getVisibleSectionTestIds()).toEqual([
+      'settings-section-sepa',
+      'settings-section-limits',
+    ])
+
+    await settings.clickTab('club')
+    expect(await settings.getVisibleSectionTestIds()).toEqual([
+      'settings-section-instance',
+      'settings-section-self-registration',
+    ])
+
+    await settings.clickTab('security')
+    expect(await settings.getVisibleSectionTestIds()).toEqual([
+      'settings-section-security',
+      'settings-section-credentials',
+    ])
   })
 })

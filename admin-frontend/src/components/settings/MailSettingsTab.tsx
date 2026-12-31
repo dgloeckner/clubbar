@@ -305,6 +305,12 @@ export function MailSettingsTab() {
         }}
         style={{ display: 'flex', flexDirection: 'column', maxWidth: 520 }}
       >
+        {/* One form, one save — the two headings only say which half you are
+            in. Fourteen fields in a row had the scheduler interval sitting
+            between the reply-to address and the logo. */}
+        <h3 data-testid="settings-mail-heading-sender" style={groupHeadingStyle}>
+          {t('settings.mail.sections.sender')}
+        </h3>
         {field('sender_name', t('settings.mail.senderName'))}
         {field('sender_address', t('settings.mail.senderAddress'), {
           type: 'email',
@@ -341,6 +347,12 @@ export function MailSettingsTab() {
 
         {/* The scheduler dials. Not branding, but the same rule applies: no
             secret in either, so the treasurer should not need a file editor. */}
+        <h3
+          data-testid="settings-mail-heading-schedule"
+          style={{ ...groupHeadingStyle, marginTop: theme.spacing.lg }}
+        >
+          {t('settings.mail.sections.schedule')}
+        </h3>
         <div style={fieldWrapperStyle}>
           <label style={labelStyle} htmlFor="settings-mail-cron_interval">
             {t('settings.mail.cronInterval')}
@@ -468,6 +480,15 @@ export function MailSettingsTab() {
 }
 
 const fieldWrapperStyle: CSSProperties = { marginBottom: theme.spacing.lg }
+
+const groupHeadingStyle: CSSProperties = {
+  margin: `0 0 ${theme.spacing.lg}`,
+  paddingBottom: theme.spacing.sm,
+  borderBottom: `1px solid ${theme.colors.border.light}`,
+  fontSize: theme.typography.fontSize.base,
+  fontWeight: theme.typography.fontWeight.semibold,
+  color: theme.colors.text.primary,
+}
 
 const labelStyle: CSSProperties = {
   display: 'block',

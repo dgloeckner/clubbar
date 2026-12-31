@@ -19,7 +19,7 @@ Admin updates existing SEPA configuration. Gläubiger-ID cannot be changed after
 
 ## Trigger
 
-Admin navigates to Settings → SEPA Configuration to modify settings.
+Admin navigates to Settings → Payments → SEPA direct debit to modify settings.
 
 ## Editable Fields
 
@@ -34,7 +34,7 @@ Admin navigates to Settings → SEPA Configuration to modify settings.
 
 ## Main Flow
 
-1. Admin navigates to Settings → SEPA Configuration
+1. Admin navigates to Settings → Payments → SEPA direct debit
 2. System displays current config in read-only mode
 3. Admin clicks Edit
 4. System shows editable form (Gläubiger-ID disabled)

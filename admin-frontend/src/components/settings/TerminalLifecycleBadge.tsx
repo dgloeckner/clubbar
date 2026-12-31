@@ -1,8 +1,7 @@
 /**
  * Single source of truth for how a terminal token's lifecycle tier is
- * labelled and coloured. Used by both the Terminals tab and the Schlüssel
- * (Security & Credentials) tab so the same `lifecycle_state` always reads
- * the same way, regardless of which tab it is shown on.
+ * labelled and coloured, so the same `lifecycle_state` always reads the same
+ * way wherever it is shown.
  */
 
 import { useTranslation } from 'react-i18next'
@@ -28,7 +27,7 @@ export function TerminalLifecycleBadge({
   testId?: string
 }) {
   const { t } = useTranslation()
-  const label = lifecycle === 'none' ? t('settings.tokenNone') : t(`settings.credentials.terminals.state.${lifecycle}`)
+  const label = lifecycle === 'none' ? t('settings.tokenNone') : t(`settings.tokenState.${lifecycle}`)
 
   return <Badge label={label} variant={LIFECYCLE_VARIANT[lifecycle]} showDot={false} testId={testId} />
 }
