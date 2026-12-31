@@ -21,7 +21,7 @@ Admin performs initial SEPA configuration to enable direct debit settlements.
 
 ## Trigger
 
-Admin navigates to Settings → SEPA Configuration for the first time.
+Admin navigates to Settings → Payments → SEPA direct debit for the first time.
 
 ## Required Fields
 
@@ -36,7 +36,7 @@ Admin navigates to Settings → SEPA Configuration for the first time.
 
 ## Main Flow
 
-1. Admin navigates to Settings → SEPA Configuration
+1. Admin navigates to Settings → Payments → SEPA direct debit
 2. System shows setup wizard (no existing config)
 3. Admin enters Gläubiger-ID
 4. Admin enters organization name

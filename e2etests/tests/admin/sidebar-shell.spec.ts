@@ -112,14 +112,14 @@ test.describe('Sidebar shell', () => {
       await page.setViewportSize({ width, height: 1000 })
       await page.goto('/settings')
       const tabs = page.locator('[data-testid^="settings-tab-"]')
-      await expect(tabs).toHaveCount(8)
+      await expect(tabs).toHaveCount(6)
       for (const tab of await tabs.all()) await expect(tab).toBeInViewport({ ratio: 1 })
     }
   })
 
   test('the settings tables show their row actions on a tablet', async ({ page }) => {
     await page.setViewportSize({ width: 820, height: 1000 })
-    await page.goto('/settings')
+    await page.goto('/settings/admin-users')
     await expect(page.locator('[data-testid^="settings-admin-reset-2fa-button-"]').first()).toBeInViewport({ ratio: 1 })
 
     await page.getByTestId('settings-tab-terminals').click()

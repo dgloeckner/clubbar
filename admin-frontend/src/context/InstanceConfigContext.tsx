@@ -30,7 +30,7 @@ interface InstanceConfigContextType {
    */
   timeZoneSource: ClubTimeZoneSource | undefined
   // True only until the initial fetch settles. A later refetch() (e.g. after
-  // saving the Settings → Instance tab) does not flip this back to true —
+  // saving the name on Settings → Club) does not flip this back to true —
   // the header/title keep showing the previous name until the new one lands.
   loading: boolean
   refetch: () => Promise<void>

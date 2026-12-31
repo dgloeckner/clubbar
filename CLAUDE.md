@@ -240,6 +240,8 @@ Reference admin frontend patterns in `admin-frontend/patterns/` directory:
   - `SECTION_ROLES` in `src/utils/adminRoles.ts` — section→roles, default-deny
   - Per-role landing, and the named `insufficient_role` refusal screen
   - A nav entry left unclassified fails the unit suite, not review
+  - Inside Settings the same rules apply once more: `SETTINGS_SECTION_ROLES` grants a *section*, `SETTINGS_TABS` only groups sections into the six tabs (Terminals, Club, Payments, Mail, Admin Users, Security) — a tab is a heading, never a grant
+  - The open Settings tab is the URL (`/settings/<tab>`); link with `settingsPathFor('<section>')`, never a bare `/settings`
 - **Date Field Pattern**: one date control for desktop and mobile — `<input type="date">` is not used anywhere
   - Typed entry first (`23111979` → `23.11.1979`), calendar second; month and year each one tap
   - Popover on desktop, bottom sheet with 44px targets below 768px

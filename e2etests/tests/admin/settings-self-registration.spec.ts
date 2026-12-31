@@ -1,13 +1,14 @@
 /**
- * E2E: the club's registration controls on Security & Credentials (#783, UC-A69).
+ * E2E: the club's registration controls on Settings → Club (#783, UC-A69).
  *
- * The poster secret sits beside the encryption keys and the terminal tokens
- * because it is the same kind of thing: long-lived, printed on something in the
- * physical world, and replaced by an action that takes that thing out of
- * service. These tests follow the whole path — open the tab, the SPA calls
- * `GET /api/admin/self-registration`, the club's real state renders, and each
- * control's effect is verified against the server rather than against the
- * screen that triggered it.
+ * The switch, the document URL and the poster sit on the Club tab, where an
+ * admin asking "is registration on?" looks. The poster secret behind them is
+ * still a credential — long-lived, printed on something in the physical world,
+ * and replaced by an action that takes that thing out of service — which is
+ * why every control here is `[ADMIN]`. These tests follow the whole path —
+ * open the tab, the SPA calls `GET /api/admin/self-registration`, the club's
+ * real state renders, and each control's effect is verified against the server
+ * rather than against the screen that triggered it.
  *
  * ### Why this file is serial and puts everything back
  *
@@ -111,7 +112,7 @@ test.describe('Settings — self-registration controls', () => {
   }) => {
     const page = authenticatedSettingsPage.page
     await authenticatedSettingsPage.waitForLoad()
-    await authenticatedSettingsPage.clickCredentialsTab()
+    await authenticatedSettingsPage.clickSelfRegistrationTab()
 
     await expect(page.getByTestId('self-registration-credentials')).toBeVisible()
 
@@ -137,7 +138,7 @@ test.describe('Settings — self-registration controls', () => {
   }) => {
     const page = authenticatedSettingsPage.page
     await authenticatedSettingsPage.waitForLoad()
-    await authenticatedSettingsPage.clickCredentialsTab()
+    await authenticatedSettingsPage.clickSelfRegistrationTab()
 
     const toggle = page.getByTestId('self-registration-toggle')
     // The club is on and the reason box is empty, so pausing is not offered
@@ -177,7 +178,7 @@ test.describe('Settings — self-registration controls', () => {
   }) => {
     const page = authenticatedSettingsPage.page
     await authenticatedSettingsPage.waitForLoad()
-    await authenticatedSettingsPage.clickCredentialsTab()
+    await authenticatedSettingsPage.clickSelfRegistrationTab()
 
     const field = page.getByTestId('self-registration-document-url')
     const original = await field.inputValue()
@@ -204,7 +205,7 @@ test.describe('Settings — self-registration controls', () => {
   }) => {
     const page = authenticatedSettingsPage.page
     await authenticatedSettingsPage.waitForLoad()
-    await authenticatedSettingsPage.clickCredentialsTab()
+    await authenticatedSettingsPage.clickSelfRegistrationTab()
 
     // Mint through the UI, which is also the only way to get a *sealed* secret
     // on the row: printing reads that copy back.

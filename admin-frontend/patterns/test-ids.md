@@ -845,11 +845,19 @@ The Settings page uses these test IDs for E2E testing:
 data-testid="settings-page"                    // Main container
 data-testid="settings-page-loading"            // Loading indicator
 data-testid="settings-tabs"                    // Tab navigation container
-data-testid="settings-tab-sepa"                // SEPA Configuration tab
-data-testid="settings-tab-admin-users"         // Admin Users tab
+data-testid="settings-tab-<tab>"               // One per tab: terminals, club, payments, mail, admin-users, security
+                                               //   (carries aria-selected; the open tab is also the URL, /settings/<tab>)
+data-testid="settings-section-<section>"       // One per section the open tab shows this caller: terminals, instance,
+                                               //   self-registration, sepa, limits, mail, admin-users, security, credentials
+data-testid="settings-section-title-<section>" // The section's heading, where the panel has none of its own
 ```
 
-### SEPA Configuration Tab
+A tab carries one or more sections, and a caller sees only the sections their
+roles grant — see [role-visibility.md](./role-visibility.md#one-level-further-in-the-settings-tabs).
+Assert on the section set, not just the tab set: a Kassenwart and an admin both
+open `settings-tab-payments` and find different things on it.
+
+### SEPA Section (Payments tab)
 ```typescript
 // Form
 data-testid="settings-sepa-form"               // Main form container

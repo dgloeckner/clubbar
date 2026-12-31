@@ -63,11 +63,10 @@ function RevokeIcon() {
  * happens — an expiry date alone is something nobody reads until the bar is
  * already offline.
  *
- * The thresholds are the server's, not this table's (#395). They used to be a
- * local 14-day rule, which meant this table and the Security & Credentials page
- * could disagree about whether the same token was "expiring soon". Both tabs
- * now render the tier through `TerminalLifecycleBadge`, so the same
- * `lifecycle_state` always reads the same way on either page.
+ * The thresholds are the server's, not this table's (#395): the tier is the
+ * `lifecycle_state` the response carries, on the same 90/30/7 days as the IBAN
+ * encryption key, computed as the response is built — there is no cron on
+ * shared hosting (ADR-0031).
  */
 type TokenExpiryState = 'none' | 'valid' | TokenLifecycleBadgeState
 
@@ -115,13 +114,7 @@ function TokenExpiry({ terminal }: { terminal: Terminal }) {
     )
   }
 
-  if (state === 'valid') {
-    return (
-      <span data-testid={testId} data-token-expiry-state={state}>
-        {formatDateTime(terminal.token_expires_at!)}
-      </span>
-    )
-  }
+  const daysLeft = terminal.days_until_expiry
 
   return (
     <span
@@ -129,9 +122,60 @@ function TokenExpiry({ terminal }: { terminal: Terminal }) {
       data-token-expiry-state={state}
       style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm }}
     >
-      <TerminalLifecycleBadge lifecycle={state} testId={`settings-terminal-token-expiry-badge-${terminal.id}`} />
+      {state !== 'valid' && (
+        <TerminalLifecycleBadge lifecycle={state} testId={`settings-terminal-token-expiry-badge-${terminal.id}`} />
+      )}
       {formatDateTime(terminal.token_expires_at!)}
+      {/* How long is left, beside the date it is computed from. The date is
+          what gets written into a calendar; the count is what gets read. */}
+      {daysLeft !== null && daysLeft !== undefined && daysLeft >= 0 && (
+        <span
+          data-testid={`settings-terminal-token-days-left-${terminal.id}`}
+          style={{ color: DAYS_LEFT_COLOR[state] ?? theme.colors.text.muted, fontSize: theme.typography.fontSize.xs }}
+        >
+          ({t('settings.credentials.daysLeft', { count: daysLeft })})
+        </span>
+      )}
+      <PendingRotationMarker terminal={terminal} />
     </span>
+  )
+}
+
+/** A healthy token's count is a footnote; from the first warning tier on it takes the tier's colour. */
+const DAYS_LEFT_COLOR: Partial<Record<TokenExpiryState, string>> = {
+  valid: theme.colors.text.muted,
+  info: theme.colors.text.secondary,
+  warning: theme.colors.semantic.warning,
+  critical: theme.colors.semantic.danger,
+  expired: theme.colors.semantic.danger,
+}
+
+/**
+ * A rotation that has been started and not finished (#395, UC-A54).
+ *
+ * Rotation is *overlap* rotation: the new token is staged alongside the one in
+ * the field, and the terminal promotes it the first time it is used. Until
+ * somebody walks over and types it in, both work — and without this marker
+ * nothing on screen says a token is still waiting in a drawer. It used to be
+ * shown on a second list of the same terminals under Keys; there is one list
+ * now, and this is the one thing that list knew that this table did not.
+ */
+function PendingRotationMarker({ terminal }: { terminal: Terminal }) {
+  const { t } = useTranslation()
+
+  if (terminal.has_pending_token !== true) return null
+
+  return (
+    <Tooltip content={t('settings.tokenPendingHint')}>
+      <span>
+        <Badge
+          label={t('settings.tokenPending')}
+          variant="info"
+          showDot={false}
+          testId={`settings-terminal-token-pending-${terminal.id}`}
+        />
+      </span>
+    </Tooltip>
   )
 }
 
@@ -250,6 +294,7 @@ export function TerminalsTab({
             <div
               key={terminal.id}
               data-testid={`settings-terminal-row-${terminal.id}`}
+              data-has-pending-token={terminal.has_pending_token === true}
               style={{
                 background: theme.mobileCard.bg,
                 border: `1px solid ${theme.mobileCard.border}`,
@@ -461,6 +506,7 @@ export function TerminalsTab({
                 <tr
                   key={terminal.id}
                   data-testid={`settings-terminal-row-${terminal.id}`}
+              data-has-pending-token={terminal.has_pending_token === true}
                   style={{
                     borderBottom: `1px solid ${theme.colors.border.light}`,
                     opacity: terminal.is_active ? 1 : 0.5,

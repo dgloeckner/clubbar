@@ -31,7 +31,7 @@ class SealedIbanRepository
     }
 
     /**
-     * Row counts per key, for the Security & Credentials listing.
+     * Row counts per key, for the key list on Settings → Security.
      *
      * @return array<string, int> key id => rows sealed under it
      */

@@ -65,7 +65,7 @@ form. `/register` without the trailing slash redirects to `/register/`, which
 is normal — the fragment carrying the secret survives the redirect.
 
 Self-registration stays switched off until an admin configures it (Settings →
-Security & Credentials → Self-Registration); serving this page changes nothing
+Club → Registration by poster); serving this page changes nothing
 on its own.
 
 ---
@@ -394,8 +394,8 @@ removed it, so there was never a batch-encryption step to run). The order is:
 2. Upgrade (below)
 3. Generate a keypair offline with `tools/keypair-generator.html` (never
    uploaded anywhere; the private half never touches the server)
-4. Register the public half and activate it, from Settings → Security &
-   Credentials — every member create/edit that submits an IBAN is a `409`
+4. Register the public half and activate it, from Settings → Security
+   — every member create/edit that submits an IBAN is a `409`
    until this step is done
 
 There is no step 5. Nothing needs re-encrypting because nothing was ever
@@ -433,7 +433,7 @@ What this means operationally:
   day it is needed — which is the worst possible day to find out.
   Periodically (annually is reasonable), pull a copy of the archived key
   material and confirm it still validates against the *currently ACTIVE*
-  key's fingerprint shown on Settings → Security & Credentials. That page's
+  key's fingerprint shown on Settings → Security. That page's
   full-IBAN view (step-up + the archived key, on one member you don't mind
   looking up) is the practical way to do this without writing a standalone
   script.
@@ -454,7 +454,7 @@ What this means operationally:
 
 Unlike the initial-deploy case above, a rotation runs against a database that
 already holds sealed mandates, so it has a real batch step. All of it happens
-from Settings → Security & Credentials, behind a fresh TOTP step-up:
+from Settings → Security, behind a fresh TOTP step-up:
 
 1. **Register** the new public key (generated the same offline way as the
    first one) — status `PENDING`.

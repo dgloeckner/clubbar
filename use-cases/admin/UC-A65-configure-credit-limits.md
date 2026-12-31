@@ -16,18 +16,18 @@ Deciding what members may run up on their Deckel is the Kassenwart's own job.
 - Caller is logged in and holds `admin` or `kassenwart`
 
 ## Trigger
-Treasurer opens Settings → Limits, or edits a member
+Treasurer opens Settings → Payments → Limits, or edits a member
 
 ## Two club settings, and one per-member override
 
 | Setting | Where | Meaning |
 |---------|-------|---------|
-| Club default ceiling | Settings → Limits | The ceiling for every member who has none of their own. Raising it lifts all of them at once |
-| Warning band | Settings → Limits | The share of the *effective* ceiling from which the terminal warns but keeps serving. Club-wide; a member's override sets their ceiling, never their band |
+| Club default ceiling | Settings → Payments → Limits | The ceiling for every member who has none of their own. Raising it lifts all of them at once |
+| Warning band | Settings → Payments → Limits | The share of the *effective* ceiling from which the terminal warns but keeps serving. Club-wide; a member's override sets their ceiling, never their band |
 | Member override | Member form | This member's own ceiling. Empty means they follow the club default |
 
 ## Main Flow — the club default
-1. Treasurer opens Settings → Limits
+1. Treasurer opens Settings → Payments → Limits
 2. System displays the current ceiling, the warning band, and the derived
    figure the warning actually starts at
 3. Treasurer edits the ceiling and/or the band
@@ -92,7 +92,7 @@ deliberately given a ceiling still has one.
 - 422, `warn_threshold_percent` named
 
 ### E4: Getränkewart attempts either verb
-- 403 `insufficient_role`; the Limits tab is not shown to them at all
+- 403 `insufficient_role`; Settings is not shown to them at all
 
 ## Test Derivation
 - Club default read and written by an admin and by a Kassenwart

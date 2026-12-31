@@ -1,7 +1,7 @@
 /**
  * E2E Tests: Instance Branding (ADR-0034 / UC-A64)
  *
- * Tests for Settings → Instance tab: loading the configured instance name,
+ * Tests for the instance name on Settings → Club: loading the configured instance name,
  * saving a new one, validation, the header/title updating in the same
  * session without a reload, and the (logged-out) login page reflecting it.
  *
@@ -32,7 +32,7 @@ test.describe('Instance Branding', () => {
   // which runs later in the same serial sequence.
   let savedInstanceName: string
 
-  test('should display the currently configured instance name in Settings → Instance tab', async ({
+  test('should display the currently configured instance name on Settings → Club', async ({
     authenticatedSettingsPage,
   }) => {
     await authenticatedSettingsPage.waitForLoad()

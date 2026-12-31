@@ -53,7 +53,7 @@ class EncryptionKeysRepository
         return $stmt->fetch() ?: null;
     }
 
-    /** All keys, newest first — the Security & Credentials listing. */
+    /** All keys, newest first — the key list on Settings → Security. */
     public function findAll(): array
     {
         return $this->db
@@ -98,7 +98,7 @@ class EncryptionKeysRepository
 
         if ($key === null) {
             throw new EncryptionNotConfiguredException(
-                'No active IBAN encryption key is registered. Register and activate a key under Settings → Security & Credentials before storing IBANs.'
+                'No active IBAN encryption key is registered. Register and activate a key under Settings → Security before storing IBANs.'
             );
         }
 
