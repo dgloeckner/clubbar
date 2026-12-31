@@ -49,10 +49,14 @@ Not done, deliberately:
 - **No field moved between endpoints.** The mail footer's club name, address
   and logo stay in the mail form; moving them to Club would make one form save
   to two endpoints.
-- **No ADR was edited.** ADR-0034, 0036, 0041, 0047 and 0052 still say
-  "Settings → Instance", "Security & Credentials" and "Settings → Limits" where
-  they describe the screen as it was when decided. They are decision records;
-  whether to amend the wording is the owner's call.
+- **No ADR's wording was changed.** ADR-0007, 0011, 0034, 0036, 0041, 0047 and
+  0052 still say "Settings → SEPA Configuration", "Settings → Instance",
+  "Security & Credentials" and "Settings → Limits" where they describe the
+  screen as it was when decided. The owner's decision of 2026-12-31: leave
+  that text as written and add one dated note per ADR naming the tab it is on
+  now. ADR-0036's note also records the one sentence the regrouping
+  contradicts — terminal tokens are no longer managed from the same page as
+  the IBAN keys.
 
 ## Milestones
 

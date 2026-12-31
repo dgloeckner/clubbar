@@ -10,6 +10,8 @@
 
 **Relates to**: [ADR-0006](./0006-sepa-mandate-reference-strategy.md) (the reference is minted before the paper is printed), [ADR-0016](./0016-transport-security.md), [ADR-0020](./0020-sepa-mandate-requirement-terminal-access.md), [ADR-0029](./0029-two-tier-retention-and-erasure.md), [ADR-0031](./0031-production-hardening-on-shared-hosting.md), [ADR-0036](./0036-iban-encryption-sealed-box.md) (no exception), [ADR-0037](./0037-mandate-documents-not-retained.md), [ADR-0044](./0044-tiered-admin-roles.md)
 
+> **Note 2026-12-31 — where this now lives in the admin panel.** This ADR names the Settings screen as it was when the decision was taken, and that wording is left as written. Since [#1147](https://github.com/dgloeckner/clubbar/pull/1147) the Settings page has six tabs by topic (Terminals, Club, Payments, Mail, Admin Users, Security), each with its own address. What this ADR calls "the Security & Credentials page" for the availability switch is the *Registration by poster* section of **Settings → Club** (`/settings/club`). The switch still sits beside the secret it depends on, and both are `[ADMIN]` as decided. The decision itself is unchanged.
+
 ---
 
 ## Context

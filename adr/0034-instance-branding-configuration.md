@@ -6,6 +6,8 @@
 
 **Deciders**: Architecture Team
 
+> **Note 2026-12-31 — where this now lives in the admin panel.** This ADR names the Settings screen as it was when the decision was taken, and that wording is left as written. Since [#1147](https://github.com/dgloeckner/clubbar/pull/1147) the Settings page has six tabs by topic (Terminals, Club, Payments, Mail, Admin Users, Security), each with its own address. What this ADR calls "Settings → Instance tab" is the *Name* section of **Settings → Club** (`/settings/club`), which it shares with the self-registration controls of [ADR-0052](./0052-member-self-registration-via-qr-code.md). The decision itself is unchanged.
+
 ---
 
 ## Context
