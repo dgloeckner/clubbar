@@ -88,6 +88,19 @@ describe('locale files', () => {
       }
     }
   })
+
+  it('never carry Markdown emphasis, which the panel prints as typed', () => {
+    // t() returns a string and React renders it as text, so "**0 means no
+    // limit.**" reached the Limits screen with its asterisks on. Emphasis is
+    // markup: give the sentence a key of its own and wrap it in the component.
+    const offenders: string[] = []
+    for (const [lang, keys] of Object.entries(LOCALES)) {
+      for (const [key, value] of keys) {
+        if (/\*\*|__/.test(value)) offenders.push(`${lang}: ${key}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
 })
 
 describe('translation keys used in the source', () => {

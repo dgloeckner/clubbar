@@ -162,7 +162,13 @@ export function CreditLimitsTab({
             style={inputStyle(!!fieldErrors.default_limit_cents)}
           />
           <p style={helperStyle} data-testid="settings-limits-helper-default">
-            {t('settings.limits.helper')}
+            {t('settings.limits.helper')}{' '}
+            {/* The one sentence in this hint an admin must not miss. It has a
+                key of its own because emphasis is markup: written as **…**
+                inside the string, it was printed with its asterisks on. */}
+            <strong style={{ color: theme.colors.text.primary }}>
+              {t('settings.limits.helperNoLimit')}
+            </strong>
           </p>
           {fieldErrors.default_limit_cents && (
             <p
