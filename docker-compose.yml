@@ -56,7 +56,21 @@ services:
       PHP_MAX_EXECUTION_TIME: "99"
       PHP_UPLOAD_MAX_FILE_SIZE: "100M"
       PHP_POST_MAX_SIZE: "100M"
-      PHP_OPCACHE_ENABLE: "0"  # Disabled for development
+      # The opcode cache is off in development, and for two reasons. The code
+      # is mounted from the host, and with the cache on an edit is served from
+      # the compiled copy for up to `opcache.revalidate_freq` seconds. And on
+      # an Apple Silicon Mac, where this amd64 image is emulated, a PHP-FPM
+      # worker with the cache on dies with SIGSEGV on any `iconv()` call: the
+      # request answers 503 from Apache and the application log has nothing.
+      # Every mandate PDF is filled through `iconv()`, so a registration, the
+      # bulk print and the poster all failed there.
+      #
+      # Spelled `php.<ini key>` because that is what the image reads
+      # (/opt/docker/provision/entrypoint.d/20-php.sh). This line used to be
+      # `PHP_OPCACHE_ENABLE: "0"`, which is not one of the variables it knows,
+      # so the cache stayed on while the file said it was off.
+      # docker-compose.ci.yml switches it back on, deliberately.
+      php.opcache.enable: "0"
 
       # Application Configuration
       APP_ENV: local

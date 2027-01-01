@@ -8,6 +8,13 @@ services:
     platform: linux/amd64
     environment:
       APP_ENV: test
+      # On, as on every production host, and as CI has always run: the base
+      # file's switch had no effect until it was spelled the way the image
+      # reads it. Staleness inside the revalidate window (ADR-0050, #714) only
+      # exists with the cache on, so a suite that ran without it could not
+      # see that class of bug at all. The runners are amd64, so the emulation
+      # crash the base file describes does not reach them.
+      php.opcache.enable: "1"
       # Fixed test key matching the encrypted TOTP secret in backend/db/seed.sql
       # (63 zero bytes + 0x01, hex-encoded). Never use in production.
       TOTP_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000001"
