@@ -161,6 +161,17 @@ export class NewSettlementPage extends BasePage {
   }
 
   /**
+   * The lines of the expanded detail, as a reader sees them. No-break spaces
+   * (between a size and its unit, a price and its currency) come back as plain
+   * ones, so a test can say `0,5 l` the way it is read.
+   */
+  async getExpandedTransactionLines(memberId: string): Promise<string[]> {
+    await expect(this.memberDetailList(memberId)).toBeVisible()
+    const lines = await this.memberDetailList(memberId).locator('li').allTextContents()
+    return lines.map((line) => line.replace(/\u00a0/g, ' ').trim())
+  }
+
+  /**
    * The detail is informational. A checkbox here would re-introduce exactly
    * the affordance ADR-0030 removed, so its absence is asserted.
    */
