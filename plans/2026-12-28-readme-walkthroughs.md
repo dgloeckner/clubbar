@@ -1,6 +1,6 @@
 # README Walkthroughs: Short Stories Instead of Two Reels
 
-**Status:** In progress — M1 (pipeline) and M2 (terminal clips T1–T3, recorded) done. M3 (admin clips) is next.
+**Status:** In progress — M1 (pipeline), M2 (terminal clips T1–T3) and M3 (admin clips A1–A3) done and recorded. M4 (README and `docs/walkthroughs.md`) is next.
 **Date:** 2026-12-28
 **Scope:** the walkthrough media on the repository's landing page (`README.md`), for the Terminal App and the Admin Panel.
 
@@ -80,18 +80,26 @@ Desktop clips at the current 1920×1038 capture, scaled down for the GIF. German
 | Id | Title | Stills | Shows |
 |----|-------|--------|-------|
 | **A1** (hero) | The panel in 25 seconds | dashboard → sidebar groups → members → products → journal → reports | What there is, and the sidebar shell |
-| **A2** | From Deckel to direct debit | new settlement → pick members → run summary → finalised → SEPA export unlocked with the club key → excluded from collection | The Kassenwart's main job, end to end |
-| **A3** | A new member | public registration form → inbox with its badge → accept → mandates printed in bulk → signed later → welcome | Self-registration and accept-then-print (#1032) |
+| **A2** | From Deckel to direct debit | new settlement with its run summary → created, members announced to → SEPA export unlocked with the club key → exported → excluded from collection | The Kassenwart's main job, end to end |
+| **A3** | A new member | Settings → Club: registration on, the poster → public registration form → sent → inbox with its badge → accept → mandates printed in bulk → signed later | Self-registration and accept-then-print (#1032) |
 | **A4** | Corrections are stornos | journal → a booking → storno from the row → the negating row beside it | No amount is ever typed (ADR-0028) |
-| **A5** | Three offices | the same panel as admin, Kassenwart and Getränkewart → the refusal screen | Role-aware navigation (ADR-0044) |
+| **A5** | Three offices | the same panel as admin, Kassenwart and Getränkewart → the Settings page with each office's own tabs (the Kassenwart lands on Payments and finds only Limits) → the refusal screen | Role-aware navigation (ADR-0044), down to the Settings tabs of #1147 |
 | **A6** | On the phone | iPhone viewport: bottom tabs → "Mehr" sheet → member dialog → date field as bottom sheet | The mobile shell |
 
-A1 and A2 are scenes 01–11 of today's spec, cut down and regrouped. A3–A6 are new. A5 uses the
+A1 and A2 are scenes 01–11 of the old spec, cut down and regrouped. A3–A6 are new. A5 uses the
 role fixtures (E2E Pattern 011), A6 the `admin-mobile` device.
+
+Two changes to this table since it was first written. **A3 opens on Settings → Club** rather than
+on the form: the poster is where the story starts, and since #1147 it has an address of its own
+(`/settings/club`). It ends at "SEPA valid" rather than at a welcome — the welcome is a mail, sent
+once the member also has a card, and not a screen of the panel. **A5 gains a Settings still**:
+#1147 made the tabs a per-office matter, which is the most visible thing role-aware navigation
+does.
 
 **Deliberately not planned:** settings tabs, audit log, backups, notifications, login and 2FA.
 They are configuration screens; a still of a form explains less than the sentence in the README.
-Scenes 12–14 of today's spec are dropped with the reel.
+Scenes 12–14 of the old spec are dropped with the reel. The one settings screen that does appear is
+the self-registration section that opens A3, because there it is the first step of a story.
 
 ### Captions
 
@@ -134,7 +142,7 @@ Each is one pull request. `[ ]` not started · `[~]` in progress · `[x]` passed
 - [x] Caption band below the frame — *verified:* the picture's bottom 100 rows match the source still (PSNR 46 dB) and the band holds the caption. Checked against a builder altered to draw the caption on the picture: both cases fail (PSNR 27 dB)
 - [x] Size budget enforced: 2 MB per GIF, 3 MB for `a1` and `t1`, `--budget-kb 0` to switch it off — *verified:* an over-budget build exits 3, names the file and leaves the previous clip in place. Today's nine terminal stills come to 2804 kB and are refused, which is the budget doing its job
 - [x] Leftovers removed: `e2etests/walkthrough-subtitles.json`, `scripts/build-walkthrough-video.sh`, the `walkthrough` Playwright project and its `subtitle-reporter` (which was loaded on every local run to feed a pipeline with no captions left in it) — *verified:* `npm run test:lint-rules` 155/155, `tsc --noEmit` and `eslint` clean, `playwright test --project=walkthrough-screenshots --list` finds the 14 scenes
-- [~] The two captures, end to end. Each writes into `walkthrough-screenshots/<clip>/` (the admin clip id is the spec's file name; the terminal's is set in the test). **Terminal: passed in M2** — `scripts/build-terminal-walkthrough.sh` ran capture and build in one go. **Admin: not run yet** — it resets and seeds the database of whatever stack is on `localhost:8080`; it runs for the first time in M3
+- [x] The two captures, end to end. Each writes into `walkthrough-screenshots/<clip>/` (the admin clip id is the spec's file name; the terminal's is set in the test). **Terminal: passed in M2** — `scripts/build-terminal-walkthrough.sh` ran capture and build in one go. **Admin: passed in M3** — `scripts/build-walkthrough-slideshow.sh` reset, seeded, captured and built `a1`–`a3` in one go
 
 Not done here, on purpose: the cursor and pause fixtures in `fixtures/walkthrough.ts` existed for the removed video capture and go when M3 replaces the spec that still calls them; `scripts/test/walkthrough-clip.sh` needs ffmpeg and is not in CI until M6 gives it a runner that has it.
 
@@ -148,9 +156,19 @@ Not done here, on purpose: the cursor and pause fixtures in `fixtures/walkthroug
 Not done here, on purpose: the old `docs/media/terminal-walkthrough.*` stays until M4 swaps the README over. `receipt_screenshot_test.dart` and `transaction_history_screenshot_test.dart` keep their `walkthrough` tag, so `--exclude-tags=walkthrough` in CI still means something.
 
 ### M3 — Admin A1, A2 (regroup), A3 (new)
-- [ ] `admin-walkthrough.spec.ts` replaced by one spec per clip; seed extended for A3 (a pending registration) — *test:* `npx playwright test --project=walkthrough-screenshots --workers=1` green
-- [ ] Every capture is preceded by an assertion on what the caption claims (E2E Pattern 008) — a clip must not be able to record an error state
-- [ ] Three clips built within budget and looked at frame by frame
+- [x] `admin-walkthrough.spec.ts` replaced by `a1.spec.ts`, `a2.spec.ts` and `a3.spec.ts`, one flow test each. The seed gives the member without a mandate three evenings on her tab, so a run has somebody to leave out; A3 submits its own applications through the public endpoint, two waiting and one typed on screen — *verified:* `npx playwright test --project=walkthrough-screenshots --workers=1` 5/5 (two setup steps, three clips), on a stack reset by `scripts/reset-db.sh`
+- [x] Every capture is preceded by an assertion on what the caption claims (E2E Pattern 008), and `capture()` itself now refuses a caption over 64 characters and waits for the screen to stop fetching *and* stop moving — *verified:* the first recording had two stills taken while a list reloaded after a save, an empty table under a caption about the row in it. Both passed, because "the missing-mandate chip is hidden" is also true of a table with no rows. Each now waits for the row first
+- [x] Three clips built within budget and looked at frame by frame — `a1` 6 stills, 18 s, GIF 1796 kB of 3072; `a2` 5 stills, 15 s, 806 kB of 2048; `a3` 8 stills, 24 s, 1350 kB of 2048. Each still was read in the built MP4, caption included
+- [x] The cursor and pause fixtures of the removed video capture are gone from `fixtures/walkthrough.ts`. The one fixed wait that was left — for the report charts to draw themselves in — is replaced by waiting until no finite animation is running, which every still now gets — *verified:* `npm run lint` (the `no-wait-for-timeout` rule of #1076 refused the timer), `npm run typecheck`, `npm run test:lint-rules` 155/155, `scripts/test/walkthrough-clip.sh` 26/26, `shellcheck` clean
+- [x] Found on the way and fixed: **`scripts/reset-db.sh` left the registration inbox alone.** `reset_test_data.sql` deleted the encryption keys and not the applications sealed to them, so a stack "reset to a known state" kept rows nobody could open again and a sidebar badge counting them. It now clears `pending_registrations` and `registration_attempts` — *verified:* the inbox badge reads 3 in A3 on a stack that had nine leftovers before the reset
+
+Not done here, on purpose — three things the recording turned up and did not fix:
+
+- **The dev stack cannot fill a mandate PDF on an Apple Silicon Mac.** `PHP_OPCACHE_ENABLE: "0"` in `docker-compose.yml` ("Disabled for development") is not a variable the `webdevops/php-apache` image reads, so the opcode cache is on; with it on, under the amd64 emulation, any `iconv()` call in a PHP-FPM worker ends in `SIGSEGV` and the request in a 503 with nothing in the application log. `MandateDocumentFiller` calls it for every value it draws, so a public registration, the bulk print and the poster all fail locally. On the command line the same code passes (34/34 filler tests), and in CI, which runs amd64 natively, it never shows. For this recording the cache was switched off inside the container (`opcache.enable=0`, gone with the container); the compose file is unchanged.
+- **The run screen's per-member detail prints a dash where the product belongs.** `NewSettlementPage` reads `tx.product_name`, which the transactions endpoint does not send — the journal builds the name from `product_names`. A still of that list was planned for A2 and dropped; the existing E2E test only counts the rows.
+- **The club document address in A3's first still is `http://localhost/e2e-club-anmeldung.pdf`**, the fixture the suite serves from the backend's own web root. It is honest and it reads like a test. A nicer address needs a second served fixture; M4 can decide whether the still is worth it.
+
+The old `docs/media/admin-walkthrough.*` stays until M4 swaps the README over; after #1147 it is one more step behind the panel it shows.
 
 ### M4 — README and `docs/walkthroughs.md`
 - [ ] README: two hero clips and the table; old `docs/media/*-walkthrough.*` removed — *test:* every media path in `README.md` and `docs/walkthroughs.md` resolves to a tracked file (link check in the PR)

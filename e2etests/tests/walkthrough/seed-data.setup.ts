@@ -5,9 +5,9 @@ import { ensureClubDocumentUrl } from '../../utils/sql';
 const API_BASE = 'http://localhost:8080/api';
 
 setup('seed walkthrough data', async ({ authenticatedRequest, authenticatedTerminalRequest }) => {
-  // --- 0. Start in German: scene 02 switches to English via the Profile page ---
-  // The panel's language is the admin's profile setting, so a previous run
-  // that ended in English would otherwise start the video in English.
+  // --- 0. German interface: it is what a German club's admin sees ---
+  // The panel's language is the admin's profile setting, so an admin whose
+  // profile was left in English would otherwise record the clips in English.
   const localeResp = await authenticatedRequest.patch(`${API_BASE}/auth/profile`, {
     data: { locale: 'de' },
   });
@@ -97,7 +97,11 @@ setup('seed walkthrough data', async ({ authenticatedRequest, authenticatedTermi
       preferred_language: 'de',
     },
   });
+  // Her id is kept: clip a2 shows who a run leaves out and why, and a member
+  // without a mandate only appears there once she has something to collect.
+  let noSepaMemberId: string | null = null;
   if (noSepaResp.status() === 201) {
+    noSepaMemberId = (await noSepaResp.json()).id;
     console.log('SEPA-missing member created: Lisa Hoffmann');
   } else {
     console.log(`Skipping SEPA-missing member Lisa Hoffmann: ${noSepaResp.status()}`);
@@ -204,6 +208,27 @@ setup('seed walkthrough data', async ({ authenticatedRequest, authenticatedTermi
     });
   }
 
+  // Three evenings on Lisa Hoffmann's tab, which no run can collect (no mandate).
+  if (noSepaMemberId !== null) {
+    for (const daysAgo of [4, 11, 19]) {
+      const product = activeProducts[daysAgo % Math.min(5, activeProducts.length)];
+      const date = new Date();
+      date.setDate(date.getDate() - daysAgo);
+      date.setHours(19, 30);
+      transactions.push({
+        id: generateUUID(),
+        member_id: noSepaMemberId,
+        type: 'product',
+        product_id: product.id,
+        quantity: 2,
+        unit_price_cents: product.price_cents,
+        amount_cents: product.price_cents * 2,
+        notes: '',
+        created_at: date.toISOString(),
+      });
+    }
+  }
+
   // Sort by date (oldest first) for realistic sync order
   transactions.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 
@@ -220,7 +245,7 @@ setup('seed walkthrough data', async ({ authenticatedRequest, authenticatedTermi
     }
   }
 
-  // No pre-created settlement — the walkthrough will create one interactively
+  // No pre-created settlement — clip a2 creates one on screen
 
   console.log(`Walkthrough data seeded: ${memberIds.length} members, ${transactions.length} transactions`);
 });
