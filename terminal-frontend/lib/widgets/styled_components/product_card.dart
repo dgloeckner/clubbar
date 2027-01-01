@@ -247,10 +247,91 @@ class _ProductCardState extends State<ProductCard>
     );
   }
 
+  /// Why a disabled tile cannot be bought, in the price pill's place.
+  ///
+  /// It was a banner across the foot of the card. The tile's height is solved
+  /// from exactly disc + name + pill, so there is no foot: the banner lay over
+  /// the lower half of the pill, with the volume and the price cut off behind
+  /// it. The price of a thing that cannot be bought is the one line the tile
+  /// can spare, so the reason takes that slot — the same height as the pill,
+  /// to the pixel, which keeps the name level with its neighbours' and costs
+  /// the tile no layout room.
+  Widget _unavailablePill(String note) {
+    const metrics = ProductCard.metrics;
+
+    return Container(
+      key: const ValueKey('product-card-unavailable-note'),
+      padding: EdgeInsets.symmetric(
+        horizontal: metrics.pillOuterPadding,
+        vertical: metrics.pricePillPadding,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.warningTint,
+        borderRadius: BorderRadius.circular(AppBorderRadius.full),
+        border: Border.all(
+          color: AppColors.warning,
+          width: metrics.pricePillBorder,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // A strut: nothing to see, the price's own line box. It is what
+          // makes this pill as tall as the one it stands in for. A real
+          // paragraph in the price's style rather than a height computed
+          // here, because the engine rounds a line's height from the font's
+          // metrics, and an empty string is not rounded the way a glyph is —
+          // either was a pixel out at one size or another.
+          SizedBox(
+            width: 0,
+            child: Text(
+              ' ',
+              maxLines: 1,
+              softWrap: false,
+              style: ProductCard.textStyle.copyWith(
+                fontSize: widget.priceFontSize,
+                height: ProductCard.textLineHeight,
+              ),
+            ),
+          ),
+          // The volume's size: the second voice of the pill it stands in
+          // for, and under the name like everything else on the tile.
+          //
+          // A note too long for the tile at that size shrinks here, inside
+          // the pill, and not with it. The pill keeps its height whatever it
+          // says: a shorter one would let the centred column drop this
+          // tile's name below its neighbours'.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                note,
+                maxLines: 1,
+                style: ProductCard.textStyle.copyWith(
+                  color: AppColors.warning,
+                  fontSize: widget.volumeFontSize,
+                  height: 1.0,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isInCart = widget.quantity > 0;
     final enabled = widget.enabled;
+    final note = enabled ? null : widget.unavailableNote;
+
+    // Dimmed rather than removed: the member should still see what the club
+    // sells, just not be able to order it (issue #31). Applied to the frame,
+    // the disc and the name, and not to the whole card: the note in the
+    // pill's slot is the one thing a disabled tile says at full strength.
+    final dim = enabled ? 1.0 : 0.45;
+    Color dimmed(Color color) => color.withValues(alpha: color.a * dim);
 
     return GestureDetector(
       onTapDown: _handleTapDown,
@@ -261,20 +342,16 @@ class _ProductCardState extends State<ProductCard>
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Dimmed rather than removed: the member should still see what the
-            // club sells, just not be able to order it (issue #31).
-            Opacity(
-              opacity: enabled ? 1.0 : 0.45,
-              child: Card(
+            Card(
                 margin: EdgeInsets.zero,
-                color: isInCart ? AppColors.accentTint : AppColors.surface,
+                color:
+                    dimmed(isInCart ? AppColors.accentTint : AppColors.surface),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppBorderRadius.lg),
                   side: BorderSide(
-                    color: isInCart
-                        ? AppColors.accent
-                        : AppColors.border,
+                    color:
+                        dimmed(isInCart ? AppColors.accent : AppColors.border),
                     width: isInCart ? 3 : 1,
                   ),
                 ),
@@ -289,12 +366,15 @@ class _ProductCardState extends State<ProductCard>
                     children: [
                       // The product on its coaster, whose colour says which
                       // kind of thing it is.
-                      CoasterDisc(
-                        iconName: widget.product.iconName,
-                        size: widget.discSize,
-                        iconSize:
-                            ProductCard.metrics.iconShare * widget.discSize,
-                        iconKey: _iconKey,
+                      Opacity(
+                        opacity: dim,
+                        child: CoasterDisc(
+                          iconName: widget.product.iconName,
+                          size: widget.discSize,
+                          iconSize:
+                              ProductCard.metrics.iconShare * widget.discSize,
+                          iconKey: _iconKey,
+                        ),
                       ),
                       SizedBox(height: ProductCard.metrics.gap),
 
@@ -312,15 +392,18 @@ class _ProductCardState extends State<ProductCard>
                             widget.nameFontSize,
                         child: Align(
                           alignment: Alignment.bottomCenter,
-                          child: Text(
-                            widget.productName,
-                            textAlign: TextAlign.center,
-                            maxLines: ProductCard.nameLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: ProductCard.textStyle.copyWith(
-                              color: AppColors.ink,
-                              fontSize: widget.nameFontSize,
-                              height: ProductCard.textLineHeight,
+                          child: Opacity(
+                            opacity: dim,
+                            child: Text(
+                              widget.productName,
+                              textAlign: TextAlign.center,
+                              maxLines: ProductCard.nameLines,
+                              overflow: TextOverflow.ellipsis,
+                              style: ProductCard.textStyle.copyWith(
+                                color: AppColors.ink,
+                                fontSize: widget.nameFontSize,
+                                height: ProductCard.textLineHeight,
+                              ),
                             ),
                           ),
                         ),
@@ -342,48 +425,21 @@ class _ProductCardState extends State<ProductCard>
                       // `scaleDown` is only the fallback for a price floor too
                       // large for the tile (`pillsOverflow`), which would
                       // otherwise clip the amount.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: _pricePill(),
-                      ),
+                      //
+                      // On a tile that cannot be bought, the reason stands
+                      // here instead; see [_unavailablePill]. A disabled tile
+                      // with no reason to give keeps its price, dimmed.
+                      if (note != null)
+                        _unavailablePill(note)
+                      else
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Opacity(opacity: dim, child: _pricePill()),
+                        ),
                     ],
                   ),
                 ),
-              ),
             ),
-            // Unavailability note — a banner across the foot of the card, so
-            // it costs the fixed-height tile no layout room.
-            if (!enabled && widget.unavailableNote != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    // rgba tint of borderDark — opacity-only, not swept (#302).
-                    color: AppColors.warningTint,
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(AppBorderRadius.lg),
-                      bottomRight: Radius.circular(AppBorderRadius.lg),
-                    ),
-                  ),
-                  child: Text(
-                    widget.unavailableNote!,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.warning,
-                      fontSize: AppFontSizes.sm,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
             // Minus button — top left, beside the disc and clear of the name
             // below it.
             if (isInCart && widget.onDecrement != null)

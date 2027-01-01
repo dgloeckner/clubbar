@@ -136,6 +136,8 @@ void main() {
     int? volumeMl,
     double nameFontSize = 26,
     double width = 360,
+    bool enabled = true,
+    String? unavailableNote,
   }) {
     const metrics = ProductCard.metrics;
     final priceFontSize =
@@ -153,6 +155,8 @@ void main() {
               productName: name,
               locale: 'de',
               onTap: () {},
+              enabled: enabled,
+              unavailableNote: unavailableNote,
               nameFontSize: nameFontSize,
               priceFontSize: priceFontSize,
               volumeFontSize: metrics.volumeFontSize(nameFontSize),
@@ -331,6 +335,74 @@ void main() {
           reason: 'never below the price floor');
     });
   });
+  Finder note() => find.byKey(const ValueKey('product-card-unavailable-note'));
+
+  /// The note used to be a banner across the foot of the tile. The tile's
+  /// height is solved from exactly disc + name + pill, so there was no foot to
+  /// put it on: it lay across the lower half of the pill, with the volume and
+  /// the price showing through from behind. It takes the pill's place now —
+  /// the price of a thing that cannot be bought is the one line the tile can
+  /// spare.
+  group('ProductCard unavailability note', () {
+    const age = 'Erst ab 16 Jahren';
+
+    testWidgets('takes the price pill\'s place, to the pixel',
+        (WidgetTester tester) async {
+      await pumpTile(tester, name: 'Pils', volumeMl: 500);
+      final pillRect = tester.getRect(pill());
+
+      await pumpTile(tester,
+          name: 'Pils', volumeMl: 500, enabled: false, unavailableNote: age);
+      final noteRect = tester.getRect(note());
+
+      expect(find.descendant(of: note(), matching: find.text(age)),
+          findsOneWidget);
+      // Same slot: a disabled tile's name stays level with its neighbours'.
+      expect(noteRect.top, closeTo(pillRect.top, 0.01));
+      expect(noteRect.height, closeTo(pillRect.height, 0.01));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('leaves no volume or price behind it',
+        (WidgetTester tester) async {
+      await pumpTile(tester,
+          name: 'Pils', volumeMl: 500, enabled: false, unavailableNote: age);
+
+      expect(pill(), findsNothing);
+      expect(find.textContaining('2,00'), findsNothing);
+      expect(find.text('0,5 l'), findsNothing);
+    });
+
+    testWidgets('a disabled card without a note keeps its price',
+        (WidgetTester tester) async {
+      await pumpTile(tester, name: 'Pils', volumeMl: 500, enabled: false);
+
+      expect(note(), findsNothing);
+      expect(pill(), findsOneWidget);
+    });
+
+    testWidgets('is not dimmed with the rest of the tile',
+        (WidgetTester tester) async {
+      await pumpTile(tester,
+          name: 'Pils', volumeMl: 500, enabled: false, unavailableNote: age);
+
+      Iterable<double> opacitiesOver(Finder of) => tester
+          .widgetList<Opacity>(
+              find.ancestor(of: of, matching: find.byType(Opacity)))
+          .map((o) => o.opacity);
+
+      expect(opacitiesOver(find.text(age)), everyElement(1.0),
+          reason: 'the reason is the one thing a disabled tile says aloud');
+      expect(opacitiesOver(find.text('Pils')), contains(lessThan(1.0)));
+      expect(opacitiesOver(find.byType(CoasterDisc)), contains(lessThan(1.0)));
+
+      final style = tester.widget<Text>(find.text(age)).style!;
+      expect(style.color, AppColors.warning);
+      final fill = tester.widget<Container>(note()).decoration as BoxDecoration;
+      expect(fill.color, AppColors.warningTint);
+    });
+  });
+
   // Issue #921: the tile hands the screen the launch point of the fly-to-cart
   // sprite, and only when there is actually something to fly.
   group('fly-to-cart launch point (#921)', () {
@@ -472,6 +544,8 @@ void main() {
       double size = floor,
       int? volumeMl,
       int quantity = 0,
+      bool enabled = true,
+      String? unavailableNote,
     }) =>
         tester.pumpWidget(
           createTestApp(
@@ -488,6 +562,8 @@ void main() {
                     onTap: () {},
                     onDecrement: () {},
                     quantity: quantity,
+                    enabled: enabled,
+                    unavailableNote: unavailableNote,
                     nameFontSize: size,
                     discSize: metrics.discSize(size, floor),
                   ),
@@ -511,6 +587,54 @@ void main() {
             expect(tester.takeException(), isNull);
           });
         }
+      }
+    }
+
+    // Both notes the screen hands a tile, in both languages, at both ends of
+    // the name's range.
+    for (final (label, size) in [('floor', floor), ('ceiling', floor * 1.5)]) {
+      for (final text in [
+        'Erst ab 16 Jahren',
+        'From age 16',
+        'Token-Ausgabe zurzeit nicht verfügbar',
+        'Token dispenser currently unavailable',
+      ]) {
+        testWidgets('"$text" covers nothing at the $label', (tester) async {
+          // The tile's neighbour in the row: same name size, still for sale.
+          await pumpKioskTile(tester, name: longest, size: size, volumeMl: 500);
+          final nameTop = tester.getRect(find.text(longest)).top;
+          final pillRect = tester.getRect(pill());
+
+          await pumpKioskTile(tester,
+              name: longest,
+              size: size,
+              volumeMl: 500,
+              enabled: false,
+              unavailableNote: text);
+          expect(tester.takeException(), isNull);
+
+          final noteRect = tester.getRect(note());
+          // A note too long for the tile shrinks its text, never its pill: a
+          // shorter pill would let the centred column drop the name below
+          // its neighbours'.
+          expect(tester.getRect(find.text(longest)).top, closeTo(nameTop, 0.01));
+          expect(noteRect.top, closeTo(pillRect.top, 0.01));
+          expect(noteRect.height, closeTo(pillRect.height, 0.01));
+          final card = tester.getRect(find.byType(ProductCard));
+          expect(noteRect.overlaps(tester.getRect(find.text(longest))), isFalse);
+          expect(noteRect.overlaps(tester.getRect(find.byType(CoasterDisc))),
+              isFalse);
+          // Inside the tile's padding; 0.01 for the `FittedBox`'s arithmetic.
+          expect(noteRect.left, greaterThanOrEqualTo(card.left + 12 - 0.01));
+          expect(noteRect.right, lessThanOrEqualTo(card.right - 12 + 0.01));
+          expect(noteRect.bottom, lessThanOrEqualTo(card.bottom));
+
+          // Read standing up, on a 10.1" panel: the banner it replaces was
+          // 14 px. The rect, not the size — it is the text as painted, after
+          // whatever a long note was scaled by.
+          expect(tester.getRect(find.text(text)).height,
+              greaterThanOrEqualTo(22));
+        });
       }
     }
 
