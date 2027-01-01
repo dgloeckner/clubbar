@@ -6039,7 +6039,7 @@ paths:
       operationId: listEncryptionKeys
       description: |
         Every registered keypair with its lifecycle state, remaining days and
-        rotation backlog — what the Security & Credentials page shows.
+        rotation backlog — what the key list on Settings → Security shows.
 
         Plain session auth: the response carries metadata and **public** keys
         only. Warning tiers are computed at request time (ADR-0031: no cron).

@@ -2,7 +2,7 @@
 
 **Implementation Status**: Implemented ([#783](https://github.com/dgloeckner/clubbar/issues/783)) — the
 four `admin`-only endpoints under `/api/admin/self-registration`, the controls on
-Security & Credentials, and the printable QR poster. Verified by `api-tests`
+Settings → Club, and the printable QR poster. Verified by `api-tests`
 `self-registration.spec.ts` (44/44), `admin-chromium`
 `settings-self-registration.spec.ts` (4/4) and 9 component tests for the gate on
 the switch.
@@ -47,7 +47,7 @@ taped to a wall.
 
 ## Main Flow — generating the first secret
 
-1. The admin opens Settings → Self-Registration. Until a secret has ever been
+1. The admin opens Settings → Club → Registration by poster. Until a secret has ever been
    generated, the page states plainly that self-registration is off and no
    poster exists — this is the fail-closed default (ADR-0052 decision 2), and
    it holds regardless of anything else on this page.
@@ -80,7 +80,7 @@ taped to a wall.
 
 ## Main Flow — reprinting the poster without rotating
 
-1. An admin (only) returns to Settings → Self-Registration — a poster faded,
+1. An admin (only) returns to Settings → Club → Registration by poster — a poster faded,
    a second location needs a copy, or the original was simply lost.
 2. The admin asks to view or download the poster again.
 3. The system renders the QR code from the **stored sealed copy** — it does
@@ -127,7 +127,7 @@ happen before it happens.
 
 ## Alternative Flow: switching registration off, and back on
 
-1. An admin opens Settings → Self-Registration and turns availability off,
+1. An admin opens Settings → Club → Registration by poster and turns availability off,
    entering a reason addressed to the person who will read it on their
    phone — the ADR's own example is *„Beta-Phase schon voll"*.
 2. `PATCH /api/admin/self-registration/availability` stores the switch and
@@ -204,7 +204,7 @@ switched on until the URL has been set and validated at least once (decision
 | No secret ever generated means unconditionally unavailable, independent of the availability switch | Fail closed twice over — a fresh install and a half-finished configuration must both answer "unavailable" (decision 2) |
 | Generating and rotating the secret is `[ADMIN]` only | Minting a bearer credential for a public write surface is ADR-0044 rule 2 territory — the same reasoning that makes terminal token rotation admin-only (UC-A54) |
 | Reading the poster URL — reprinting it — is also `[ADMIN]` only | Reading the poster is reading the plaintext secret; there is no version of "let a Kassenwart reprint it" that does not also hand them the bearer credential itself |
-| Turning availability on or off is `[ADMIN]` | It sits on the Security & Credentials page beside the secret it depends on, and the two are one decision in practice: switching the feature on is what exposes the public write surface (ADR-0052 decision 8) |
+| Turning availability on or off is `[ADMIN]` | It sits on Settings → Club beside the secret it depends on, and the two are one decision in practice: switching the feature on is what exposes the public write surface (ADR-0052 decision 8) |
 | The Getränkewart reaches none of this page | Member onboarding is outside their remit on every surface (ADR-0045 invariant 5); the settings tab is not shown to them |
 | Reprinting never changes `secret_hash` | The stored sealed copy exists specifically so a poster can be replaced without a security event (decision 1) |
 | Rotating replaces `secret_hash` outright, with no overlap window | Unlike a terminal token, a poster cannot be "re-keyed in person" — the whole reason to rotate is to kill a leaked copy at once, not to let it keep working until somebody notices |

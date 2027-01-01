@@ -19,7 +19,7 @@ use DateTimeImmutable;
  * ## Why this exists at all
  *
  * ADR-0036 computes the 90/30/7 warnings at request time and shows them on the
- * dashboard and in Settings → Security & Credentials. That is unmissable for an
+ * dashboard and in Settings → Security and Settings → Terminals. That is unmissable for an
  * admin who opens the panel, and completely silent for one who does not — and
  * the failure it is silent about is the expensive kind: an encryption key that
  * lapses blocks the SEPA export, a terminal token that lapses locks a till out

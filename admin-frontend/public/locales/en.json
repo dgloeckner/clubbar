@@ -783,7 +783,6 @@
   "settings": {
     "title": "Settings",
     "general": "General",
-    "sepaConfig": "SEPA Configuration",
     "creditorId": "Creditor ID",
     "creditorName": "Creditor Name",
     "creditorIban": "Creditor IBAN",
@@ -791,6 +790,19 @@
     "paymentReferencePrefix": "Payment Reference Prefix",
     "mandateTemplateUrl": "Mandate Template URL",
     "mandateReferencePrefix": "Mandate Reference Prefix",
+    "tabs": {
+      "terminals": "Terminals",
+      "club": "Club",
+      "payments": "Payments",
+      "mail": "Mail",
+      "adminUsers": "Admin Users",
+      "security": "Security"
+    },
+    "sections": {
+      "instance": "Name",
+      "sepa": "SEPA direct debit",
+      "limits": "Tab limits"
+    },
     "adminUsers": "Admin Users",
     "loadingSettings": "Loading settings...",
     "loadingAdminUsers": "Loading admin users...",
@@ -879,6 +891,15 @@
     "terminalAnomalyAckError": "Could not acknowledge this anomaly",
     "terminalAnomalyEmpty": "Nothing open for this terminal anymore",
     "tokenNone": "No token",
+    "tokenState": {
+      "ok": "Valid",
+      "info": "Expires this year",
+      "warning": "Expires soon",
+      "critical": "Expires within days",
+      "expired": "Expired"
+    },
+    "tokenPending": "Rotation pending",
+    "tokenPendingHint": "A replacement token has been issued and is waiting to be entered at this terminal.",
     "noTerminals": "No terminals configured",
     "deactivateTerminalConfirm": "Are you sure you want to deactivate this terminal? It will no longer be able to sync. Credentials stay stored, so reactivating it makes it work again instantly.",
     "revokeTerminalConfirm": "Revoke access for this terminal? The API token will be invalidated and deleted immediately — reactivating afterwards requires issuing a new token.",
@@ -943,7 +964,6 @@
       "stepUpRequiredCreateAdmin": "Enter your own password (and 2FA code) to create a new admin user"
     },
     "security": {
-      "tab": "Security",
       "title": "Security self-check",
       "intro": "What this installation's hardening actually is, measured just now — not what it was configured to be. On shared hosting a rule Club Bar ships can be ignored without anything saying so, which is why every row below comes from asking the running system.",
       "recheck": "Measure again",
@@ -968,7 +988,6 @@
       "footnote": "A row is green only when the effective state was observed. \"Not measurable\" is never reported as passing, and \"your host does not allow this\" is an accepted outcome — the remedy says so where that is the case."
     },
     "instance": {
-      "tab": "Instance",
       "label": "Instance Name",
       "placeholder": "e.g. FRGS Ruderbar",
       "helper": "Shown in the admin header, browser tab title, login page, Terminal header, and as the TOTP issuer for new 2FA enrollments (max 100 characters).",
@@ -985,7 +1004,6 @@
       }
     },
     "credentials": {
-      "tab": "Credentials",
       "title": "IBAN encryption keys",
       "intro": "Member bank details are sealed with the club's public key, and this server holds no private key — it can encrypt an IBAN but never read one back. The key that does the sealing expires after a year, so it is a thing the club owns and has to replace on time. Everything below is measured as this page loaded; nothing runs on a schedule.",
       "register": "Register key",
@@ -1054,28 +1072,6 @@
         "revoke": "The key could not be withdrawn.",
         "rotate": "The batch could not be re-encrypted.",
         "completeRotation": "The key could not be retired."
-      },
-      "terminals": {
-        "title": "Terminal tokens",
-        "intro": "Each terminal authenticates with its own bearer token, which expires after a year like the key above. Rotating one issues a replacement alongside the current token: both work until the new one is entered at the device, so a rotation never takes the bar offline. Warnings are measured as this page loaded.",
-        "empty": "No terminals are enrolled yet.",
-        "rotate": "Rotate token",
-        "rotateHint": "Issue a new token for {{name}}. The current token keeps working until the new one is used at the terminal for the first time — at that moment the old one stops. The new token is shown once and never again.",
-        "rotated": "New token issued. It replaces the current one the first time the terminal uses it.",
-        "pending": "Rotation pending",
-        "pendingHint": "A replacement token has been issued and is waiting to be entered at this terminal.",
-        "lastUsed": "Last used",
-        "state": {
-          "ok": "Valid",
-          "info": "Expires this year",
-          "warning": "Expires soon",
-          "critical": "Expires within days",
-          "expired": "Expired"
-        },
-        "errors": {
-          "load": "Failed to load terminal tokens",
-          "rotate": "Failed to issue a new terminal token"
-        }
       }
     },
     "selfRegistration": {
@@ -1117,13 +1113,16 @@
       }
     },
     "mail": {
-      "tab": "Mail",
       "transportTitle": "Mail server",
       "transportConfigured": "Configured",
       "transportMissing": "No mail server configured — nothing can be sent.",
       "transportHint": "The mail server (mail.dsn) lives in config.php next to the database password and is deliberately not editable here. Sending also needs the scheduler: only it drains the queue.",
       "sendTest": "Send me a test mail",
       "testSent": "Test mail sent to {{recipient}}.",
+      "sections": {
+        "sender": "Sender and appearance",
+        "schedule": "Schedule"
+      },
       "senderName": "Sender name",
       "senderAddress": "Sender address",
       "senderAddressHint": "Must be a mailbox on a domain hosted here — otherwise the host silently drops the mail.",
@@ -1174,9 +1173,9 @@
       }
     },
     "limits": {
-      "tab": "Limits",
       "label": "Club default limit",
-      "helper": "The highest a tab may reach before the terminal refuses the next purchase. Applies to every member without a limit of their own — raising it lifts all of them at once. **0 means no limit.**",
+      "helper": "The highest a tab may reach before the terminal refuses the next purchase. Applies to every member without a limit of their own — raising it lifts all of them at once.",
+      "helperNoLimit": "0 means no limit.",
       "warnLabel": "Warning threshold",
       "warnHelper": "The share of the limit from which the terminal warns but keeps serving the member (1–100%). Club-wide: a member's own limit sets the ceiling, never the threshold.",
       "warnAtLabel": "Warning starts at",

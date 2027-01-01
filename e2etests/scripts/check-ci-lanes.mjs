@@ -40,8 +40,9 @@ export const NOT_IN_CI = {
     'Needs the DISABLE_*_RATE_LIMITING flags removed from the stack, which the dev and CI ' +
     'compose files both set. Documented in playwright.config.ts; run with npm run test:rate-limit.',
   'terminal-touch': 'tests/terminal/ holds no specs yet — the project is ready for them, not skipped.',
-  walkthrough: 'Documentation captures, run on demand via npm run walkthrough.',
-  'walkthrough-screenshots': 'Documentation captures, run on demand.',
+  'walkthrough-screenshots':
+    'Documentation captures for the README clips, run on demand by ' +
+    'scripts/build-walkthrough-slideshow.sh.',
 }
 
 /** Every project the Playwright config declares. */

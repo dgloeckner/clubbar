@@ -31,6 +31,23 @@ export interface ScreenshotManifest {
 
 const SCREENSHOTS_DIR = path.join(process.cwd(), 'walkthrough-screenshots')
 
+/**
+ * One spec file is one README clip: `a1.spec.ts` captures into
+ * `walkthrough-screenshots/a1/`, and `scripts/walkthrough-clip.sh` builds
+ * `docs/media/walkthroughs/a1.{gif,mp4}` from it. The id becomes a directory
+ * and a file name, so it is a plain name and nothing else.
+ */
+export function clipIdOf(specFile: string): string {
+  const id = path.basename(specFile).replace(/\.spec\.ts$/, '')
+  if (!/^[a-z][a-z0-9-]*$/.test(id)) {
+    throw new Error(
+      `${path.basename(specFile)} cannot name a clip: a walkthrough spec is ` +
+        '`<id>.spec.ts`, the id in lower-case letters, digits and hyphens.'
+    )
+  }
+  return id
+}
+
 export const test = pomTest.extend<{
   showClicks: void
   showCursor: (target: import('@playwright/test').Locator) => Promise<void>
@@ -140,16 +157,17 @@ export const test = pomTest.extend<{
   /**
    * Fixture: capture
    *
-   * Takes a numbered PNG screenshot and records subtitle text.
-   * Screenshots are saved to walkthrough-screenshots/ directory.
-   * A manifest JSON is written at the end with all entries.
+   * Takes a numbered PNG screenshot and records its caption.
+   * Screenshots are saved to walkthrough-screenshots/<clip>/, the clip being
+   * the spec file the test is in, with a manifest JSON beside them.
    */
-  capture: [async ({ page }, use) => {
+  capture: [async ({ page }, use, testInfo) => {
     const entries: ScreenshotEntry[] = []
     let counter = 0
+    const clipDir = path.join(SCREENSHOTS_DIR, clipIdOf(testInfo.file))
 
-    // Load existing manifest to continue numbering across tests
-    const manifestPath = path.join(SCREENSHOTS_DIR, 'manifest.json')
+    // Load existing manifest to continue numbering across the clip's tests
+    const manifestPath = path.join(clipDir, 'manifest.json')
     if (fs.existsSync(manifestPath)) {
       try {
         const existing: ScreenshotManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
@@ -158,12 +176,12 @@ export const test = pomTest.extend<{
       } catch { /* start fresh */ }
     }
 
-    fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true })
+    fs.mkdirSync(clipDir, { recursive: true })
 
     await use(async (subtitle: string) => {
       counter++
       const filename = `screenshot-${String(counter).padStart(3, '0')}.png`
-      const filepath = path.join(SCREENSHOTS_DIR, filename)
+      const filepath = path.join(clipDir, filename)
 
       // Never capture a screen still waiting for its data
       await page.waitForLoadState('networkidle')

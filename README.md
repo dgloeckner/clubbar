@@ -116,9 +116,11 @@ the database off the host.
 > Admin Panel walkthrough: dashboard, switching the panel language, member & product management, journal, a settlement run and its SEPA export, reports, settings, and audit log. [Watch as video](./docs/media/admin-walkthrough.mp4).
 
 <sub>Both are recorded from the code in this repository — `scripts/build-terminal-walkthrough.sh`
-(Flutter integration test) and `scripts/build-walkthrough-slideshow.sh` (Playwright, against
-`scripts/dev-setup.sh --with-frontend`). Re-run them and replace the files in `docs/media/` when
-the design changes.</sub>
+(a Flutter test, no window needed) and `scripts/build-walkthrough-slideshow.sh` (Playwright, against
+`scripts/dev-setup.sh --with-frontend`). Each captures its stills and hands them to
+`scripts/walkthrough-clip.sh`, which writes one clip per walkthrough into `docs/media/walkthroughs/`.
+The two recordings above predate that layout and are being replaced by shorter clips — see
+[the plan](./plans/2026-12-28-readme-walkthroughs.md).</sub>
 
 ---
 

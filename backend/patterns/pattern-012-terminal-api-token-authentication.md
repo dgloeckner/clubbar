@@ -620,7 +620,7 @@ never enrolled, and the operator needs to be told which.
 - **Token loss is permanent**: No way to recover lost tokens; must rotate
 - **Expiry is a scheduled outage**: a token that ages out takes its terminal
   offline until an admin rotates it. Mitigated but not removed by #395 — the
-  Security & Credentials page warns on the shared 90/30/7 tiers and the terminal
+  Settings → Terminals table warns on the shared 90/30/7 tiers and the terminal
   itself says "sales disabled, an administrator must rotate the credential"
   instead of failing silently, but an admin who reads neither still ends up with
   a bar that cannot sell

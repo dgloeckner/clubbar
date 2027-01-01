@@ -42,7 +42,7 @@ use App\Shared\Utils\Uuid;
  * *"Anmeldung ist derzeit nicht möglich"* makes the club look broken to exactly
  * the person it is courting. The gate reuses the switch's own typed reasons, so
  * the admin is told which of the three preconditions is missing and can fix it
- * on the Security & Credentials screen (UC-A69) rather than filing a bug against
+ * on Settings → Club (UC-A69) rather than filing a bug against
  * a button.
  *
  * It is a gate and not a guarantee: the club can switch registration off between

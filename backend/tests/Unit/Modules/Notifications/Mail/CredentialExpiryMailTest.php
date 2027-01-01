@@ -76,7 +76,7 @@ class CredentialExpiryMailTest extends TestCase
             $this->assertStringContainsString('ruderbar-2026', $part);
             $this->assertStringContainsString('10.09.2026', $part);
             $this->assertStringContainsString('25', $part);
-            $this->assertStringContainsString('Einstellungen → Schlüssel', $part);
+            $this->assertStringContainsString('Einstellungen → Sicherheit', $part);
         }
     }
 
@@ -116,7 +116,7 @@ class CredentialExpiryMailTest extends TestCase
             $subjects[$tier] = $message->subject;
 
             $this->assertStringContainsString('ruderbar-2026', $message->text);
-            $this->assertStringContainsString('Einstellungen → Schlüssel', $message->text);
+            $this->assertStringContainsString('Einstellungen → Sicherheit', $message->text);
         }
 
         $this->assertStringNotContainsString('Dringend', $subjects[90]);
@@ -141,7 +141,7 @@ class CredentialExpiryMailTest extends TestCase
         $message = CredentialExpiryMail::render(self::key(language: MailLanguage::English));
 
         $this->assertStringContainsString('expires in 25 days', $message->subject);
-        $this->assertStringContainsString('Settings → Credentials', $message->text);
+        $this->assertStringContainsString('Settings → Security', $message->text);
         $this->assertStringNotContainsString('Einstellungen', $message->text);
     }
 

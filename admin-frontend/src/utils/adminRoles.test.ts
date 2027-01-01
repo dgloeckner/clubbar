@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 // needs no filesystem types and breaks loudly if a file is ever renamed.
 import { NAV_SECTIONS } from '../components/layout/navSections'
 import settingsPageSource from '../pages/SettingsPage.tsx?raw'
+import dashboardPageSource from '../pages/DashboardPage.tsx?raw'
 import {
   parseRoles,
   rolesForPath,
@@ -13,10 +14,14 @@ import {
   holdsAnyRole,
   SECTION_ROLES,
   SCHEDULER_BANNER_ROLES,
-  SETTINGS_TAB_ROLES,
+  SETTINGS_SECTION_ROLES,
+  SETTINGS_TABS,
   settingsTabsFor,
-  maySeeSettingsTab,
+  settingsSectionsFor,
+  maySeeSettingsSection,
   firstSettingsTab,
+  settingsTabOf,
+  settingsPathFor,
 } from './adminRoles'
 
 describe('parseRoles', () => {
@@ -228,69 +233,137 @@ describe('sameRoleSet', () => {
  * the section to the treasury moves the boundary rather than removing it: this
  * table is where it now lives, under the same two rules as `SECTION_ROLES`.
  */
-describe('SETTINGS_TAB_ROLES', () => {
-  it('gives the Kassenwart the Limits tab and nothing else', () => {
-    const visible = settingsTabsFor(['kassenwart'])
+describe('SETTINGS_SECTION_ROLES', () => {
+  it('gives the Kassenwart the Limits section and nothing else', () => {
+    const visible = Object.keys(SETTINGS_SECTION_ROLES).filter((section) =>
+      maySeeSettingsSection(['kassenwart'], section)
+    )
 
     expect(visible).toEqual(['limits'])
   })
 
-  it('leaves every tab open to an admin', () => {
-    const visible = settingsTabsFor(['admin'])
-
-    expect(visible).toEqual(Object.keys(SETTINGS_TAB_ROLES))
-    expect(visible).toContain('admin-users')
-    expect(visible).toContain('sepa')
-    expect(visible).toContain('mail')
+  it('leaves every section open to an admin', () => {
+    for (const section of Object.keys(SETTINGS_SECTION_ROLES)) {
+      expect(maySeeSettingsSection(['admin'], section), section).toBe(true)
+    }
   })
 
-  /**
-   * The SEPA tab stays shut for the treasurer even though `GET /sepa-config`
-   * is TREASURY: `PATCH` is not, so showing the tab means building a read-only
-   * mode for it. Named as a non-goal on #555 rather than half-done here.
-   */
-  it('keeps the Kassenwart out of the SEPA tab', () => {
-    expect(settingsTabsFor(['kassenwart'])).not.toContain('sepa')
+  it('shows the Getränkewart nothing, because the page is shut to them', () => {
+    for (const section of Object.keys(SETTINGS_SECTION_ROLES)) {
+      expect(maySeeSettingsSection(['getraenkewart'], section), section).toBe(false)
+    }
   })
 
-  it('shows the Getränkewart nothing, because the section is shut to them', () => {
-    expect(settingsTabsFor(['getraenkewart'])).toEqual([])
-  })
-
-  it('unions the tabs of several roles held at once', () => {
-    expect(settingsTabsFor(['kassenwart', 'getraenkewart'])).toEqual(['limits'])
-  })
-
-  /** Default-deny: an unclassified tab is invisible to everyone but `admin`. */
-  it('refuses a tab it has never heard of', () => {
-    expect(maySeeSettingsTab(['kassenwart'], 'invented-later')).toBe(false)
-    expect(maySeeSettingsTab(['admin'], 'invented-later')).toBe(false)
-  })
-
-  it('opens the first tab the caller may actually see', () => {
-    expect(firstSettingsTab(['admin'])).toBe('admin-users')
-    expect(firstSettingsTab(['kassenwart'])).toBe('limits')
+  /** Default-deny: an unclassified section is invisible, to an admin as well. */
+  it('refuses a section it has never heard of', () => {
+    expect(maySeeSettingsSection(['kassenwart'], 'invented-later')).toBe(false)
+    expect(maySeeSettingsSection(['admin'], 'invented-later')).toBe(false)
   })
 })
 
 /**
- * The same completeness property the section table has: a tab rendered by the
- * page but missing from the table would be `admin`-only by default, which is
- * safe — but a tab in the table that no longer exists is a grant that reads as
- * live, and the next person to change this reasons from it.
+ * The grouping laid over that table. A tab grants nothing: it is shown when
+ * one of its sections is, and shows only those.
  */
-describe('every Settings tab is classified', () => {
-  it('covers every tab the page renders, and names no tab it does not', () => {
-    const rendered = [
-      ...settingsPageSource.matchAll(/data-testid="settings-tab-([a-z-]+)"/g),
-    ].map((m) => m[1])
+describe('SETTINGS_TABS', () => {
+  it('shows an admin every tab, in render order', () => {
+    expect(settingsTabsFor(['admin'])).toEqual([
+      'terminals',
+      'club',
+      'payments',
+      'mail',
+      'admin-users',
+      'security',
+    ])
+  })
+
+  it('gives the Kassenwart the Payments tab alone', () => {
+    expect(settingsTabsFor(['kassenwart'])).toEqual(['payments'])
+  })
+
+  /**
+   * The SEPA section stays shut for the treasurer even though `GET
+   * /sepa-config` is TREASURY: `PATCH` is not, so showing it means building a
+   * read-only mode. Sharing a tab with Limits must not have opened it.
+   */
+  it('shows the Kassenwart Limits on that tab, and not the SEPA form beside it', () => {
+    expect(settingsSectionsFor(['kassenwart'], 'payments')).toEqual(['limits'])
+    expect(settingsSectionsFor(['admin'], 'payments')).toEqual(['sepa', 'limits'])
+  })
+
+  it('shows the Getränkewart no tab at all', () => {
+    expect(settingsTabsFor(['getraenkewart'])).toEqual([])
+  })
+
+  it('unions the sections of several roles held at once', () => {
+    expect(settingsTabsFor(['kassenwart', 'getraenkewart'])).toEqual(['payments'])
+  })
+
+  it('opens the first tab the caller may actually see', () => {
+    expect(firstSettingsTab(['admin'])).toBe('terminals')
+    expect(firstSettingsTab(['kassenwart'])).toBe('payments')
+    expect(firstSettingsTab(['getraenkewart'])).toBeUndefined()
+  })
+
+  it('has nothing to show on a tab it has never heard of', () => {
+    expect(settingsSectionsFor(['admin'], 'invented-later')).toEqual([])
+  })
+
+  /**
+   * A section on no tab is unreachable; one on two tabs is the duplication the
+   * regrouping removed (the terminals were listed under two headings).
+   */
+  it('puts every classified section on exactly one tab', () => {
+    const placed = SETTINGS_TABS.flatMap((tab) => tab.sections)
+
+    expect([...placed].sort()).toEqual(Object.keys(SETTINGS_SECTION_ROLES).sort())
+    expect(new Set(placed).size).toBe(placed.length)
+  })
+
+  it('names the tab a link to a section has to open', () => {
+    expect(settingsTabOf('credentials')).toBe('security')
+    expect(settingsTabOf('sepa')).toBe('payments')
+    expect(settingsPathFor('credentials')).toBe('/settings/security')
+    expect(settingsPathFor('terminals')).toBe('/settings/terminals')
+    expect(settingsPathFor('invented-later')).toBe('/settings')
+  })
+})
+
+/**
+ * The same completeness property the section table has: a section rendered by
+ * the page but missing from the table is invisible by default, which is safe —
+ * but one in the table that no longer exists is a grant that reads as live,
+ * and the next person to change this reasons from it.
+ */
+describe('every Settings section is classified', () => {
+  it('covers every section the page renders, and names none it does not', () => {
+    const rendered = [...settingsPageSource.matchAll(/<SettingsSection\s+id="([a-z-]+)"/g)].map((m) => m[1])
 
     expect(rendered.length).toBeGreaterThan(0)
-    for (const tab of rendered) {
-      expect(Object.keys(SETTINGS_TAB_ROLES), `${tab} is not classified`).toContain(tab)
+    for (const section of rendered) {
+      expect(Object.keys(SETTINGS_SECTION_ROLES), `${section} is not classified`).toContain(section)
     }
-    for (const tab of Object.keys(SETTINGS_TAB_ROLES)) {
-      expect(rendered, `${tab} is classified but never rendered`).toContain(tab)
+    for (const section of Object.keys(SETTINGS_SECTION_ROLES)) {
+      expect(rendered, `${section} is classified but never rendered`).toContain(section)
+    }
+  })
+})
+
+/**
+ * A dashboard warning is about one thing — a key about to expire, a terminal
+ * token seen on two devices — and its button has to open the tab that thing is
+ * on. A bare `/settings` opens whichever tab happens to be first, which is how
+ * all three used to land on the admin accounts.
+ */
+describe('dashboard links into Settings', () => {
+  it('name the section they are about, never the bare page', () => {
+    expect(dashboardPageSource).not.toMatch(/to="\/settings"/)
+
+    const linked = [...dashboardPageSource.matchAll(/settingsPathFor\('([a-z-]+)'\)/g)].map((m) => m[1])
+
+    expect(linked.sort()).toEqual(['credentials', 'sepa', 'terminals'])
+    for (const section of linked) {
+      expect(settingsTabOf(section), `${section} is on no tab`).toBeDefined()
     }
   })
 })

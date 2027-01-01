@@ -1057,7 +1057,7 @@ secret.
 **Reads and writes:** minting or rotating the secret is `[ADMIN]` only — ADR-0044
 rule 2 territory, the same reasoning that makes terminal token rotation
 admin-only. The availability switch (`enabled`, `disabled_reason`) is `[ADMIN]` too — it sits
-on the Security & Credentials page beside the secret it depends on, and switching
+on Settings → Club beside the secret it depends on, and switching
 the feature on is what exposes the public write surface (ADR-0052 decision 8).
 
 ---

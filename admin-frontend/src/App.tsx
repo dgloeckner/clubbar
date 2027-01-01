@@ -235,7 +235,7 @@ function AppRoutes() {
       />
       <Route path="/statistics" element={<Navigate to="/reports" />} />
       <Route
-        path="/settings"
+        path="/settings/:tab?"
         element={
           <ProtectedRoute>
             <SettingsPage />

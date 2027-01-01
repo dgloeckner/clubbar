@@ -783,7 +783,6 @@
   "settings": {
     "title": "Einstellungen",
     "general": "Allgemein",
-    "sepaConfig": "SEPA-Konfiguration",
     "creditorId": "Gläubiger-ID",
     "creditorName": "Gläubiger-Name",
     "creditorIban": "Gläubiger-IBAN",
@@ -791,6 +790,19 @@
     "paymentReferencePrefix": "Verwendungszweck-Präfix",
     "mandateTemplateUrl": "URL des Mandatsformulars",
     "mandateReferencePrefix": "Präfix der Mandatsreferenz",
+    "tabs": {
+      "terminals": "Terminals",
+      "club": "Verein",
+      "payments": "Zahlungen",
+      "mail": "E-Mail",
+      "adminUsers": "Admin-Benutzer",
+      "security": "Sicherheit"
+    },
+    "sections": {
+      "instance": "Name",
+      "sepa": "SEPA-Lastschrift",
+      "limits": "Deckel-Limits"
+    },
     "adminUsers": "Admin-Benutzer",
     "loadingSettings": "Lade Einstellungen...",
     "loadingAdminUsers": "Lade Admin-Benutzer...",
@@ -879,6 +891,15 @@
     "terminalAnomalyAckError": "Diese Auffälligkeit konnte nicht bestätigt werden",
     "terminalAnomalyEmpty": "Für dieses Terminal ist nichts mehr offen",
     "tokenNone": "Kein Token",
+    "tokenState": {
+      "ok": "Gültig",
+      "info": "Läuft dieses Jahr ab",
+      "warning": "Läuft bald ab",
+      "critical": "Läuft in wenigen Tagen ab",
+      "expired": "Abgelaufen"
+    },
+    "tokenPending": "Rotation offen",
+    "tokenPendingHint": "Ein Ersatz-Token wurde ausgestellt und wartet darauf, an diesem Terminal eingetragen zu werden.",
     "noTerminals": "Keine Terminals konfiguriert",
     "deactivateTerminalConfirm": "Möchten Sie dieses Terminal wirklich deaktivieren? Es kann dann nicht mehr synchronisieren. Die Zugangsdaten bleiben gespeichert – ein erneutes Aktivieren macht das Terminal sofort wieder einsatzbereit.",
     "revokeTerminalConfirm": "Zugriff für dieses Terminal widerrufen? Das API-Token wird sofort ungültig und aus der Datenbank gelöscht – eine Reaktivierung erfordert danach ein neu ausgestelltes Token.",
@@ -943,7 +964,6 @@
       "stepUpRequiredCreateAdmin": "Zum Anlegen eines neuen Admin-Benutzers Ihr eigenes Passwort (und ggf. 2FA-Code) eingeben"
     },
     "security": {
-      "tab": "Sicherheit",
       "title": "Sicherheits-Selbstprüfung",
       "intro": "Was an Härtung in dieser Installation tatsächlich wirkt, soeben gemessen — nicht das, was konfiguriert wurde. Beim Massenhosting kann eine mitgelieferte Regel ignoriert werden, ohne dass es irgendwo auffällt; deshalb stammt jede Zeile unten aus einer Messung am laufenden System.",
       "recheck": "Erneut messen",
@@ -968,7 +988,6 @@
       "footnote": "Eine Zeile ist nur dann grün, wenn der wirksame Zustand beobachtet wurde. „Nicht messbar“ gilt nie als bestanden, und „Ihr Hoster erlaubt das nicht“ ist ein akzeptiertes Ergebnis — der Hinweis sagt es, wo es zutrifft."
     },
     "instance": {
-      "tab": "Instanz",
       "label": "Name der Instanz",
       "placeholder": "z. B. FRGS Ruderbar",
       "helper": "Wird im Admin-Header, im Titel des Browser-Tabs, auf der Login-Seite, im Terminal-Header sowie als TOTP-Aussteller für neue 2FA-Registrierungen angezeigt (max. 100 Zeichen).",
@@ -985,7 +1004,6 @@
       }
     },
     "credentials": {
-      "tab": "Schlüssel",
       "title": "IBAN-Verschlüsselungsschlüssel",
       "intro": "Bankdaten der Mitglieder werden mit dem öffentlichen Schlüssel des Vereins versiegelt; dieser Server besitzt keinen privaten Schlüssel — er kann eine IBAN verschlüsseln, aber nie wieder lesen. Der versiegelnde Schlüssel läuft nach einem Jahr ab und muss rechtzeitig ersetzt werden. Alle Angaben unten wurden beim Laden dieser Seite ermittelt; nichts läuft zeitgesteuert.",
       "register": "Schlüssel registrieren",
@@ -1054,28 +1072,6 @@
         "revoke": "Der Schlüssel konnte nicht außer Kraft gesetzt werden.",
         "rotate": "Der Stapel konnte nicht neu verschlüsselt werden.",
         "completeRotation": "Der Schlüssel konnte nicht außer Dienst gestellt werden."
-      },
-      "terminals": {
-        "title": "Terminal-Tokens",
-        "intro": "Jedes Terminal meldet sich mit einem eigenen Token an, das wie der Schlüssel oben nach einem Jahr abläuft. Beim Rotieren wird ein Ersatz-Token zusätzlich zum aktuellen ausgestellt: Beide funktionieren, bis das neue am Gerät eingetragen wird – eine Rotation legt die Theke also nie lahm. Die Warnungen gelten für den Moment, in dem diese Seite geladen wurde.",
-        "empty": "Es ist noch kein Terminal angelegt.",
-        "rotate": "Token rotieren",
-        "rotateHint": "Neues Token für {{name}} ausstellen. Das aktuelle Token funktioniert weiter, bis das neue am Terminal zum ersten Mal verwendet wird – in diesem Moment wird das alte ungültig. Das neue Token wird nur ein einziges Mal angezeigt.",
-        "rotated": "Neues Token ausgestellt. Es ersetzt das aktuelle, sobald das Terminal es zum ersten Mal verwendet.",
-        "pending": "Rotation offen",
-        "pendingHint": "Ein Ersatz-Token wurde ausgestellt und wartet darauf, an diesem Terminal eingetragen zu werden.",
-        "lastUsed": "Zuletzt verwendet",
-        "state": {
-          "ok": "Gültig",
-          "info": "Läuft dieses Jahr ab",
-          "warning": "Läuft bald ab",
-          "critical": "Läuft in wenigen Tagen ab",
-          "expired": "Abgelaufen"
-        },
-        "errors": {
-          "load": "Terminal-Tokens konnten nicht geladen werden",
-          "rotate": "Neues Terminal-Token konnte nicht ausgestellt werden"
-        }
       }
     },
     "selfRegistration": {
@@ -1117,13 +1113,16 @@
       }
     },
     "mail": {
-      "tab": "E-Mail",
       "transportTitle": "Mailserver",
       "transportConfigured": "Konfiguriert",
       "transportMissing": "Kein Mailserver konfiguriert — es kann nichts versendet werden.",
       "transportHint": "Der Mailserver (mail.dsn) steht in der config.php neben dem Datenbank-Passwort und ist hier bewusst nicht änderbar. Zusätzlich muss der Scheduler laufen: die Warteschlange wird ausschließlich von ihm geleert.",
       "sendTest": "Testmail an mich senden",
       "testSent": "Testmail an {{recipient}} versendet.",
+      "sections": {
+        "sender": "Absender und Aussehen",
+        "schedule": "Zeitplan"
+      },
       "senderName": "Absendername",
       "senderAddress": "Absenderadresse",
       "senderAddressHint": "Muss ein Postfach auf einer Domain sein, die bei diesem Hoster liegt — sonst verwirft der Hoster die Mail stillschweigend.",
@@ -1174,9 +1173,9 @@
       }
     },
     "limits": {
-      "tab": "Limits",
       "label": "Standard-Limit des Vereins",
-      "helper": "Höchststand, den ein Deckel erreichen darf, bevor das Terminal die nächste Buchung ablehnt. Gilt für alle Mitglieder ohne eigenes Limit — wird dieser Wert erhöht, gilt das sofort für sie alle. **0 bedeutet: kein Limit.**",
+      "helper": "Höchststand, den ein Deckel erreichen darf, bevor das Terminal die nächste Buchung ablehnt. Gilt für alle Mitglieder ohne eigenes Limit — wird dieser Wert erhöht, gilt das sofort für sie alle.",
+      "helperNoLimit": "0 bedeutet: kein Limit.",
       "warnLabel": "Warnschwelle",
       "warnHelper": "Ab welchem Anteil des Limits das Terminal warnt, das Mitglied aber weiter bedient (1–100 %). Gilt vereinsweit — ein eigenes Limit setzt die Höhe, nie die Warnschwelle.",
       "warnAtLabel": "Gewarnt wird ab",

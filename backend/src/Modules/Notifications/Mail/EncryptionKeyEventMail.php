@@ -38,8 +38,8 @@ use App\Shared\Mail\MailMessage;
  * printing empty. The full attribution, with the fingerprint, still lives in
  * the `key_registered` / `key_activated` / `key_revoked` audit entry.
  *
- * There is likewise no action link: the remedy is to open Settings → Security &
- * Credentials, and a one-click control reachable from an email would be a way
+ * There is likewise no action link: the remedy is to open Settings →
+ * Security, and a one-click control reachable from an email would be a way
  * around the step-up that guards key management in the first place — the same
  * reasoning {@see AdminEmailChangedMail} gives for having no undo link.
  */

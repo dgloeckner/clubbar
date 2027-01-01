@@ -80,7 +80,7 @@ own words, with a record that it happened.
 
 ## Alternative Flow: the club rotates its poster secret afterwards
 
-1. An admin rotates the secret on Security & Credentials (UC-A69).
+1. An admin rotates the secret on Settings → Club (UC-A69).
 2. Every link already delivered stops working, at once, exactly as every printed
    poster does. Nobody is notified; a reader who follows an old link simply
    reaches `registration_unavailable`, indistinguishable from a wrong guess.
@@ -92,7 +92,7 @@ own words, with a record that it happened.
 
 ### E1: Self-registration is switched off
 Refused with `registration_disabled`. Nothing is queued and nothing is audited.
-The admin fixes it on Security & Credentials, where the switch lives.
+The admin fixes it on Settings → Club, where the switch lives.
 
 ### E2: No poster secret has ever been generated
 Refused with `registration_no_secret`. There is no link to send.

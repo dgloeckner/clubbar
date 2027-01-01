@@ -6,6 +6,8 @@
 
 **Deciders**: Architecture Team
 
+> **Note 2026-12-31 — where this now lives in the admin panel.** This ADR names the Settings screen as it was when the decision was taken, and that wording is left as written. Since [#1147](https://github.com/dgloeckner/clubbar/pull/1147) the Settings page has six tabs by topic (Terminals, Club, Payments, Mail, Admin Users, Security), each with its own address. The per-terminal flag described under *What reaches the admin* as sitting "on the Terminals and Credentials tabs" is shown in one place, the table on **Settings → Terminals** (`/settings/terminals`): the second list of terminals, on the former Credentials tab, was removed because both lists called the same endpoints. The dashboard alert links straight to that tab. The decision itself is unchanged.
+
 ---
 
 ## Context

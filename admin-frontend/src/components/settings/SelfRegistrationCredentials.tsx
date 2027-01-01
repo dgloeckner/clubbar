@@ -1,11 +1,15 @@
 /**
- * The self-registration half of Security & Credentials (#783, UC-A69).
+ * Self-registration: the poster secret, the switch and the document URL
+ * (#783, UC-A69) — a section of the Club tab.
  *
- * The poster secret is a credential in exactly the sense the two blocks above
- * it are: it is long-lived, it is printed on something in the physical world,
- * and replacing it takes that thing out of service. So it belongs here rather
- * than on the review inbox — a Kassenwart works the queue, and does not mint
- * the credential that fills it (ADR-0044).
+ * The poster secret is a credential in exactly the sense an encryption key is:
+ * it is long-lived, it is printed on something in the physical world, and
+ * replacing it takes that thing out of service. That is why it lived beside
+ * the keys at first, and it is still why it is `[ADMIN]` and not on the review
+ * inbox — a Kassenwart works the queue, and does not mint the credential that
+ * fills it (ADR-0044). It moved to the Club tab because what an admin comes
+ * looking for is "is registration switched on", and nobody looked for that
+ * under Keys.
  *
  * Three controls, and none of them is a preference:
  *
@@ -170,7 +174,7 @@ export function SelfRegistrationCredentials() {
 
   return (
     <div data-testid="self-registration-credentials" style={sectionStyle}>
-      <h3 style={headingStyle}>{t('settings.selfRegistration.title')}</h3>
+      <h2 style={headingStyle}>{t('settings.selfRegistration.title')}</h2>
       <p style={leadStyle}>{t('settings.selfRegistration.description')}</p>
 
       {error && <Alert variant="danger" message={error} testId="self-registration-error" />}
@@ -302,13 +306,12 @@ export function SelfRegistrationCredentials() {
   )
 }
 
-const sectionStyle: React.CSSProperties = {
-  marginTop: theme.spacing.xl,
-  paddingTop: theme.spacing.lg,
-  borderTop: `1px solid ${theme.colors.border.light}`,
-}
+// No margin or rule of its own: `SettingsSection` draws the separator between
+// two sections sharing a tab, so this panel does not have to know its position.
+const sectionStyle: React.CSSProperties = {}
 
 const headingStyle: React.CSSProperties = {
+  margin: 0,
   fontSize: theme.typography.fontSize.lg,
   fontWeight: theme.typography.fontWeight.semibold,
   color: theme.colors.text.primary,

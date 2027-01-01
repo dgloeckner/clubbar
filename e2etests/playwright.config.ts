@@ -60,7 +60,7 @@ export default defineConfig({
   workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI
     ? [['github'], ['list'], ['html'], ['json', { outputFile: 'results/latest.json' }]]
-    : [['html'], ['./reporters/subtitle-reporter.ts'], ['json', { outputFile: 'results/latest.json' }]],
+    : [['html'], ['json', { outputFile: 'results/latest.json' }]],
 
   use: {
     baseURL: process.env.API_URL || 'http://localhost:8080',
@@ -517,7 +517,7 @@ export default defineConfig({
       },
     },
 
-    // Walkthrough data seeding - runs before walkthrough recording
+    // Walkthrough data seeding - runs before the walkthrough captures
     {
       name: 'setup walkthrough-data',
       testMatch: /seed-data\.setup\.ts/,
@@ -528,27 +528,8 @@ export default defineConfig({
       dependencies: ['setup auth'],
     },
 
-    // Walkthrough recording - browser demo with video capture
-    {
-      name: 'walkthrough',
-      testDir: './tests/walkthrough',
-      testIgnore: /\.setup\.ts/,
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: 'http://localhost:5173',
-        storageState: 'playwright/.auth/admin.json',
-        video: {
-          mode: 'on',
-          size: { width: 1280, height: 720 },
-        },
-        viewport: { width: 1280, height: 720 },
-        // No slowMo — POM methods (setSepaFilter, etc.) have waitForResponse
-        // after click, which races with slowMo. Pacing via pause fixtures instead.
-      },
-      dependencies: ['setup auth', 'setup walkthrough-data'],
-    },
-
-    // Walkthrough screenshots - captures PNG at key UI states for slideshow video
+    // Walkthrough stills - one spec per README clip, each capturing PNGs into
+    // walkthrough-screenshots/<clip>/ for scripts/build-walkthrough-slideshow.sh
     {
       name: 'walkthrough-screenshots',
       testDir: './tests/walkthrough',
