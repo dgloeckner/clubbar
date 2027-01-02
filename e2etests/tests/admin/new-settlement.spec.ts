@@ -18,6 +18,7 @@ import { test, expect } from '../../fixtures/auth.fixture'
 import { NewSettlementPage } from '../../pages/NewSettlementPage'
 import { JournalPage } from '../../pages/JournalPage'
 import { seedMember } from '../../utils/exclusions'
+import { seedReportSale } from '../../utils/reportSales'
 import type { APIRequestContext } from '@playwright/test'
 import { exportSepaXml } from '../../fixtures/encryption'
 
@@ -72,6 +73,30 @@ test.describe('New Settlement — the selection is members', () => {
     // Under the sweep a per-transaction choice has no meaning, so offering one
     // would be the old lie in a new place.
     await newSettlement.expectDetailHasNoCheckboxes(member.memberId)
+  })
+
+  test('the expanded detail names each product, with its size', async ({
+    authenticatedRequest,
+    authenticatedTerminalRequest,
+    page,
+  }) => {
+    // A member who bought a product of their own — a name no other test wrote,
+    // sold in half litres — twice. The fixture above books against a product
+    // id that does not exist, which is why a detail that named no product at
+    // all went unnoticed: every line it checked fell back to the note.
+    const sale = await seedReportSale(authenticatedRequest, authenticatedTerminalRequest, { count: 2 })
+
+    const newSettlement = new NewSettlementPage(page)
+    await newSettlement.goto()
+    await newSettlement.search(sale.memberLastName)
+    await newSettlement.expandMember(sale.memberId)
+
+    const lines = await newSettlement.getExpandedTransactionLines(sale.memberId)
+    expect(lines).toHaveLength(2)
+    for (const line of lines) {
+      // Name then size (ADR-0056), as the journal prints the same booking.
+      expect(line).toContain(`${sale.productName} 0,5 l`)
+    }
   })
 
   test('deselecting a member drops exactly their figures from the run', async ({

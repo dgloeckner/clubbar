@@ -38,8 +38,7 @@ import { useListQuery } from '../hooks/useListQuery'
 import { getTransactions } from '../api/generated/transactions/transactions'
 import { getTransactionTypeColor, getTransactionAmountColor } from '../utils/transactions'
 import { getCurrentLanguage } from '../i18n/config'
-import { getIntlLocale, getLocalizedName } from '../utils/i18n-helpers'
-import { formatVolume } from '../styles/design-system'
+import { transactionProductLabel } from '../utils/transactionProductLabel'
 import { DEFAULT_PERIOD, getPeriodRange, type PeriodChoice } from '../utils/periods'
 import { StornoConfirmDialog } from '../components/modals/StornoConfirmDialog'
 import { UndoIcon } from '../components/icons'
@@ -73,24 +72,11 @@ interface ResolvedTransaction {
 
 function localizeTransactionItems(items: GlobalTransaction[]): ResolvedTransaction[] {
   const lang = getCurrentLanguage()
-  const intlLocale = getIntlLocale(lang)
   return items.map((item) => {
-    let product_name: string | null = item.product_name ?? null
-    if (typeof item.product_names === 'string') {
-      try {
-        product_name = getLocalizedName(JSON.parse(item.product_names), lang)
-      } catch {
-        // ignore parse errors
-      }
-    }
-    // Name then size (ADR-0056), so the journal, the Deckelauszug and the
-    // terminal's own history all name a booking the same way. `formatVolume`
-    // is used rather than a hand-rolled `${ml/1000} l` because the rule is
-    // shared with the backend and the terminal through
-    // `api/fixtures/volume-format.json`.
-    if (product_name && item.product_volume_ml != null) {
-      product_name = `${product_name} ${formatVolume(item.product_volume_ml, intlLocale)}`
-    }
+    // Name then size (ADR-0056), so the journal, the run screen, the
+    // Deckelauszug and the terminal's own history all name a booking the
+    // same way.
+    const product_name = transactionProductLabel(item, lang)
     return {
       id: item.id ?? '',
       member_id: item.member_id ?? '',
