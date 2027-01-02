@@ -1,35 +1,39 @@
 /**
- * Walkthrough Demo Fixtures
+ * Walkthrough fixtures: what a README clip needs on top of the page objects.
  *
- * Extends Page Object Fixtures with:
- * - Timing helpers (pause, narrationPause, quickPause) for demo pacing
- * - Click cursor indicator (yellow dot visible in video recordings)
- * - Screenshot capture (capture) for slideshow-based walkthroughs
- * - Overridden POM fixtures that wait for data loading to complete
- *   (so the video/screenshots never show "Laden..." loading states)
+ * One spec file is one clip (`a1.spec.ts` → `docs/media/walkthroughs/a1.*`),
+ * and each spec is one flow test that drives the panel through a short story.
+ * `capture(caption)` takes a still and records its caption; the stills and
+ * their manifest are what `scripts/walkthrough-clip.sh` builds the clip from.
+ *
+ * A still is never captured before the assertion on what its caption claims
+ * (Pattern 008): a clip must not be able to record a screen that shows
+ * something else, an error least of all.
  */
 
+import { expect as baseExpect, type Locator, type Page } from '@playwright/test'
 import { test as pomTest } from './pageObjects'
-import { MembersPage, ProductsPage, CategoriesPage, JournalPage, SettlementsPage, SettingsPage, AuditLogPage, DashboardPage } from '../pages'
-import { ProfilePage } from '../pages/ProfilePage'
 import * as fs from 'fs'
 import * as path from 'path'
 
 export { expect } from '@playwright/test'
 
-/** Manifest entry for one screenshot */
+/** Manifest entry for one still */
 export interface ScreenshotEntry {
   index: number
   file: string
   subtitle: string
 }
 
-/** Full manifest written to disk */
+/** The manifest `scripts/walkthrough-clip.sh` reads */
 export interface ScreenshotManifest {
   screenshots: ScreenshotEntry[]
 }
 
 const SCREENSHOTS_DIR = path.join(process.cwd(), 'walkthrough-screenshots')
+
+/** One line of the caption band; `scripts/walkthrough-clip.sh` refuses more. */
+export const MAX_CAPTION_CHARS = 64
 
 /**
  * One spec file is one README clip: `a1.spec.ts` captures into
@@ -48,233 +52,112 @@ export function clipIdOf(specFile: string): string {
   return id
 }
 
+/**
+ * The id a row carries at the end of its test id (`members-table-row-<id>`).
+ *
+ * A clip finds its people by name, on a database that was just reset for it,
+ * and then hands the id to the page objects, which address rows by id.
+ */
+export async function idFromTestId(row: Locator, prefix: string): Promise<string> {
+  await baseExpect(row).toHaveCount(1)
+  const testId = (await row.getAttribute('data-testid')) ?? ''
+  baseExpect(testId.startsWith(prefix), `"${testId}" starts with "${prefix}"`).toBe(true)
+  return testId.slice(prefix.length)
+}
+
 export const test = pomTest.extend<{
-  showClicks: void
-  showCursor: (target: import('@playwright/test').Locator) => Promise<void>
-  capture: (subtitle: string) => Promise<void>
-  pause: (ms?: number) => Promise<void>
-  narrationPause: () => Promise<void>
-  quickPause: () => Promise<void>
+  steadyPictures: void
+  capture: (caption: string, target?: Page) => Promise<void>
 }>({
   /**
-   * Fixture: showClicks (auto)
+   * Fixture: steadyPictures (auto)
    *
-   * Shows a persistent yellow cursor dot that follows mouse movement and
-   * pulses on click.
+   * Hides what would make two recordings of the same screen differ: loading
+   * indicators caught mid-fade, and the dashboard's timezone warning, which
+   * depends on the machine doing the recording rather than on the product.
    *
    * The UI language is not set here: the panel takes it from the admin's
    * profile on every session restore, so a localStorage value would be
    * overwritten before the first render. The seed step resets the profile to
-   * German and scene 02 switches it to English through the Profile page.
+   * German.
    */
-  showClicks: [async ({ context }, use) => {
+  steadyPictures: [async ({ context }, use) => {
     await context.addInitScript(() => {
       const setup = () => {
-        if (document.getElementById('walkthrough-cursor')) return;
-
-        const style = document.createElement('style');
+        if (document.getElementById('walkthrough-steady')) return
+        const style = document.createElement('style')
+        style.id = 'walkthrough-steady'
         style.textContent = [
-          // Hide loading indicators so video never shows "Laden..."
           '[data-testid$="-loading"], [data-testid$="-loading-indicator"] {',
           '  display: none !important;',
           '}',
-          // The dev stack leaves CLUB_TIMEZONE unset on purpose, so the
-          // dashboard warns about it. A club's deployment states its zone;
-          // the warning is about the dev stack, not the product being shown.
           '[data-testid="dashboard-timezone-warning"] {',
           '  display: none !important;',
           '}',
-          '#walkthrough-cursor {',
-          '  position: fixed;',
-          '  pointer-events: none;',
-          '  z-index: 2147483647;',
-          '  width: 40px;',
-          '  height: 40px;',
-          '  margin-left: -20px;',
-          '  margin-top: -20px;',
-          '  border-radius: 50%;',
-          '  background: rgba(250, 204, 21, 0.45);',
-          '  border: 3px solid rgba(250, 204, 21, 0.9);',
-          '  box-shadow: 0 0 16px 4px rgba(250, 204, 21, 0.5);',
-          '  transition: transform 100ms ease-out, background 100ms ease-out;',
-          '  display: none;',
-          '}',
-          '#walkthrough-cursor.clicking {',
-          '  transform: scale(2);',
-          '  background: rgba(250, 204, 21, 0.7);',
-          '  border-color: rgba(234, 179, 8, 1);',
-          '  box-shadow: 0 0 30px 8px rgba(250, 204, 21, 0.6);',
-          '}',
-        ].join('\n');
-        document.head.appendChild(style);
+        ].join('\n')
+        document.head.appendChild(style)
+      }
 
-        const cursor = document.createElement('div');
-        cursor.id = 'walkthrough-cursor';
-        document.body.appendChild(cursor);
-
-        document.addEventListener('mousemove', (e: MouseEvent) => {
-          cursor.style.left = e.clientX + 'px';
-          cursor.style.top = e.clientY + 'px';
-          cursor.style.display = 'block';
-        }, true);
-
-        document.addEventListener('mousedown', () => {
-          cursor.classList.add('clicking');
-        }, true);
-
-        document.addEventListener('mouseup', () => {
-          setTimeout(() => cursor.classList.remove('clicking'), 300);
-        }, true);
-      };
-
-      if (document.body) {
-        setup();
+      if (document.head) {
+        setup()
       } else {
-        document.addEventListener('DOMContentLoaded', setup);
+        document.addEventListener('DOMContentLoaded', setup)
       }
-    });
-    await use();
+    })
+    await use()
   }, { auto: true }],
-
-  /**
-   * Fixture: showCursor
-   *
-   * Moves the mouse cursor to a target element and pauses briefly so the
-   * yellow dot is visible in the video BEFORE the actual click happens.
-   * Call this before .click() on important interactive elements.
-   */
-  showCursor: async ({ page, pause }, use) => {
-    await use(async (target) => {
-      await target.scrollIntoViewIfNeeded();
-      const box = await target.boundingBox();
-      if (box) {
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await pause(300);
-      }
-    });
-  },
 
   /**
    * Fixture: capture
    *
-   * Takes a numbered PNG screenshot and records its caption.
-   * Screenshots are saved to walkthrough-screenshots/<clip>/, the clip being
-   * the spec file the test is in, with a manifest JSON beside them.
+   * Takes a still of the viewport and adds it, with its caption, to the
+   * clip's manifest. Pass `target` for a still of another page than the
+   * admin's — the applicant's browser in the registration clip.
+   *
+   * The clip's directory is emptied when the test starts: a spec is one test,
+   * so a re-run replaces the clip instead of appending a second copy of it.
    */
   capture: [async ({ page }, use, testInfo) => {
     const entries: ScreenshotEntry[] = []
-    let counter = 0
+    // A validated name under this checkout's own output directory.
     const clipDir = path.join(SCREENSHOTS_DIR, clipIdOf(testInfo.file))
-
-    // Load existing manifest to continue numbering across the clip's tests
-    const manifestPath = path.join(clipDir, 'manifest.json')
-    if (fs.existsSync(manifestPath)) {
-      try {
-        const existing: ScreenshotManifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
-        counter = existing.screenshots.length
-        entries.push(...existing.screenshots)
-      } catch { /* start fresh */ }
-    }
-
+    fs.rmSync(clipDir, { recursive: true, force: true })
     fs.mkdirSync(clipDir, { recursive: true })
+    const manifestPath = path.join(clipDir, 'manifest.json')
 
-    await use(async (subtitle: string) => {
-      counter++
-      const filename = `screenshot-${String(counter).padStart(3, '0')}.png`
-      const filepath = path.join(clipDir, filename)
+    await use(async (caption: string, target: Page = page) => {
+      if (caption.trim() === '' || [...caption].length > MAX_CAPTION_CHARS) {
+        throw new Error(
+          `A caption is one line of at most ${MAX_CAPTION_CHARS} characters, got ${[...caption].length}: "${caption}"`
+        )
+      }
 
-      // Never capture a screen still waiting for its data
-      await page.waitForLoadState('networkidle')
+      const index = entries.length + 1
+      const file = `screenshot-${String(index).padStart(3, '0')}.png`
 
-      // Hide the walkthrough cursor dot before capturing
-      await page.evaluate(() => {
-        const cursor = document.getElementById('walkthrough-cursor')
-        if (cursor) cursor.style.display = 'none'
-      })
+      // Let the screen finish fetching, and then finish moving: a chart that
+      // is still drawing itself in, or a dialog halfway through its fade, is
+      // a different picture on every run. Animations that never end — a
+      // pulsing status dot — are not waited for.
+      await target.waitForLoadState('networkidle')
+      await baseExpect
+        .poll(
+          () =>
+            target.evaluate(
+              () =>
+                document.getAnimations().filter((animation) => {
+                  const end = animation.effect?.getComputedTiming().endTime
+                  return animation.playState === 'running' && Number.isFinite(Number(end))
+                }).length,
+            ),
+          { message: 'animations still running before a still', timeout: 15_000 },
+        )
+        .toBe(0)
+      await target.screenshot({ path: path.join(clipDir, file), fullPage: false })
 
-      await page.screenshot({ path: filepath, fullPage: false })
-
-      entries.push({ index: counter, file: filename, subtitle })
-
-      // Write manifest after each capture (crash-safe)
+      entries.push({ index, file, subtitle: caption })
       const manifest: ScreenshotManifest = { screenshots: entries }
       fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
     })
   }, { scope: 'test' }],
-
-  // ─── Overridden POM fixtures: networkidle ensures all API data is loaded ───
-  // Regular POM fixtures use 'domcontentloaded' (fast but shows loading states).
-  // Walkthrough overrides use 'networkidle' so video never shows "Laden...".
-
-  authenticatedDashboardPage: async ({ page }, use) => {
-    await page.goto('/dashboard', { waitUntil: 'networkidle' })
-    await use(new DashboardPage(page))
-  },
-
-  authenticatedMembersPage: async ({ page }, use) => {
-    await page.goto('/members', { waitUntil: 'networkidle' })
-    await use(new MembersPage(page))
-  },
-
-  authenticatedProductsPage: async ({ page }, use) => {
-    await page.goto('/products', { waitUntil: 'networkidle' })
-    await use(new ProductsPage(page))
-  },
-
-  authenticatedCategoriesPage: async ({ page }, use) => {
-    await page.goto('/products/categories', { waitUntil: 'networkidle' })
-    await use(new CategoriesPage(page))
-  },
-
-  authenticatedJournalPage: async ({ page }, use) => {
-    await page.goto('/journal', { waitUntil: 'networkidle' })
-    await use(new JournalPage(page))
-  },
-
-  authenticatedSettlementsPage: async ({ page }, use) => {
-    await page.goto('/settlements', { waitUntil: 'networkidle' })
-    await use(new SettlementsPage(page))
-  },
-
-  authenticatedSettingsPage: async ({ page }, use) => {
-    await page.goto('/settings', { waitUntil: 'networkidle' })
-    await use(new SettingsPage(page))
-  },
-
-  authenticatedAuditLogPage: async ({ page }, use) => {
-    await page.goto('/audit-log', { waitUntil: 'networkidle' })
-    await use(new AuditLogPage(page))
-  },
-
-  authenticatedProfilePage: async ({ page }, use) => {
-    await page.goto('/profile', { waitUntil: 'networkidle' })
-    await use(new ProfilePage(page))
-  },
-
-  // ─── Timing fixtures ───
-  // Dwell time for whoever watches the recording: a scene held long enough to
-  // read, a chart that has finished drawing itself in. The walkthrough records a
-  // demo rather than asserting on the app, so these are the one place in the
-  // suite where waiting for time itself is the point. Anything that waits for
-  // the *app* — a response, a row, a closed modal — waits on that condition
-  // instead, as everywhere else (#1076).
-
-  pause: async ({ page }, use) => {
-    await use(async (ms = 600) => {
-      // eslint-disable-next-line clubbar/no-wait-for-timeout -- on-camera dwell time for the recording's viewer, not a wait for the app
-      await page.waitForTimeout(ms)
-    })
-  },
-
-  narrationPause: async ({ pause }, use) => {
-    await use(async () => {
-      await pause(1200)
-    })
-  },
-
-  quickPause: async ({ pause }, use) => {
-    await use(async () => {
-      await pause(300)
-    })
-  },
 })

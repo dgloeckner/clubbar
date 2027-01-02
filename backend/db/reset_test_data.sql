@@ -45,6 +45,14 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- member was announced to, keyed on members this script is about to delete.
 DELETE FROM mail_outbox;
 DELETE FROM settlement_announcements;
+
+-- Applications still waiting in the inbox go too. Each is sealed to an
+-- encryption key this script deletes below and replaces with a new one, so a
+-- row left behind could never be opened again — and it would still be counted
+-- in the sidebar badge of a stack that was just reset to a known state. The
+-- per-address submission meter is cleared with them.
+DELETE FROM pending_registrations;
+DELETE FROM registration_attempts;
 DELETE FROM settlement_items;
 DELETE FROM settlements;
 DELETE FROM transactions;
